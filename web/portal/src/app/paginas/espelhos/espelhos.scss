@@ -1,0 +1,20 @@
+.seletor-mes { display: flex; align-items: center; gap: 12px;
+  h2 { font-size: 24px; min-width: 220px; text-align: center; } }
+.ordem { border: 0; background: var(--fj-superficie); border-radius: 999px; padding: 10px 16px; box-shadow: var(--sombra); font-weight: 600; }
+
+.tabela { background: var(--fj-superficie); border-radius: var(--raio-g); box-shadow: var(--sombra); overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums;
+  th { text-align: left; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fj-texto-suave);
+    padding: 16px 14px; border-bottom: 1.5px solid var(--fj-borda); white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid color-mix(in srgb, var(--fj-borda) 60%, transparent); }
+  tbody tr:hover td { background: color-mix(in srgb, var(--fj-primaria) 4%, transparent); }
+  .num { text-align: right; white-space: nowrap; }
+  .negativo { color: var(--fj-perigo); font-weight: 700; } .positivo { color: var(--fj-sucesso); font-weight: 700; }
+  .pessoa { display: flex; align-items: center; gap: 12px; text-decoration: none;
+    b { display: block; } small { font-size: 12px; color: var(--fj-texto-suave); }
+    &:hover b { color: var(--fj-destaque-forte); } }
+  .pend { display: flex; flex-wrap: wrap; gap: 4px; .chip { font-size: 10px; } }
+  .sem-jornada { color: var(--fj-texto-suave); font-style: italic; }
+  .abrir { text-align: right; white-space: nowrap; }
+  tfoot td { font-weight: 800; border-bottom: 0; border-top: 1.5px solid var(--fj-borda); padding: 14px; }
+}

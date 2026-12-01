@@ -93,7 +93,11 @@ export const Permissao = {
   PontoRegistrar: 'ponto.registrar',
   EspelhoProprio: 'espelho.proprio',
   EspelhoEquipe: 'espelho.equipe',
+  EspelhoTodos: 'espelho.todos',
+  AjusteSolicitar: 'ajuste.solicitar',
   AjusteAprovar: 'ajuste.aprovar',
+  AjusteHomologar: 'ajuste.homologar',
+  PeriodoFechar: 'periodo.fechar',
   CadastrosLer: 'cadastros.ler',
   CadastrosGerenciar: 'cadastros.gerenciar',
   UsuariosGerenciar: 'usuarios.gerenciar',
@@ -116,3 +120,75 @@ export interface MarcacoesDeHoje {
 }
 
 export interface Dispositivo { id: string; nome: string; tipo: Origem; criadoEm: string; ultimoUsoEm: string | null; ativo: boolean; }
+
+// ---------- Espelho de ponto ----------
+
+export type TipoDia = 'Util' | 'Folga' | 'Dsr' | 'Feriado';
+export type SituacaoDia = 'Normal' | 'Falta' | 'Inconsistente' | 'Descanso' | 'EmAndamento' | 'ForaDoPeriodo' | 'Abonado';
+export type OrigemMarcacao = 'Original' | 'Incluida' | 'Desconsiderada';
+
+export interface MarcacaoApurada {
+  local: string; nsr: number; foraCerca: boolean | null; distanciaM: number | null;
+  origem: OrigemMarcacao; id: string | null; ajusteId: string | null; aguardandoHomologacao: boolean;
+}
+export interface Ocorrencia { codigo: string; descricao: string; inconsistencia: boolean; }
+export interface HorarioPrevisto { entrada: string; saidaIntervalo: string | null; retornoIntervalo: string | null; saida: string; }
+
+export interface DiaApurado {
+  data: string; tipo: TipoDia; feriado: string | null; situacao: SituacaoDia; previsto: HorarioPrevisto | null;
+  marcacoes: MarcacaoApurada[]; minutosPrevistos: number; minutosTrabalhados: number; heUtil: number; heDescanso: number;
+  noturno: number; noturnoFicto: number; atraso: number; falta: number; saldo: number; abonado: number; intervalo: number | null;
+  intervaloSuprimido: number; toleranciaAplicada: boolean; ocorrencias: Ocorrencia[];
+}
+
+export interface TotaisApuracao {
+  minutosPrevistos: number; minutosTrabalhados: number; heUtil: number; heDescanso: number; noturno: number; noturnoFicto: number;
+  atrasos: number; faltasDias: number; faltasMinutos: number; saldo: number; abonos: number; intervaloSuprimido: number; dsrPerdidos: number;
+  diasTrabalhados: number; diasInconsistentes: number; alertasCerca: number; percHeUtil: number; percHeDescanso: number; percNoturno: number;
+}
+
+export interface CabecalhoEspelho {
+  colaboradorId: string; nome: string; matricula: string | null; cargo: string | null; equipe: string | null; estabelecimento: string;
+  empresa: string; cnpj: string; cpf: string; admissao: string; jornada: string | null; fuso: string;
+}
+
+export interface Espelho {
+  competencia: string; de: string; ate: string; colaborador: CabecalhoEspelho; semJornada: boolean;
+  dias: DiaApurado[]; totais: TotaisApuracao | null; geradoEm: string; periodo: PeriodoInfo; ajustes: AjusteNoDia[];
+}
+
+export interface ResumoEspelho { colaboradorId: string; nome: string; cargo: string | null; equipe: string | null; semJornada: boolean; totais: TotaisApuracao | null; }
+export interface EspelhoEquipe { competencia: string; de: string; ate: string; periodo: PeriodoInfo; colaboradores: ResumoEspelho[]; }
+
+// ---------- Ajustes e fechamento ----------
+
+export type TipoAjuste = 'Incluir' | 'Desconsiderar' | 'Abonar';
+export type StatusAjuste = 'PendenteGestor' | 'Aprovado' | 'Homologado' | 'Rejeitado' | 'Cancelado';
+export type StatusPeriodo = 'Aberto' | 'EmFechamento' | 'Fechado';
+export type CaixaAjustes = 'Meus' | 'Aprovar' | 'Homologar' | 'Todos';
+
+export interface PeriodoInfo { status: StatusPeriodo; fechadoEm: string | null; hashFechamento: string | null; numeroFechamento: number; }
+export interface AjusteNoDia { id: string; data: string; tipo: TipoAjuste; status: StatusAjuste; detalhe: string; motivo: string; }
+
+export interface Ajuste {
+  id: string; colaboradorId: string; colaborador: string; equipe: string | null; data: string; tipo: TipoAjuste; detalhe: string;
+  marcacaoId: string | null; dataHora: string | null; abonoInicio: string | null; abonoFim: string | null;
+  motivoId: string; motivo: string; motivoExigeAnexo: boolean; justificativa: string; status: StatusAjuste;
+  solicitadoPor: string; solicitadoEm: string; decididoPor: string | null; decididoEm: string | null; comentario: string | null;
+  homologadoEm: string | null; anexo: { nome: string; tipo: string; tamanho: number } | null;
+  podeCancelar: boolean; podeAprovar: boolean; podeHomologar: boolean; podeAnexar: boolean;
+}
+export interface EventoAjuste { acao: string; de: StatusAjuste | null; para: StatusAjuste; usuario: string; perfil: string; comentario: string | null; em: string; }
+export interface AjusteDetalhe { ajuste: Ajuste; historico: EventoAjuste[]; }
+export interface ResultadoLote { id: string; ok: boolean; erro: string | null; codigo: string | null; }
+export interface MotivoAjuste { id: string; descricao: string; incluir: boolean; desconsiderar: boolean; abonar: boolean; exigeAnexo: boolean; ativo: boolean; }
+
+export interface Periodo {
+  competencia: string; inicio: string; fim: string; status: StatusPeriodo; emCurso: boolean; fechadoEm: string | null; fechadoPor: string | null;
+  hashFechamento: string | null; numeroFechamento: number; motivoReabertura: string | null; ajustesPendentes: number; ajustesAguardandoHomologacao: number;
+}
+export interface ConfiguracaoApuracao { diaInicioPeriodo: number; exigeHomologacaoIndividual: boolean; podeMudarDiaInicio: boolean; }
+export interface PendenciasPeriodo {
+  periodo: Periodo; ajustes: Ajuste[]; inconsistencias: { colaboradorId: string; nome: string; dias: string[] }[];
+  semJornada: string[]; bloqueios: string[]; podeFechar: boolean;
+}

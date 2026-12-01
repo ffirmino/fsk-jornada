@@ -28,12 +28,19 @@
       <fj-icone nome="calendario" [tamanho]="22" />
     </div>
     <div class="numeros">
-      <div><span class="rotulo">Trabalhado</span><b>--:--</b></div>
-      <div><span class="rotulo">Horas extras</span><b>--:--</b></div>
-      <div><span class="rotulo">Noturno</span><b>--:--</b></div>
-      <div><span class="rotulo">Banco</span><b>--:--</b></div>
+      <div><span class="rotulo">Trabalhado</span><b>{{ mes() ? hm(mes()!.minutosTrabalhados) : '--:--' }}</b></div>
+      <div><span class="rotulo">Horas extras</span><b>{{ mes() ? hm(mes()!.heUtil + mes()!.heDescanso) : '--:--' }}</b></div>
+      <div><span class="rotulo">Noturno</span><b>{{ mes() ? hm(mes()!.noturnoFicto) : '--:--' }}</b></div>
+      <div><span class="rotulo">Saldo</span><b>{{ mes() ? hm(mes()!.saldo, true) : '--:--' }}</b></div>
     </div>
-    <span class="nota-escura">Os totais aparecem quando o espelho de ponto estiver pronto (bloco 4).</span>
+    @if (mes(); as m) {
+      <a class="nota-escura link-espelho" routerLink="/espelho">
+        @if (m.diasInconsistentes) { {{ m.diasInconsistentes }} {{ m.diasInconsistentes === 1 ? 'dia precisa' : 'dias precisam' }} de ajuste · }
+        Ver meu espelho <fj-icone nome="seta" [tamanho]="12" />
+      </a>
+    } @else {
+      <span class="nota-escura">Os totais aparecem quando houver colaborador e jornada vinculados.</span>
+    }
   </section>
 
   <section class="hoje">

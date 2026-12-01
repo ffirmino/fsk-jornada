@@ -1,0 +1,147 @@
+<div class="cabecalho-pagina nao-imprimir">
+  <div class="seletor-mes">
+    @if (voltarParaEquipe()) {
+      <a class="botao secundario pequeno" routerLink="/espelhos" [queryParams]="{ competencia: competencia() }"><fj-icone nome="voltar" [tamanho]="16" /> Equipe</a>
+    }
+    <button class="botao secundario icone-so" type="button" (click)="mudarMes(-1)" aria-label="Mês anterior"><fj-icone nome="voltar" [tamanho]="16" /></button>
+    <h2>{{ nomeMes() }}</h2>
+    <button class="botao secundario icone-so" type="button" (click)="mudarMes(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês"><fj-icone nome="seta" [tamanho]="16" /></button>
+  </div>
+  <div class="acoes">
+    <button class="botao secundario" type="button" (click)="imprimir()" [disabled]="!espelho()"><fj-icone nome="impressora" [tamanho]="16" /> Imprimir</button>
+  </div>
+</div>
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso nao-imprimir" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@if (espelho(); as e) {
+  @if (e.periodo.status === 'Fechado') {
+    <div class="faixa-periodo fechado"><fj-icone nome="cadeado" [tamanho]="16" />
+      <span>Período fechado em {{ geradoEm(e.periodo.fechadoEm!) }}. Este é o espelho congelado no fechamento.</span>
+      <code [attr.title]="e.periodo.hashFechamento">{{ e.periodo.hashFechamento?.slice(0, 12) }}…</code></div>
+  } @else if (e.periodo.status === 'EmFechamento') {
+    <div class="faixa-periodo"><fj-icone nome="alerta" [tamanho]="16" /><span>Período em fechamento: novos pedidos de ajuste só pelo RH.</span></div>
+  }
+  <section class="card identificacao">
+    <div class="titulo-impressao">
+      <b>Espelho de ponto · {{ nomeMes() }}</b>
+      <span>{{ data(e.de) }} a {{ data(e.ate) }}</span>
+    </div>
+    <div class="pessoa">
+      <div class="avatar grande">{{ iniciais(e.colaborador.nome) }}</div>
+      <div>
+        <strong>{{ e.colaborador.nome }}</strong>
+        <span>{{ e.colaborador.cargo ?? 'Sem cargo' }}{{ e.colaborador.equipe ? ' · ' + e.colaborador.equipe : '' }}</span>
+      </div>
+    </div>
+    <dl>
+      <div><dt>CPF</dt><dd>{{ cpf(e.colaborador.cpf) }}</dd></div>
+      @if (e.colaborador.matricula) { <div><dt>Matrícula</dt><dd>{{ e.colaborador.matricula }}</dd></div> }
+      <div><dt>Admissão</dt><dd>{{ data(e.colaborador.admissao) }}</dd></div>
+      <div><dt>Jornada</dt><dd>{{ e.colaborador.jornada ?? '—' }}</dd></div>
+      <div><dt>Estabelecimento</dt><dd>{{ e.colaborador.estabelecimento }}</dd></div>
+      <div><dt>Empresa</dt><dd>{{ e.colaborador.empresa }} · {{ cnpj(e.colaborador.cnpj) }}</dd></div>
+    </dl>
+  </section>
+
+  @if (e.semJornada) {
+    <div class="card vazio">
+      <fj-icone nome="jornada" [tamanho]="28" />
+      <p>Este colaborador não tem jornada definida, então não há como apurar o mês.<br />Defina a jornada no cadastro de colaboradores.</p>
+    </div>
+  } @else if (t(); as t) {
+    <section class="totais">
+      <div class="kpi card-escuro">
+        <span class="rotulo">Trabalhado</span><b>{{ hm(t.minutosTrabalhados) }}</b>
+        <small>previsto {{ hm(t.minutosPrevistos) }} · {{ t.diasTrabalhados }} dias</small>
+      </div>
+      <div class="kpi card" [class.negativo]="t.saldo < 0" [class.positivo]="t.saldo > 0">
+        <span class="rotulo">Saldo</span><b>{{ hm(t.saldo, true) }}</b>
+        <small>atrasos {{ hm(t.atrasos) }} · faltas {{ t.faltasDias }}</small>
+      </div>
+      <div class="kpi card">
+        <span class="rotulo">Horas extras</span><b>{{ hm(heTotal()) }}</b>
+        <small>{{ t.percHeUtil }}%: {{ hm(t.heUtil) }} · {{ t.percHeDescanso }}%: {{ hm(t.heDescanso) }}</small>
+      </div>
+      <div class="kpi card">
+        <span class="rotulo">Adicional noturno</span><b>{{ hm(t.noturnoFicto) }}</b>
+        <small>{{ hm(t.noturno) }} no relógio · {{ t.percNoturno }}%</small>
+      </div>
+      <div class="kpi card" [class.atencao]="pendencias() > 0">
+        <span class="rotulo">Pendências</span><b>{{ t.diasInconsistentes }}</b>
+        <small>{{ t.diasInconsistentes === 1 ? 'dia' : 'dias' }} a ajustar · {{ t.dsrPerdidos }} DSR perdido · {{ t.alertasCerca }} fora da cerca{{ t.intervaloSuprimido ? ' · intervalo ' + hm(t.intervaloSuprimido) : '' }}</small>
+      </div>
+    </section>
+
+    <section class="tabela-espelho">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-dia">Dia</th><th>Previsto</th><th>Marcações</th>
+            <th class="num">Trabalhado</th><th class="num">HE</th><th class="num">Noturno</th><th class="num">Saldo</th><th>Ocorrências</th><th class="nao-imprimir"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of e.dias; track d.data) {
+            <tr [class]="classe(d)">
+              <td class="col-dia"><b>{{ dia(d) }}</b><span>{{ semana(d) }}</span></td>
+              <td class="previsto">{{ previsto(d) }}</td>
+              <td class="marcacoes">
+                @for (m of d.marcacoes; track $index) {
+                  <span class="hora" [class.fora]="m.foraCerca" [class.incluida]="m.origem === 'Incluida'" [class.desconsiderada]="m.origem === 'Desconsiderada'"
+                        [class.aguardando]="m.aguardandoHomologacao" [attr.title]="tituloMarcacao(m)">{{ hora(m.local) }}</span>
+                }
+                @if (d.marcacoes.length % 2 === 1 && d.situacao === 'Inconsistente') { <span class="hora falta-marcacao" title="Falta uma marcação">?</span> }
+                @if (d.situacao === 'EmAndamento' && d.marcacoes.length) { <span class="andando">em andamento</span> }
+              </td>
+              <td class="num" [attr.title]="d.toleranciaAplicada ? 'Dentro da tolerância: conta como o previsto' : null">
+                {{ d.minutosTrabalhados ? hm(d.minutosTrabalhados) : '' }}@if (d.toleranciaAplicada) {<sup>t</sup>}
+              </td>
+              <td class="num">{{ d.heUtil + d.heDescanso ? hm(d.heUtil + d.heDescanso) : '' }}@if (d.heDescanso) {<sup>{{ t.percHeDescanso }}%</sup>}</td>
+              <td class="num">{{ d.noturno ? hm(d.noturnoFicto) : '' }}</td>
+              <td class="num saldo" [class.negativo]="d.saldo < 0" [class.positivo]="d.saldo > 0">{{ d.saldo ? hm(d.saldo, true) : '' }}</td>
+              <td><div class="ocorrencias">
+                @for (c of chips(d); track c.rotulo) { <span class="chip" [class.off]="c.grave" [class.destaque]="!c.grave" [attr.title]="c.descricao">{{ c.rotulo }}</span> }
+                @for (a of pendentes(d); track a.id) { <span class="chip pendente" [attr.title]="a.detalhe + ' · ' + a.motivo">Ajuste pendente</span> }
+              </div></td>
+              <td class="acao nao-imprimir">
+                @if (podeAjustar(d)) {
+                  <button class="botao secundario icone-so mini" type="button" (click)="abrirAjuste(d)" [attr.aria-label]="'Ajustar o dia ' + dia(d)" title="Pedir ajuste"><fj-icone nome="lapis" [tamanho]="14" /></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">Totais do mês</td>
+            <td class="num">{{ hm(t.minutosTrabalhados) }}</td>
+            <td class="num">{{ hm(heTotal()) }}</td>
+            <td class="num">{{ hm(t.noturnoFicto) }}</td>
+            <td class="num saldo" [class.negativo]="t.saldo < 0" [class.positivo]="t.saldo > 0">{{ hm(t.saldo, true) }}</td>
+            <td>{{ t.abonos ? 'Abonos: ' + hm(t.abonos) : '' }}</td><td class="nao-imprimir"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <p class="legenda">
+      <sup>t</sup> dentro da tolerância da jornada (art. 58, §1º da CLT) · Noturno em hora ficta (52min30s) ·
+      Horário em vermelho = fora da cerca · <span class="hora incluida">+</span> incluída por ajuste · <span class="hora desconsiderada">00:00</span> desconsiderada ·
+      contorno tracejado = aguardando homologação do RH.
+    </p>
+
+    <section class="assinaturas">
+      <div><span></span>{{ e.colaborador.nome }}</div>
+      <div><span></span>{{ e.colaborador.empresa }}</div>
+    </section>
+    <p class="gerado">Gerado em {{ geradoEm(e.geradoEm) }} · FSK Jornada</p>
+  }
+  @if (diaAjuste(); as d) {
+    <fj-gaveta-ajuste [dia]="d" [motivos]="motivos()" [colaboradorId]="deOutro() ? e.colaborador.colaboradorId : null"
+                      [nomeColaborador]="deOutro() ? e.colaborador.nome : ''" (fechar)="diaAjuste.set(null)" (salvo)="ajusteSalvo($event)" />
+  }
+} @else if (carregando()) {
+  <div class="carregando">Calculando o espelho…</div>
+}

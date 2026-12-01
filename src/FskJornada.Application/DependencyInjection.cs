@@ -21,6 +21,10 @@ public static class DependencyInjection
         services.AddScoped<FeriadoCasosDeUso>();
         services.AddScoped<ConviteCasosDeUso>();
         services.AddScoped<MarcacaoCasosDeUso>();
+        services.AddScoped<EscopoColaboradores>();
+        services.AddScoped<EspelhoCasosDeUso>();
+        services.AddScoped<AjusteCasosDeUso>();
+        services.AddScoped<PeriodoCasosDeUso>();
         return services;
     }
 }

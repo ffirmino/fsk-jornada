@@ -72,3 +72,88 @@ internal sealed class DispositivoConfig : IEntityTypeConfiguration<Domain.Core.D
         b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class MotivoAjusteConfig : IEntityTypeConfiguration<MotivoAjuste>
+{
+    public void Configure(EntityTypeBuilder<MotivoAjuste> b)
+    {
+        b.ToTable("motivo_ajuste", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Descricao).HasMaxLength(120).IsRequired();
+        b.Property(x => x.TiposPermitidos).HasConversion<int>();
+    }
+}
+
+internal sealed class AjusteConfig : IEntityTypeConfiguration<Ajuste>
+{
+    public void Configure(EntityTypeBuilder<Ajuste> b)
+    {
+        b.ToTable("ajuste", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.DataHoraProposta).HasColumnType("timestamp without time zone");
+        b.Property(x => x.Justificativa).HasMaxLength(1000).IsRequired();
+        b.Property(x => x.ComentarioDecisao).HasMaxLength(1000);
+        b.Property(x => x.AnexoNome).HasMaxLength(200);
+        b.Property(x => x.AnexoTipo).HasMaxLength(100);
+        b.Property(x => x.AnexoCaminho).HasMaxLength(300);
+        b.Property(x => x.AnexoHash).HasMaxLength(64);
+        b.Ignore(x => x.Vigente);
+        b.Ignore(x => x.Aberto);
+        b.Ignore(x => x.TemAnexo);
+        b.Ignore(x => x.AbonoMinutos);
+        b.HasIndex(x => new { x.ColaboradorId, x.DataReferencia });
+        b.HasIndex(x => new { x.TenantId, x.Status });
+        b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MotivoAjuste>().WithMany().HasForeignKey(x => x.MotivoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Marcacao>().WithMany().HasForeignKey(x => x.MarcacaoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Eventos).WithOne().HasForeignKey(x => x.AjusteId).OnDelete(DeleteBehavior.Restrict);
+        b.Navigation(x => x.Eventos).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class AjusteEventoConfig : IEntityTypeConfiguration<AjusteEvento>
+{
+    public void Configure(EntityTypeBuilder<AjusteEvento> b)
+    {
+        b.ToTable("ajuste_evento", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.DeStatus).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ParaStatus).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Acao).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Perfil).HasMaxLength(40).IsRequired();
+        b.Property(x => x.Ip).HasMaxLength(45);
+        b.Property(x => x.Comentario).HasMaxLength(1000);
+        b.HasIndex(x => x.AjusteId);
+    }
+}
+
+internal sealed class PeriodoApuracaoConfig : IEntityTypeConfiguration<PeriodoApuracao>
+{
+    public void Configure(EntityTypeBuilder<PeriodoApuracao> b)
+    {
+        b.ToTable("periodo_apuracao", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.HashFechamento).HasMaxLength(64);
+        b.Property(x => x.MotivoReabertura).HasMaxLength(500);
+        b.Ignore(x => x.AceitaSolicitacao);
+        b.Ignore(x => x.AceitaDecisao);
+        b.HasIndex(x => new { x.TenantId, x.Competencia }).IsUnique();
+    }
+}
+
+internal sealed class EspelhoFechadoConfig : IEntityTypeConfiguration<EspelhoFechado>
+{
+    public void Configure(EntityTypeBuilder<EspelhoFechado> b)
+    {
+        b.ToTable("espelho_fechado", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Dados).HasColumnType("jsonb").IsRequired();
+        b.Property(x => x.Hash).HasMaxLength(64).IsRequired();
+        b.HasIndex(x => new { x.PeriodoId, x.NumeroFechamento, x.ColaboradorId }).IsUnique();
+        b.HasOne<PeriodoApuracao>().WithMany().HasForeignKey(x => x.PeriodoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

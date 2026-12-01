@@ -14,6 +14,7 @@ public sealed class TratadorDeErros(IProblemDetailsService problemDetails, ILogg
     {
         var (status, titulo, codigo) = ex switch
         {
+            DomainException { Codigo: "nao_encontrado" } d => (StatusCodes.Status404NotFound, d.Message, d.Codigo),
             DomainException d => (StatusCodes.Status422UnprocessableEntity, d.Message, d.Codigo),
             AcessoNegadoException a => (a.Status, a.Message, a.Codigo),
             TenantNaoInformadoException => (StatusCodes.Status400BadRequest, ex.Message, "tenant_nao_informado"),

@@ -10,6 +10,10 @@ interface ItemMenu { rota: string; rotulo: string; icone: string; permissao?: st
 
 const MENU: ItemMenu[] = [
   { rota: '/', rotulo: 'Meu ponto', icone: 'relogio', exato: true },
+  { rota: '/espelho', rotulo: 'Meu espelho', icone: 'espelho', permissao: Permissao.EspelhoProprio, exato: true },
+  { rota: '/espelhos', rotulo: 'Espelhos da equipe', icone: 'painel', permissao: Permissao.EspelhoEquipe },
+  { rota: '/ajustes', rotulo: 'Ajustes', icone: 'caixa', permissao: Permissao.AjusteSolicitar },
+  { rota: '/fechamento', rotulo: 'Fechamento', icone: 'cadeado', permissao: Permissao.PeriodoFechar },
   { rota: '/colaboradores', rotulo: 'Colaboradores', icone: 'pessoas', permissao: Permissao.CadastrosLer },
   { rota: '/equipes', rotulo: 'Equipes', icone: 'equipes', permissao: Permissao.CadastrosLer },
   { rota: '/estabelecimentos', rotulo: 'Estabelecimentos', icone: 'predio', permissao: Permissao.CadastrosLer },

@@ -12,3 +12,11 @@ public interface IConfiguracaoPortal
 {
     string UrlBase { get; }
 }
+
+/// <summary>Onde ficam os anexos (atestados etc.). Em dev, uma pasta local; em produção, um bucket.</summary>
+public interface IArmazenamentoArquivos
+{
+    /// <summary>Grava e devolve o caminho relativo.</summary>
+    Task<string> SalvarAsync(string caminhoRelativo, Stream conteudo, CancellationToken ct);
+    Task<Stream?> AbrirAsync(string caminhoRelativo, CancellationToken ct);
+}

@@ -53,6 +53,10 @@ public sealed class AuditoriaInterceptor(IContextoExecucao contexto, IRelogio re
             if (entry.Entity is EntidadeDoTenant) GarantirTenant(entry);
             if (entry.Entity is Entidade) CarimbarDatas(entry, agora);
 
+            // O histórico do ajuste e a foto do espelho já são registros próprios e imutáveis: recebem
+            // empresa e datas, mas não são copiados para a auditoria.
+            if (entry.Entity is Domain.Ponto.AjusteEvento or Domain.Ponto.EspelhoFechado) continue;
+
             var acao = entry.State switch
             {
                 EntityState.Added => "INSERIR",

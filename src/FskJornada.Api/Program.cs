@@ -72,6 +72,8 @@ api.MapCadastros();
 api.MapJornadasEFeriados();
 api.MapConvites();
 api.MapMarcacoes();
+api.MapEspelho();
+api.MapAjustesEPeriodos();
 api.MapEstabelecimentos();
 
 app.Run();

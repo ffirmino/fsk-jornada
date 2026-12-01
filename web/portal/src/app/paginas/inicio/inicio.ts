@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { mensagemDeErro } from '../../core/erro';
-import { Colaborador, Comprovante, Equipe, Estabelecimento, MarcacoesDeHoje, Permissao } from '../../core/modelos';
+import { Colaborador, Comprovante, Equipe, Espelho, Estabelecimento, MarcacoesDeHoje, Permissao, TotaisApuracao } from '../../core/modelos';
+import { hm } from '../../core/tempo';
 import { PontoService } from '../../core/ponto.service';
 import { SessaoService } from '../../core/sessao.service';
 import { Icone } from '../../layout/icone';
@@ -29,6 +30,9 @@ export class Inicio {
   protected readonly registrando = signal(false);
   protected readonly comprovante = signal<Comprovante | null>(null);
   protected readonly erro = signal<string | null>(null);
+  /** Totais do mês corrente (espelho calculado na hora). */
+  protected readonly mes = signal<TotaisApuracao | null>(null);
+  protected readonly hm = hm;
 
   protected readonly podeMarcar = this.sessao.pode(Permissao.PontoRegistrar);
   protected readonly primeiroNome = computed(() => this.sessao.eu()?.nome.split(' ')[0] ?? '');
@@ -53,6 +57,7 @@ export class Inicio {
     const id = setInterval(() => this.agora.set(new Date()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(id));
     if (this.podeMarcar) void this.carregarHoje();
+    if (this.sessao.pode(Permissao.EspelhoProprio)) void this.carregarMes();
 
     if (this.sessao.pode(Permissao.CadastrosLer)) {
       forkJoin({
@@ -71,13 +76,22 @@ export class Inicio {
     this.hoje.set(await firstValueFrom(this.http.get<MarcacoesDeHoje>('/api/v1/marcacoes/hoje')));
   }
 
+  protected async carregarMes(): Promise<void> {
+    try {
+      const e = await firstValueFrom(this.http.get<Espelho>('/api/v1/espelho'));
+      this.mes.set(e.totais);
+    } catch {
+      this.mes.set(null); // sem colaborador vinculado: o cartão fica com traços
+    }
+  }
+
   protected async registrar(): Promise<void> {
     this.registrando.set(true);
     this.erro.set(null);
     this.comprovante.set(null);
     try {
       this.comprovante.set(await this.ponto.registrar());
-      await this.carregarHoje();
+      await Promise.all([this.carregarHoje(), this.carregarMes()]);
     } catch (e) {
       this.erro.set(mensagemDeErro(e));
     } finally {

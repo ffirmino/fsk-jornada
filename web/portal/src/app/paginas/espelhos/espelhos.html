@@ -1,0 +1,73 @@
+<div class="cabecalho-pagina">
+  <div class="seletor-mes">
+    <button class="botao secundario icone-so" type="button" (click)="mudarMes(-1)" aria-label="Mês anterior"><fj-icone nome="voltar" [tamanho]="16" /></button>
+    <h2>{{ nomeMes() }}</h2>
+    <button class="botao secundario icone-so" type="button" (click)="mudarMes(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês"><fj-icone nome="seta" [tamanho]="16" /></button>
+  </div>
+  <div class="acoes">
+    <div class="pilula-input"><fj-icone nome="busca" [tamanho]="16" /><input placeholder="Buscar pessoa ou equipe" [value]="busca()" (input)="busca.set($any($event.target).value)" /></div>
+    <select class="ordem" [value]="ordem()" (change)="ordem.set($any($event.target).value)" aria-label="Ordenar">
+      <option value="nome">Ordem: nome</option>
+      <option value="pendencias">Mais pendências</option>
+      <option value="saldo">Menor saldo</option>
+      <option value="he">Mais horas extras</option>
+    </select>
+  </div>
+</div>
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+
+@if (dados()) {
+  @if (linhas().length) {
+    <div class="tabela">
+      <table>
+        <thead>
+          <tr><th>Colaborador</th><th class="num">Trabalhado</th><th class="num">Horas extras</th><th class="num">Noturno</th>
+              <th class="num">Atrasos</th><th class="num">Faltas</th><th class="num">Saldo</th><th>Pendências</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (c of linhas(); track c.colaboradorId) {
+            <tr>
+              <td>
+                <a class="pessoa" [routerLink]="['/espelho', c.colaboradorId]" [queryParams]="{ competencia: competencia() }">
+                  <span class="avatar">{{ iniciais(c.nome) }}</span>
+                  <span><b>{{ c.nome }}</b><small>{{ c.cargo ?? 'Sem cargo' }}{{ c.equipe ? ' · ' + c.equipe : '' }}</small></span>
+                </a>
+              </td>
+              @if (c.totais; as t) {
+                <td class="num">{{ hm(t.minutosTrabalhados) }}</td>
+                <td class="num">{{ t.heUtil + t.heDescanso ? hm(t.heUtil + t.heDescanso) : '—' }}</td>
+                <td class="num">{{ t.noturnoFicto ? hm(t.noturnoFicto) : '—' }}</td>
+                <td class="num">{{ t.atrasos ? hm(t.atrasos) : '—' }}</td>
+                <td class="num" [class.negativo]="t.faltasDias">{{ t.faltasDias || '—' }}</td>
+                <td class="num saldo" [class.negativo]="t.saldo < 0" [class.positivo]="t.saldo > 0">{{ hm(t.saldo, true) }}</td>
+                <td><div class="pend">
+                  @if (t.diasInconsistentes) { <span class="chip off">{{ t.diasInconsistentes }} a ajustar</span> }
+                  @if (t.dsrPerdidos) { <span class="chip destaque">{{ t.dsrPerdidos }} DSR</span> }
+                  @if (t.alertasCerca) { <span class="chip destaque">{{ t.alertasCerca }} fora da cerca</span> }
+                  @if (!pendencias(c)) { <span class="chip ok">em dia</span> }
+                </div></td>
+              } @else {
+                <td colspan="7" class="sem-jornada">Sem jornada definida: não há como apurar.</td>
+              }
+              <td class="abrir"><a class="botao secundario pequeno" [routerLink]="['/espelho', c.colaboradorId]" [queryParams]="{ competencia: competencia() }">Abrir <fj-icone nome="seta" [tamanho]="14" /></a></td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>{{ linhas().length }} {{ linhas().length === 1 ? 'pessoa' : 'pessoas' }}</td>
+            <td class="num">{{ hm(soma().trabalhado) }}</td><td class="num">{{ hm(soma().he) }}</td><td class="num">{{ hm(soma().noturno) }}</td>
+            <td class="num">{{ hm(soma().atrasos) }}</td><td class="num">{{ soma().faltas }}</td>
+            <td class="num saldo" [class.negativo]="soma().saldo < 0" [class.positivo]="soma().saldo > 0">{{ hm(soma().saldo, true) }}</td>
+            <td>{{ soma().pendencias }} pendências</td><td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  } @else {
+    <div class="lista"><div class="vazio">{{ busca() ? 'Ninguém encontrado com essa busca.' : 'Nenhum colaborador nas equipes que você coordena.' }}</div></div>
+  }
+} @else if (!erro()) {
+  <div class="carregando">Calculando os espelhos…</div>
+}

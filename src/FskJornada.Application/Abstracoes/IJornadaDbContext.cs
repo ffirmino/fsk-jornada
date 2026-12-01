@@ -21,6 +21,11 @@ public interface IJornadaDbContext
     DbSet<Feriado> Feriados { get; }
     DbSet<Dispositivo> Dispositivos { get; }
     DbSet<Marcacao> Marcacoes { get; }
+    DbSet<MotivoAjuste> MotivosAjuste { get; }
+    DbSet<Ajuste> Ajustes { get; }
+    DbSet<AjusteEvento> AjustesEventos { get; }
+    DbSet<PeriodoApuracao> Periodos { get; }
+    DbSet<EspelhoFechado> EspelhosFechados { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);

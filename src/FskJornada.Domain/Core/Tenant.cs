@@ -22,11 +22,21 @@ public class Tenant : Entidade
     public string FusoHorario { get; private set; } = "America/Sao_Paulo";
     public RegimeTributario RegimeTributario { get; private set; }
     public bool ExigeHomologacaoIndividual { get; private set; }
+    /// <summary>Dia em que o período de apuração começa (1 = mês civil; 21 = 21 a 20).</summary>
+    public int DiaInicioPeriodo { get; private set; } = 1;
 
     /// <summary>Tema da empresa (cores em hex). Nulo = tema padrão do portal.</summary>
     public string? TemaPrimaria { get; private set; }
     public string? TemaDestaque { get; private set; }
     public bool Ativo { get; private set; } = true;
+
+    public void ConfigurarApuracao(int diaInicioPeriodo, bool exigeHomologacaoIndividual)
+    {
+        if (diaInicioPeriodo is < 1 or > 28)
+            throw new DomainException("O dia de início do período vai de 1 a 28.", "dia_inicio_invalido");
+        DiaInicioPeriodo = diaInicioPeriodo;
+        ExigeHomologacaoIndividual = exigeHomologacaoIndividual;
+    }
 
     public void DefinirTema(string? primaria, string? destaque)
     {

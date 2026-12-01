@@ -32,6 +32,9 @@ public static class DependencyInjection
         });
         services.AddScoped<IJornadaDbContext>(sp => sp.GetRequiredService<JornadaDbContext>());
         services.AddScoped<IRegistradorMarcacao, Ponto.RegistradorMarcacao>();
+        var pasta = config["Armazenamento:Pasta"] is { Length: > 0 } p ? p
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FskJornada", "anexos");
+        services.AddSingleton<IArmazenamentoArquivos>(new Arquivos.ArmazenamentoLocal(pasta));
         services.AddSingleton(new Application.Ponto.OpcoesPonto(config.GetValue("Ponto:IntervaloMinimoSegundos", 60)));
         return services;
     }

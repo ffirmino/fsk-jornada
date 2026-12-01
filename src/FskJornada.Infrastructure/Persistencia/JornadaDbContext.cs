@@ -22,6 +22,11 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<Feriado> Feriados => Set<Feriado>();
     public DbSet<Dispositivo> Dispositivos => Set<Dispositivo>();
     public DbSet<Marcacao> Marcacoes => Set<Marcacao>();
+    public DbSet<MotivoAjuste> MotivosAjuste => Set<MotivoAjuste>();
+    public DbSet<Ajuste> Ajustes => Set<Ajuste>();
+    public DbSet<AjusteEvento> AjustesEventos => Set<AjusteEvento>();
+    public DbSet<PeriodoApuracao> Periodos => Set<PeriodoApuracao>();
+    public DbSet<EspelhoFechado> EspelhosFechados => Set<EspelhoFechado>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     /// <summary>Empresa ativa; lida a cada consulta pelo filtro global.</summary>

@@ -35,8 +35,12 @@ public static class MarcacaoEndpoints
         mar.MapGet("/hoje", async (MarcacaoCasosDeUso uc, CancellationToken ct) => TypedResults.Ok(await uc.HojeAsync(ct)))
             .RequireAuthorization(Permissoes.PontoRegistrar)
             .WithSummary("Marcações de hoje, jornada do dia e o próximo tipo sugerido");
-        mar.MapGet("/", async (Guid colaboradorId, DateOnly de, DateOnly ate, MarcacaoCasosDeUso uc, CancellationToken ct) =>
-                TypedResults.Ok(await uc.ListarAsync(colaboradorId, de, ate, ct)))
+        mar.MapGet("/", async (Guid colaboradorId, DateOnly de, DateOnly ate, MarcacaoCasosDeUso uc, EspelhoCasosDeUso espelho,
+                HttpContext http, CancellationToken ct) =>
+            {
+                await espelho.GarantirAcessoAsync(colaboradorId, EspelhoEndpoints.Escopo(http.User), ct);
+                return TypedResults.Ok(await uc.ListarAsync(colaboradorId, de, ate, ct));
+            })
             .RequireAuthorization(Permissoes.EspelhoEquipe)
             .WithSummary("Marcações de um colaborador no período, com IP, dispositivo e geolocalização");
         mar.MapGet("/cadeia/{colaboradorId:guid}", async (Guid colaboradorId, MarcacaoCasosDeUso uc, CancellationToken ct) =>

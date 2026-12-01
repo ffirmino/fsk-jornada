@@ -21,6 +21,26 @@ export const routes: Routes = [
     children: [
       { path: '', title: 'Meu ponto · FSK Jornada', loadComponent: () => import('./paginas/inicio/inicio').then(m => m.Inicio) },
       {
+        path: 'espelho', title: 'Meu espelho · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.EspelhoProprio },
+        loadComponent: () => import('./paginas/espelho/espelho').then(m => m.EspelhoPagina),
+      },
+      {
+        path: 'espelho/:colaboradorId', title: 'Espelho de ponto · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.EspelhoEquipe },
+        loadComponent: () => import('./paginas/espelho/espelho').then(m => m.EspelhoPagina),
+      },
+      {
+        path: 'espelhos', title: 'Espelhos da equipe · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.EspelhoEquipe },
+        loadComponent: () => import('./paginas/espelhos/espelhos').then(m => m.Espelhos),
+      },
+      {
+        path: 'ajustes', title: 'Ajustes · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.AjusteSolicitar },
+        loadComponent: () => import('./paginas/ajustes/ajustes').then(m => m.Ajustes),
+      },
+      {
+        path: 'fechamento', title: 'Fechamento · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PeriodoFechar },
+        loadComponent: () => import('./paginas/fechamento/fechamento').then(m => m.Fechamento),
+      },
+      {
         path: 'colaboradores', title: 'Colaboradores · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
         loadComponent: () => import('./paginas/colaboradores/colaboradores').then(m => m.Colaboradores),
       },

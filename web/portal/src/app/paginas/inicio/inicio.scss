@@ -48,3 +48,5 @@
 @keyframes surgir { from { transform: translateY(-6px); opacity: 0; } }
 .bilhete.feito { .ordem { background: var(--fj-destaque); color: var(--fj-sobre-destaque); } .horario { color: var(--fj-texto); } }
 .alerta { color: var(--fj-perigo); font-weight: 700; }
+
+.link-espelho { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; &:hover { color: var(--fj-destaque); } }

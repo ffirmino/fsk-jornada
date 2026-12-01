@@ -126,6 +126,41 @@ internal static class SqlSeguranca
         DROP TABLE IF EXISTS ponto.nsr_controle;
         """;
 
+    /// <summary>Bloco 5: ajustes, períodos e fotos do espelho. Histórico e fotos são só INSERT;
+    /// os motivos padrão entram para as empresas que já existem.</summary>
+    public static string AjustesUp => $$"""
+        GRANT SELECT, INSERT, UPDATE ON ponto.motivo_ajuste, ponto.ajuste, ponto.periodo_apuracao TO fsk_app;
+        REVOKE DELETE ON ponto.motivo_ajuste, ponto.ajuste, ponto.periodo_apuracao FROM fsk_app;
+        REVOKE UPDATE, DELETE, TRUNCATE ON ponto.ajuste_evento, ponto.espelho_fechado FROM fsk_app;
+        GRANT SELECT, INSERT ON ponto.ajuste_evento, ponto.espelho_fechado TO fsk_app;
+        {{PoliticaTenant("ponto.motivo_ajuste")}}
+        {{PoliticaTenant("ponto.ajuste")}}
+        {{PoliticaTenant("ponto.ajuste_evento")}}
+        {{PoliticaTenant("ponto.periodo_apuracao")}}
+        {{PoliticaTenant("ponto.espelho_fechado")}}
+
+        INSERT INTO ponto.motivo_ajuste (id, tenant_id, descricao, tipos_permitidos, exige_anexo, ativo, criado_em)
+        SELECT gen_random_uuid(), t.id, m.descricao, m.tipos, m.anexo, true, now()
+        FROM core.tenant t
+        CROSS JOIN (VALUES
+            ('Esquecimento de marcação', 1, false),
+            ('Falha no equipamento ou no sistema', 3, false),
+            ('Trabalho externo ou viagem', 5, false),
+            ('Marcação indevida ou em duplicidade', 2, false),
+            ('Atestado médico', 4, true),
+            ('Declaração de comparecimento', 4, true),
+            ('Folga concedida pela empresa', 4, false),
+            ('Outros', 7, false)) AS m(descricao, tipos, anexo);
+        """;
+
+    public static string AjustesDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.espelho_fechado;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.periodo_apuracao;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.ajuste_evento;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.ajuste;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.motivo_ajuste;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

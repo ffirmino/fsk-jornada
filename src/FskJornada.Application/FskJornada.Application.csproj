@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\FskJornada.Domain\FskJornada.Domain.csproj" />
+    <ProjectReference Include="..\FskJornada.Calculo\FskJornada.Calculo.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Só a abstração do EF (DbSet/IQueryable); o provider PostgreSQL fica na Infrastructure. -->

@@ -1,0 +1,127 @@
+<div class="cabecalho-pagina">
+  <nav class="abas" role="tablist" aria-label="Caixas de ajustes">
+    <button role="tab" [attr.aria-selected]="aba() === 'minhas'" [class.ativa]="aba() === 'minhas'" (click)="irPara('minhas')">Meus pedidos</button>
+    @if (podeAprovar) { <button role="tab" [attr.aria-selected]="aba() === 'aprovar'" [class.ativa]="aba() === 'aprovar'" (click)="irPara('aprovar')">Para aprovar</button> }
+    @if (podeHomologar) { <button role="tab" [attr.aria-selected]="aba() === 'homologar'" [class.ativa]="aba() === 'homologar'" (click)="irPara('homologar')">Para homologar</button> }
+    @if (podeMotivos) { <button role="tab" [attr.aria-selected]="aba() === 'motivos'" [class.ativa]="aba() === 'motivos'" (click)="irPara('motivos')">Motivos</button> }
+  </nav>
+  <div class="acoes">
+    @if (aba() === 'minhas') { <a class="botao secundario" routerLink="/espelho"><fj-icone nome="espelho" [tamanho]="16" /> Pedir pelo espelho</a> }
+    @if (aba() === 'motivos') { <button class="botao" type="button" (click)="novoMotivo()"><fj-icone nome="mais" [tamanho]="16" /> Novo motivo</button> }
+    @if (selecionaveis().length) {
+      <label class="checar"><input type="checkbox" [checked]="todosMarcados()" (change)="marcarTodos($any($event.target).checked)" /> Todos</label>
+      <button class="botao" type="button" [disabled]="!selecionados().size || ocupado() === 'lote'" (click)="emLote()">
+        <fj-icone nome="check" [tamanho]="16" /> {{ aba() === 'homologar' ? 'Homologar' : 'Aprovar' }} selecionados ({{ selecionados().size }})
+      </button>
+    }
+  </div>
+</div>
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@if (aba() === 'motivos') {
+  @if (motivoEdicao(); as m) {
+    <form class="card form-motivo" (submit)="$event.preventDefault(); salvarMotivo()">
+      <div class="campo"><label for="mo-desc">Descrição</label><input id="mo-desc" [value]="m.descricao" (input)="alterarMotivo('descricao', $any($event.target).value)" maxlength="120" /></div>
+      <div class="linha-checks">
+        <label class="checar"><input type="checkbox" [checked]="m.incluir" (change)="alterarMotivo('incluir', $any($event.target).checked)" /> Incluir</label>
+        <label class="checar"><input type="checkbox" [checked]="m.desconsiderar" (change)="alterarMotivo('desconsiderar', $any($event.target).checked)" /> Desconsiderar</label>
+        <label class="checar"><input type="checkbox" [checked]="m.abonar" (change)="alterarMotivo('abonar', $any($event.target).checked)" /> Abonar</label>
+        <label class="checar"><input type="checkbox" [checked]="m.exigeAnexo" (change)="alterarMotivo('exigeAnexo', $any($event.target).checked)" /> Exige anexo</label>
+        <span class="espaco"></span>
+        <button class="botao secundario" type="button" (click)="motivoEdicao.set(null)">Cancelar</button>
+        <button class="botao" type="submit" [disabled]="ocupado() === 'motivo'">Salvar</button>
+      </div>
+    </form>
+  }
+  <div class="lista">
+    @for (m of motivos(); track m.id) {
+      <div class="item motivo" [class.inativo]="!m.ativo" (click)="editarMotivo(m)">
+        <div><div class="principal">{{ m.descricao }}</div><div class="secundario">{{ tipos(m) }}</div></div>
+        <div>@if (m.exigeAnexo) { <span class="chip destaque">exige anexo</span> }</div>
+        <button class="botao secundario pequeno" type="button" (click)="$event.stopPropagation(); ativarMotivo(m)">{{ m.ativo ? 'Desativar' : 'Ativar' }}</button>
+      </div>
+    }
+  </div>
+} @else if (lista(); as itens) {
+  @if (itens.length) {
+    <div class="pedidos">
+      @for (a of itens; track a.id) {
+        <article class="pedido" [class.selecionado]="selecionados().has(a.id)">
+          <div class="topo">
+            @if (aba() !== 'minhas' && (a.podeAprovar || a.podeHomologar)) {
+              <input type="checkbox" [checked]="selecionados().has(a.id)" (change)="marcar(a.id, $any($event.target).checked)" [attr.aria-label]="'Selecionar ajuste de ' + a.colaborador" />
+            }
+            <span class="avatar">{{ iniciais(a.colaborador) }}</span>
+            <div class="quem">
+              <b>{{ a.colaborador }}</b>
+              <small>{{ a.equipe ?? 'Sem equipe' }} · pedido por {{ a.solicitadoPor }} em {{ quando(a.solicitadoEm) }}</small>
+            </div>
+            <span class="chip" [class]="'chip ' + classeStatus[a.status]">{{ rotuloStatus[a.status] }}</span>
+          </div>
+
+          <div class="oque">
+            <a class="dia" [routerLink]="['/espelho', a.colaboradorId]" [queryParams]="{ competencia: competencia(a.data) }" title="Abrir o espelho">{{ dataCurta(a.data) }}</a>
+            <div>
+              <b>{{ a.detalhe }}</b>
+              <span class="motivo">{{ a.motivo }}</span>
+              <p class="justificativa">“{{ a.justificativa }}”</p>
+              @if (a.comentario) { <p class="decisao"><fj-icone nome="check" [tamanho]="12" /> {{ a.decididoPor }}: {{ a.comentario }}</p> }
+            </div>
+          </div>
+
+          @if (rejeitando() === a.id) {
+            <form class="rejeicao" (submit)="$event.preventDefault(); rejeitar(a)">
+              <input placeholder="Explique o motivo da rejeição" [value]="comentario()" (input)="comentario.set($any($event.target).value)" aria-label="Motivo da rejeição" />
+              <button class="botao secundario pequeno" type="button" (click)="rejeitando.set(null)">Voltar</button>
+              <button class="botao perigo pequeno" type="submit" [disabled]="comentario().trim().length < 3 || ocupado() === a.id">Rejeitar</button>
+            </form>
+          }
+
+          <div class="rodape">
+            @if (a.anexo) {
+              <button class="link" type="button" (click)="abrirAnexo(a)"><fj-icone nome="espelho" [tamanho]="14" /> {{ a.anexo.nome }}</button>
+            } @else if (a.motivoExigeAnexo) {
+              <span class="falta-anexo"><fj-icone nome="alerta" [tamanho]="14" /> Falta o anexo exigido pelo motivo</span>
+            }
+            @if (a.podeAnexar && (a.motivoExigeAnexo || !a.anexo)) {
+              <label class="botao secundario pequeno anexar">
+                {{ a.anexo ? 'Trocar anexo' : 'Anexar' }}
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="anexar(a, $event)" />
+              </label>
+            }
+            <button class="link" type="button" (click)="alternarDetalhe(a)">{{ detalhes()[a.id] ? 'Ocultar histórico' : 'Histórico' }}</button>
+            <span class="espaco"></span>
+            @if (a.podeCancelar) { <button class="botao secundario pequeno" type="button" [disabled]="ocupado() === a.id" (click)="agir(a, 'cancelar')">Cancelar pedido</button> }
+            @if (a.podeAprovar && rejeitando() !== a.id) {
+              <button class="botao perigo pequeno" type="button" [disabled]="ocupado() === a.id" (click)="iniciarRejeicao(a)">Rejeitar</button>
+              <button class="botao pequeno" type="button" [disabled]="ocupado() === a.id || (a.motivoExigeAnexo && !a.anexo)"
+                      [attr.title]="a.motivoExigeAnexo && !a.anexo ? 'Este motivo exige anexo' : null" (click)="agir(a, 'aprovar')">Aprovar</button>
+            }
+            @if (a.podeHomologar) { <button class="botao pequeno" type="button" [disabled]="ocupado() === a.id" (click)="agir(a, 'homologar')">Homologar</button> }
+          </div>
+
+          @if (detalhes()[a.id]; as d) {
+            <ol class="historico">
+              @for (ev of d.historico; track $index) {
+                <li><b>{{ acao(ev.acao) }}</b> · {{ ev.usuario }} ({{ ev.perfil }}) · {{ quando(ev.em) }}
+                  @if (ev.comentario) { <i>— {{ ev.comentario }}</i> }</li>
+              }
+            </ol>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="lista"><div class="vazio">
+      @switch (aba()) {
+        @case ('aprovar') { Nenhum ajuste esperando a sua aprovação. }
+        @case ('homologar') { Nada aguardando homologação. }
+        @default { Você ainda não pediu ajustes. Para pedir, abra o seu espelho e use o lápis no dia. }
+      }
+    </div></div>
+  }
+} @else {
+  <div class="carregando">Carregando…</div>
+}

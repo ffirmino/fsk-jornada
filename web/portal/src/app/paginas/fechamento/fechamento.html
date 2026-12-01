@@ -1,0 +1,104 @@
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@if (config(); as c) {
+  <section class="card config">
+    <div class="campo">
+      <label for="dia-inicio">O período começa no dia</label>
+      <select id="dia-inicio" #dia [value]="c.diaInicioPeriodo" [disabled]="!c.podeMudarDiaInicio">
+        @for (d of dias; track d) { <option [value]="d">{{ d }}{{ d === 1 ? ' (mês civil)' : '' }}</option> }
+      </select>
+      <span class="dica">{{ c.podeMudarDiaInicio ? 'Ex.: 21 = de 21 do mês anterior a 20 do mês da competência.' : 'Não muda mais: já existe período fechado.' }}</span>
+    </div>
+    <label class="checar"><input type="checkbox" #exige [checked]="c.exigeHomologacaoIndividual" />
+      <span><b>RH homologa ajuste por ajuste</b><br><small>Desligado: o que o gestor aprovou é homologado em lote no fechamento.</small></span></label>
+    <button class="botao secundario" type="button" [disabled]="ocupado()" (click)="salvarConfig(+dia.value, exige.checked)">Salvar</button>
+  </section>
+}
+
+@if (periodos(); as lista) {
+  <div class="periodos">
+    @for (p of lista; track p.competencia) {
+      <article class="periodo" [class.aberto]="aberto() === p.competencia">
+        <div class="linha">
+          <div class="nome"><b>{{ nomeCompetencia(p.competencia) }}</b><small>{{ data(p.inicio) }} a {{ data(p.fim) }}</small></div>
+          <span class="chip" [class]="'chip ' + classe(p.status, p.emCurso)">{{ rotulo(p.status, p.emCurso) }}</span>
+          <div class="numeros">
+            @if (p.ajustesPendentes) { <span class="chip destaque">{{ p.ajustesPendentes }} com o gestor</span> }
+            @if (p.ajustesAguardandoHomologacao) { <span class="chip destaque">{{ p.ajustesAguardandoHomologacao }} aguardando homologação</span> }
+            @if (p.status === 'Fechado') {
+              <small>Fechado por {{ p.fechadoPor }} em {{ quando(p.fechadoEm!) }}{{ p.numeroFechamento > 1 ? ' (' + p.numeroFechamento + 'º fechamento)' : '' }}
+                · <code [attr.title]="p.hashFechamento">{{ p.hashFechamento?.slice(0, 12) }}…</code></small>
+            } @else if (p.motivoReabertura) {
+              <small>Reaberto: {{ p.motivoReabertura }}</small>
+            }
+          </div>
+          <div class="acoes">
+            <button class="botao secundario pequeno" type="button" (click)="verPendencias(p.competencia)">{{ aberto() === p.competencia ? 'Ocultar' : 'Pendências' }}</button>
+            @if (p.status === 'Aberto' && !p.emCurso) { <button class="botao secundario pequeno" type="button" [disabled]="ocupado()" (click)="iniciar(p)">Iniciar fechamento</button> }
+            @if (p.status !== 'Fechado' && !p.emCurso) { <button class="botao pequeno" type="button" [disabled]="ocupado()" (click)="confirmando.set(p.competencia); verPendencias(p.competencia, true)">Fechar</button> }
+            @if (p.status !== 'Aberto') { <button class="botao perigo pequeno" type="button" (click)="reabrindo.set(p.competencia); motivo.set('')">Reabrir</button> }
+          </div>
+        </div>
+
+        @if (reabrindo() === p.competencia) {
+          <form class="faixa" (submit)="$event.preventDefault(); reabrir(p)">
+            <input placeholder="Motivo da reabertura (fica registrado)" [value]="motivo()" (input)="motivo.set($any($event.target).value)" aria-label="Motivo da reabertura" />
+            <button class="botao secundario pequeno" type="button" (click)="reabrindo.set(null)">Voltar</button>
+            <button class="botao perigo pequeno" type="submit" [disabled]="motivo().trim().length < 3 || ocupado()">Reabrir período</button>
+          </form>
+        }
+
+        @if (aberto() === p.competencia) {
+          <div class="detalhe">
+            @if (pendencias(); as pd) {
+              @if (confirmando() === p.competencia) {
+                <div class="confirmar" [class.bloqueado]="!pd.podeFechar">
+                  @if (pd.podeFechar) {
+                    <p><b>Fechar {{ nomeCompetencia(p.competencia) }}?</b> Os ajustes aprovados serão homologados e o espelho de cada pessoa fica congelado, com hash.</p>
+                    <button class="botao secundario pequeno" type="button" (click)="confirmando.set(null)">Agora não</button>
+                    <button class="botao pequeno" type="button" [disabled]="ocupado()" (click)="fechar(p)"><fj-icone nome="cadeado" [tamanho]="14" /> Fechar período</button>
+                  } @else {
+                    <p><b>Ainda não dá para fechar.</b> Resolva os itens abaixo.</p>
+                    <button class="botao secundario pequeno" type="button" (click)="confirmando.set(null)">Ok</button>
+                  }
+                </div>
+              }
+              @if (p.status === 'Fechado') {
+                <p class="ok"><fj-icone nome="cadeado" [tamanho]="14" /> Período fechado: o espelho de cada pessoa está congelado. Para corrigir algo, reabra com motivo.</p>
+              } @else if (pd.bloqueios.length) {
+                <ul class="bloqueios">@for (b of pd.bloqueios; track b) { <li><fj-icone nome="alerta" [tamanho]="14" /> {{ b }}</li> }</ul>
+              } @else {
+                <p class="ok"><fj-icone nome="check" [tamanho]="14" /> Nada impede o fechamento.</p>
+              }
+              @if (pd.ajustes.length) {
+                <h4>Ajustes em aberto</h4>
+                <ul class="itens">
+                  @for (a of pd.ajustes; track a.id) {
+                    <li><b>{{ a.colaborador }}</b> · {{ data(a.data) }} · {{ a.detalhe }} <span class="chip" [class]="'chip ' + classeStatus[a.status]">{{ rotuloStatus[a.status] }}</span></li>
+                  }
+                </ul>
+                <a class="botao secundario pequeno" routerLink="/ajustes" [queryParams]="{ caixa: 'aprovar' }">Abrir ajustes</a>
+              }
+              @if (pd.inconsistencias.length) {
+                <h4>Dias com marcação ímpar</h4>
+                <ul class="itens">
+                  @for (i of pd.inconsistencias; track i.colaboradorId) {
+                    <li><a [routerLink]="['/espelho', i.colaboradorId]" [queryParams]="{ competencia: p.competencia }"><b>{{ i.nome }}</b></a> ·
+                      @for (d of i.dias; track d) { <span class="chip off">{{ data(d) }}</span> }</li>
+                  }
+                </ul>
+                <p class="dica">Abra o espelho da pessoa e lance o ajuste pelo lápis do dia (como RH, já entra homologado).</p>
+              }
+              @if (pd.semJornada.length) { <p class="dica">Sem jornada (não entram no cálculo): {{ pd.semJornada.join(', ') }}.</p> }
+            } @else {
+              <div class="carregando">Verificando pendências…</div>
+            }
+          </div>
+        }
+      </article>
+    }
+  </div>
+} @else if (!erro()) {
+  <div class="carregando">Carregando…</div>
+}
