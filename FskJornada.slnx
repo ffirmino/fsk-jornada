@@ -5,6 +5,7 @@
     <Project Path="src/FskJornada.Calculo/FskJornada.Calculo.csproj" />
     <Project Path="src/FskJornada.Domain/FskJornada.Domain.csproj" />
     <Project Path="src/FskJornada.Infrastructure/FskJornada.Infrastructure.csproj" />
+    <Project Path="src/FskJornada.NativeHost/FskJornada.NativeHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FskJornada.Api.IntegrationTests/FskJornada.Api.IntegrationTests.csproj" />

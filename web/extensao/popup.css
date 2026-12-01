@@ -1,0 +1,56 @@
+:root {
+  --primaria: #1f4d45; --destaque: #d4a62a; --sobre-primaria: #fff; --sobre-destaque: #1d2a2e;
+  --fundo: #e3eeeb; --superficie: #fff; --texto: #1d2a2e; --suave: #5f6f74; --borda: #d1dbd8; --perigo: #c2410c; --ok: #15803d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 340px; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; color: var(--texto); background: var(--fundo); }
+[hidden] { display: none !important; }
+.tela { min-height: 200px; }
+#carregando { display: grid; place-items: center; height: 220px; }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--borda); border-top-color: var(--destaque); animation: gira 1s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+.topo { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--primaria); color: var(--sobre-primaria); }
+.topo div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.topo strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topo span { font-size: 11px; opacity: .75; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid !important; place-items: center; flex: none !important;
+  background: var(--destaque); color: var(--sobre-destaque); font-weight: 800; }
+.icone-botao { background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; color: var(--sobre-primaria); font-size: 11px; font-weight: 700; cursor: pointer; opacity: .8; }
+.icone-botao:hover { opacity: 1; }
+
+.corpo { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--suave); }
+input { border: 1.5px solid var(--borda); border-radius: 10px; padding: 9px 11px; font: inherit; color: var(--texto); background: var(--superficie); }
+input:focus { outline: none; border-color: var(--destaque); }
+
+.botao { border: 0; border-radius: 999px; padding: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: 12px;
+  background: var(--destaque); color: var(--sobre-destaque); cursor: pointer; }
+.botao:disabled { opacity: .55; cursor: default; }
+.botao.grande { padding: 14px; font-size: 13px; margin-top: 4px; }
+.link { background: none; border: 0; color: var(--suave); text-decoration: underline; cursor: pointer; font-size: 11px; }
+
+.relogio { font-size: 38px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.data { text-align: center; color: var(--suave); margin-top: -8px; }
+.jornada { text-align: center; font-size: 11px; font-weight: 600; background: var(--superficie); border-radius: 999px; padding: 4px 10px; align-self: center; }
+
+.erro { margin: 0; background: color-mix(in srgb, var(--perigo) 12%, transparent); color: var(--perigo); padding: 8px 10px; border-radius: 10px; font-size: 12px; }
+.aviso { margin: 0; color: var(--suave); font-size: 12px; text-align: center; }
+
+.comprovante { display: flex; flex-direction: column; gap: 2px; background: var(--superficie); border: 2px solid color-mix(in srgb, var(--ok) 40%, transparent);
+  border-radius: 14px; padding: 10px 12px; animation: surge .2s ease-out; }
+.comprovante b { font-size: 14px; }
+.comprovante span, .comprovante code { font-size: 11px; color: var(--suave); }
+.comprovante .fora { color: var(--perigo); font-weight: 700; }
+@keyframes surge { from { transform: translateY(-4px); opacity: 0; } }
+
+h3 { margin: 6px 0 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.marcacoes { list-style: none; margin: 0; padding: 0; background: var(--superficie); border-radius: 14px; overflow: hidden; }
+.marcacoes li { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; }
+.marcacoes li + li { border-top: 1.5px dashed var(--borda); }
+.marcacoes .tipo { font-weight: 700; }
+.marcacoes .hora { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 15px; }
+.marcacoes .vazio { color: var(--suave); justify-content: center; }
+
+.rodape { display: flex; justify-content: space-between; padding: 10px 16px 14px; font-size: 11px; color: var(--suave); }
+.rodape a { color: var(--texto); font-weight: 600; }

@@ -48,8 +48,12 @@ public sealed class AutenticacaoCasosDeUso(
 
         if (!hasher.Verificar(usuario.SenhaHash, cmd.Senha ?? string.Empty))
         {
-            usuario.RegistrarFalhaLogin(agora);
-            await db.SaveChangesAsync(ct);
+            // UPDATE atômico no banco: tentativas simultâneas somam certo e não conflitam entre si.
+            var limite = Usuario.MaxTentativas;
+            var bloqueio = agora.Add(Usuario.TempoBloqueio);
+            await db.Usuarios.Where(u => u.Id == usuario.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.BloqueadoAte, u => u.TentativasFalhas + 1 >= limite ? bloqueio : u.BloqueadoAte)
+                .SetProperty(u => u.TentativasFalhas, u => u.TentativasFalhas + 1 >= limite ? 0 : u.TentativasFalhas + 1), ct);
             throw CredenciaisInvalidas;
         }
 
@@ -58,7 +62,11 @@ public sealed class AutenticacaoCasosDeUso(
             throw new AcessoNegadoException("Seu usuário não está ativo em nenhuma empresa.", "sem_empresa", 403);
 
         var tenantId = cmd.TenantId is { } pedido && empresas.Any(e => e.Id == pedido) ? pedido : empresas[0].Id;
-        usuario.RegistrarLogin(agora);
+        // Logins simultâneos do mesmo usuário (dois aparelhos) não podem conflitar na concorrência otimista.
+        await db.Usuarios.Where(u => u.Id == usuario.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(u => u.UltimoLoginEm, agora)
+            .SetProperty(u => u.TentativasFalhas, 0)
+            .SetProperty(u => u.BloqueadoAte, (DateTimeOffset?)null), ct);
         return await EmitirSessaoAsync(usuario, tenantId, empresas, Guid.CreateVersion7(), ct);
     }
 

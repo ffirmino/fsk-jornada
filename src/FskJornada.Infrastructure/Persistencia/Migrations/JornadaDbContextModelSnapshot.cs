@@ -306,6 +306,84 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                     b.ToTable("convite", "core");
                 });
 
+            modelBuilder.Entity("FskJornada.Domain.Core.Dispositivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid>("ColaboradorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("colaborador_id");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome");
+
+                    b.Property<DateTimeOffset?>("RevogadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revogado_em");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset?>("UltimoUsoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_uso_em");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispositivo");
+
+                    b.HasIndex("ColaboradorId")
+                        .HasDatabaseName("ix_dispositivo_colaborador_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_dispositivo_tenant_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dispositivo_token_hash");
+
+                    b.ToTable("dispositivo", "core");
+                });
+
             modelBuilder.Entity("FskJornada.Domain.Core.Equipe", b =>
                 {
                     b.Property<Guid>("Id")
@@ -893,6 +971,145 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                     b.ToTable("jornada", "ponto");
                 });
 
+            modelBuilder.Entity("FskJornada.Domain.Ponto.Marcacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid?>("ChaveIdempotencia")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chave_idempotencia");
+
+                    b.Property<Guid>("ColaboradorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("colaborador_id");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateTimeOffset>("DataHoraUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_hora_utc");
+
+                    b.Property<Guid>("DispositivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dispositivo_id");
+
+                    b.Property<int?>("DistanciaM")
+                        .HasColumnType("integer")
+                        .HasColumnName("distancia_m");
+
+                    b.Property<bool?>("ForaCerca")
+                        .HasColumnType("boolean")
+                        .HasColumnName("fora_cerca");
+
+                    b.Property<string>("Fuso")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fuso");
+
+                    b.Property<byte[]>("Hash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("hash");
+
+                    b.Property<byte[]>("HashAnterior")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("hash_anterior");
+
+                    b.Property<DateTimeOffset?>("HoraDispositivo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hora_dispositivo");
+
+                    b.Property<string>("Hostname")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("hostname");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("latitude");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("longitude");
+
+                    b.Property<long>("Nsr")
+                        .HasColumnType("bigint")
+                        .HasColumnName("nsr");
+
+                    b.Property<string>("Origem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origem");
+
+                    b.Property<int?>("PrecisaoM")
+                        .HasColumnType("integer")
+                        .HasColumnName("precisao_m");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("user_agent");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_marcacao");
+
+                    b.HasIndex("DispositivoId")
+                        .HasDatabaseName("ix_marcacao_dispositivo_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_marcacao_tenant_id");
+
+                    b.HasIndex("ColaboradorId", "ChaveIdempotencia")
+                        .IsUnique()
+                        .HasDatabaseName("ix_marcacao_colaborador_id_chave_idempotencia")
+                        .HasFilter("chave_idempotencia IS NOT NULL");
+
+                    b.HasIndex("ColaboradorId", "DataHoraUtc")
+                        .HasDatabaseName("ix_marcacao_colaborador_id_data_hora_utc");
+
+                    b.HasIndex("TenantId", "Nsr")
+                        .IsUnique()
+                        .HasDatabaseName("ix_marcacao_tenant_id_nsr");
+
+                    b.ToTable("marcacao", "ponto");
+                });
+
             modelBuilder.Entity("FskJornada.Domain.Core.Colaborador", b =>
                 {
                     b.HasOne("FskJornada.Domain.Core.Equipe", null)
@@ -948,6 +1165,23 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_convite_usuarios_usuario_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Core.Dispositivo", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Core.Colaborador", null)
+                        .WithMany()
+                        .HasForeignKey("ColaboradorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispositivo_colaborador_colaborador_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispositivo_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Core.Equipe", b =>
@@ -1082,6 +1316,30 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         });
 
                     b.Navigation("Dias");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Ponto.Marcacao", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Core.Colaborador", null)
+                        .WithMany()
+                        .HasForeignKey("ColaboradorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_marcacao_colaborador_colaborador_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Dispositivo", null)
+                        .WithMany()
+                        .HasForeignKey("DispositivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_marcacao_dispositivo_dispositivo_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_marcacao_tenants_tenant_id");
                 });
 #pragma warning restore 612, 618
         }

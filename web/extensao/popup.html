@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>FSK Jornada</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main id="app">
+    <section id="carregando" class="tela"><div class="spinner"></div></section>
+
+    <section id="tela-login" class="tela" hidden>
+      <header class="topo">
+        <img src="icones/icone-48.png" alt="" width="36" height="36" />
+        <div><strong>FSK Jornada</strong><span>Registro de ponto</span></div>
+      </header>
+      <form id="form-login" class="corpo">
+        <label>E-mail<input id="email" type="email" autocomplete="username" required /></label>
+        <label>Senha<input id="senha" type="password" autocomplete="current-password" required /></label>
+        <p id="erro-login" class="erro" hidden></p>
+        <button class="botao" type="submit" id="botao-entrar">Entrar</button>
+        <button class="link" type="button" id="abrir-opcoes">Configurar endereço da API</button>
+      </form>
+    </section>
+
+    <section id="tela-ponto" class="tela" hidden>
+      <header class="topo">
+        <div class="avatar" id="iniciais">?</div>
+        <div><strong id="nome"></strong><span id="empresa"></span></div>
+        <button class="icone-botao" id="sair" title="Sair da conta">Sair</button>
+      </header>
+      <div class="corpo">
+        <div class="relogio" id="relogio">--:--:--</div>
+        <div class="data" id="data"></div>
+        <div class="jornada" id="jornada" hidden></div>
+
+        <button class="botao grande" id="registrar" type="button">Registrar ponto</button>
+        <p id="erro-ponto" class="erro" hidden></p>
+
+        <div id="comprovante" class="comprovante" hidden>
+          <b id="comp-titulo"></b>
+          <span id="comp-detalhe"></span>
+          <code id="comp-hash"></code>
+        </div>
+
+        <h3>Hoje</h3>
+        <ol id="marcacoes" class="marcacoes"></ol>
+        <p id="sem-colaborador" class="aviso" hidden>Seu usuário não está ligado a um colaborador. Peça ao RH para fazer o vínculo.</p>
+      </div>
+      <footer class="rodape">
+        <a href="#" id="abrir-portal">Abrir o portal</a>
+        <span id="maquina"></span>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

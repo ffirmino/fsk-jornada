@@ -88,6 +88,44 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON ponto.jornada;
         """;
 
+    /// <summary>Bloco 3: marcações imutáveis. Três travas independentes: o app só tem SELECT/INSERT,
+    /// um trigger recusa UPDATE/DELETE até para o dono, e o hash encadeado denuncia qualquer edição
+    /// feita por fora (ex.: superusuário desligando o trigger).</summary>
+    public static string MarcacaoUp => $$"""
+        CREATE TABLE ponto.nsr_controle (
+            tenant_id uuid PRIMARY KEY REFERENCES core.tenant (id) ON DELETE RESTRICT,
+            ultimo bigint NOT NULL
+        );
+        GRANT SELECT, INSERT, UPDATE ON ponto.nsr_controle TO fsk_app;
+        {{PoliticaTenant("ponto.nsr_controle")}}
+
+        REVOKE UPDATE, DELETE, TRUNCATE ON ponto.marcacao FROM fsk_app;
+        GRANT SELECT, INSERT ON ponto.marcacao TO fsk_app;
+        {{PoliticaTenant("ponto.marcacao")}}
+
+        CREATE OR REPLACE FUNCTION ponto.marcacao_imutavel() RETURNS trigger LANGUAGE plpgsql AS
+        $f$ BEGIN
+            RAISE EXCEPTION 'Marcações de ponto são imutáveis (%). Correções são feitas por ajuste.', TG_OP
+                USING ERRCODE = 'insufficient_privilege';
+        END $f$;
+        CREATE TRIGGER marcacao_imutavel BEFORE UPDATE OR DELETE ON ponto.marcacao
+            FOR EACH ROW EXECUTE FUNCTION ponto.marcacao_imutavel();
+        CREATE TRIGGER marcacao_sem_truncate BEFORE TRUNCATE ON ponto.marcacao
+            FOR EACH STATEMENT EXECUTE FUNCTION ponto.marcacao_imutavel();
+
+        GRANT SELECT, INSERT, UPDATE, DELETE ON core.dispositivo TO fsk_app;
+        {{PoliticaTenant("core.dispositivo")}}
+        """;
+
+    public static string MarcacaoDown => """
+        DROP TRIGGER IF EXISTS marcacao_sem_truncate ON ponto.marcacao;
+        DROP TRIGGER IF EXISTS marcacao_imutavel ON ponto.marcacao;
+        DROP FUNCTION IF EXISTS ponto.marcacao_imutavel();
+        DROP POLICY IF EXISTS isolamento_tenant ON core.dispositivo;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.marcacao;
+        DROP TABLE IF EXISTS ponto.nsr_controle;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

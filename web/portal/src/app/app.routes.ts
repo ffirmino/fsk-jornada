@@ -44,6 +44,10 @@ export const routes: Routes = [
         path: 'usuarios', title: 'Usuários · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.UsuariosGerenciar },
         loadComponent: () => import('./paginas/usuarios/usuarios').then(m => m.Usuarios),
       },
+      {
+        path: 'dispositivos', title: 'Meus dispositivos · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PontoRegistrar },
+        loadComponent: () => import('./paginas/dispositivos/dispositivos').then(m => m.Dispositivos),
+      },
       { path: 'aparencia', title: 'Aparência · FSK Jornada', loadComponent: () => import('./paginas/aparencia/aparencia').then(m => m.Aparencia) },
     ],
   },

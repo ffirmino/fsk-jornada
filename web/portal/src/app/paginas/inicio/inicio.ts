@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { Colaborador, Equipe, Estabelecimento, Permissao } from '../../core/modelos';
+import { firstValueFrom, forkJoin } from 'rxjs';
+import { mensagemDeErro } from '../../core/erro';
+import { Colaborador, Comprovante, Equipe, Estabelecimento, MarcacoesDeHoje, Permissao } from '../../core/modelos';
+import { PontoService } from '../../core/ponto.service';
 import { SessaoService } from '../../core/sessao.service';
 import { Icone } from '../../layout/icone';
 
@@ -18,10 +20,17 @@ interface Resumo { colaboradores: number; equipes: number; estabelecimentos: num
   styleUrl: './inicio.scss',
 })
 export class Inicio {
+  private readonly http = inject(HttpClient);
+  private readonly ponto = inject(PontoService);
   protected readonly sessao = inject(SessaoService);
   protected readonly agora = signal(new Date());
   protected readonly resumo = signal<Resumo | null>(null);
+  protected readonly hoje = signal<MarcacoesDeHoje | null>(null);
+  protected readonly registrando = signal(false);
+  protected readonly comprovante = signal<Comprovante | null>(null);
+  protected readonly erro = signal<string | null>(null);
 
+  protected readonly podeMarcar = this.sessao.pode(Permissao.PontoRegistrar);
   protected readonly primeiroNome = computed(() => this.sessao.eu()?.nome.split(' ')[0] ?? '');
   protected readonly saudacao = computed(() => {
     const h = this.agora().getHours();
@@ -31,24 +40,52 @@ export class Inicio {
   protected readonly data = computed(() => maiuscula(this.agora().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })));
   protected readonly competencia = computed(() => maiuscula(this.agora().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })));
 
-  /** Os quatro momentos do dia. As marcações reais entram no bloco 3. */
-  protected readonly momentos = ['Entrada', 'Saída almoço', 'Retorno', 'Saída'];
+  /** Os 4 momentos previstos, preenchidos com as marcações reais; extras aparecem depois. */
+  protected readonly linhas = computed(() => {
+    const h = this.hoje();
+    const reais = h?.marcacoes ?? [];
+    const base = (h?.horarioPrevisto && !h.horarioPrevisto.includes('·')) ? ['Entrada', 'Saída'] : ['Entrada', 'Saída intervalo', 'Retorno', 'Saída'];
+    const total = Math.max(base.length, reais.length);
+    return Array.from({ length: total }, (_, i) => ({ tipo: reais[i]?.tipo ?? base[i], marcacao: reais[i] ?? null }));
+  });
 
   constructor() {
     const id = setInterval(() => this.agora.set(new Date()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(id));
+    if (this.podeMarcar) void this.carregarHoje();
 
     if (this.sessao.pode(Permissao.CadastrosLer)) {
-      const http = inject(HttpClient);
       forkJoin({
-        c: http.get<Colaborador[]>('/api/v1/colaboradores?ativo=true'),
-        e: http.get<Equipe[]>('/api/v1/equipes'),
-        l: http.get<Estabelecimento[]>('/api/v1/estabelecimentos'),
+        c: this.http.get<Colaborador[]>('/api/v1/colaboradores?ativo=true'),
+        e: this.http.get<Equipe[]>('/api/v1/equipes'),
+        l: this.http.get<Estabelecimento[]>('/api/v1/estabelecimentos'),
       }).subscribe(r => this.resumo.set({
         colaboradores: r.c.length,
         equipes: r.e.filter(x => x.ativo).length,
         estabelecimentos: r.l.filter(x => x.ativo).length,
       }));
     }
+  }
+
+  protected async carregarHoje(): Promise<void> {
+    this.hoje.set(await firstValueFrom(this.http.get<MarcacoesDeHoje>('/api/v1/marcacoes/hoje')));
+  }
+
+  protected async registrar(): Promise<void> {
+    this.registrando.set(true);
+    this.erro.set(null);
+    this.comprovante.set(null);
+    try {
+      this.comprovante.set(await this.ponto.registrar());
+      await this.carregarHoje();
+    } catch (e) {
+      this.erro.set(mensagemDeErro(e));
+    } finally {
+      this.registrando.set(false);
+    }
+  }
+
+  protected horaComprovante(c: Comprovante): string {
+    return new Date(c.dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 }

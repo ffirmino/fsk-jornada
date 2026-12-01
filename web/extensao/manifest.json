@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "FSK Jornada — Ponto",
+  "short_name": "FSK Jornada",
+  "description": "Registre o ponto no FSK Jornada direto do navegador, com localização e comprovante.",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt55L0DgNxcj53fh3I+9Mb+FbHLZemwHxZ4tc4oxRu9WE50uGbxvudJY/EpBU/8Oxg/35NgdRt04mloAJY5gjEk2QHK2m/L88wMg3SUOVJjuKhTO1Snl07cUGU0+XK7AZIyowO/b6L4P66phWJHe4vrb5gdtbXRCSZXRXLiVEiZ/3X/lY5JVMY7hAuOZxW2eZg3TT2c683EuvUjUykdOf2KoVjs78A7q/CB2V8QR058i65ueDtWSXUUNrovppUyDPdGt9vhbKI0Aqqh+zFzQZtxgdheRteb2FWizMlsy4D5T0SVrKc3mL0cvSTO4gIT3XERtj3Eaqet5jJwui3TkfLwIDAQAB",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FSK Jornada — registrar ponto",
+    "default_icon": { "16": "icones/icone-16.png", "32": "icones/icone-32.png", "48": "icones/icone-48.png", "128": "icones/icone-128.png" }
+  },
+  "icons": { "16": "icones/icone-16.png", "32": "icones/icone-32.png", "48": "icones/icone-48.png", "128": "icones/icone-128.png" },
+  "options_page": "opcoes.html",
+  "permissions": ["storage", "geolocation", "nativeMessaging"],
+  "host_permissions": ["https://localhost:7180/*", "http://localhost:5180/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "minimum_chrome_version": "120"
+}

@@ -16,6 +16,7 @@ const MENU: ItemMenu[] = [
   { rota: '/jornadas', rotulo: 'Jornadas', icone: 'jornada', permissao: Permissao.CadastrosLer },
   { rota: '/feriados', rotulo: 'Feriados', icone: 'calendario', permissao: Permissao.CadastrosLer },
   { rota: '/usuarios', rotulo: 'Usuários', icone: 'usuarios', permissao: Permissao.UsuariosGerenciar },
+  { rota: '/dispositivos', rotulo: 'Meus dispositivos', icone: 'dedo', permissao: Permissao.PontoRegistrar },
   { rota: '/aparencia', rotulo: 'Aparência', icone: 'paleta' },
 ];
 

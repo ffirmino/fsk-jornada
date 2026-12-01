@@ -100,3 +100,19 @@ export const Permissao = {
   EmpresaConfigurar: 'empresa.configurar',
   Calculadoras: 'calculadoras',
 } as const;
+
+export type Origem = 'Extensao' | 'Android' | 'Portal';
+
+export interface Comprovante {
+  id: string; nsr: number; dataHora: string; fuso: string; tipo: string; hash: string; origem: Origem;
+  foraCerca: boolean | null; distanciaM: number | null; estabelecimento: string | null; empresa: string; colaborador: string;
+}
+
+export interface MarcacaoDoDia { id: string; nsr: number; hora: string; tipo: string; origem: Origem; foraCerca: boolean | null; distanciaM: number | null; }
+
+export interface MarcacoesDeHoje {
+  data: string; jornada: string | null; horarioPrevisto: string | null; minutosPrevistos: number;
+  marcacoes: MarcacaoDoDia[]; proximoTipo: string; temColaborador: boolean;
+}
+
+export interface Dispositivo { id: string; nome: string; tipo: Origem; criadoEm: string; ultimoUsoEm: string | null; ativo: boolean; }

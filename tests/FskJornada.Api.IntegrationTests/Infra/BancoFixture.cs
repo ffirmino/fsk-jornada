@@ -70,6 +70,7 @@ public sealed class BancoFixture : IAsyncLifetime
             b.UseSetting("Seguranca:LoginPorMinuto", "10000");
             b.UseSetting("Seguranca:RefreshPorMinuto", "10000");
             b.UseSetting("Portal:Url", "http://portal.teste");
+            b.UseSetting("Ponto:IntervaloMinimoSegundos", "1");
             b.ConfigureTestServices(s => s.AddSingleton<IEnviadorEmail>(Emails));
         });
     }

@@ -31,6 +31,8 @@ public static class DependencyInjection
             o.AddInterceptors(sp.GetRequiredService<ContextoSessaoInterceptor>(), sp.GetRequiredService<AuditoriaInterceptor>());
         });
         services.AddScoped<IJornadaDbContext>(sp => sp.GetRequiredService<JornadaDbContext>());
+        services.AddScoped<IRegistradorMarcacao, Ponto.RegistradorMarcacao>();
+        services.AddSingleton(new Application.Ponto.OpcoesPonto(config.GetValue("Ponto:IntervaloMinimoSegundos", 60)));
         return services;
     }
 

@@ -82,6 +82,19 @@ estar rodando. O refresh token do portal fica num cookie HttpOnly; o access toke
   Negra desde 2024); no banco ficam só os estaduais, municipais e da empresa, opcionalmente por
   estabelecimento e recorrentes.
 
+## Marcação de ponto (bloco 3)
+
+- Pelo **portal** (botão Registrar no Meu ponto) ou pela **extensão do Chrome** (`web/extensao`, ver o LEIAME de lá).
+- Cada navegador/extensão vira um **dispositivo** do colaborador na primeira marcação; o usuário vê e revoga em
+  *Meus dispositivos*. `POST /api/v1/marcacoes` exige o login **e** o cabeçalho `X-Dispositivo-Token`.
+- Hora oficial = servidor. NSR sequencial por empresa (`ponto.nsr_controle`) e hash SHA-256 encadeado por colaborador.
+- Três travas contra edição: o `fsk_app` só tem `SELECT/INSERT` em `ponto.marcacao`, um trigger recusa
+  `UPDATE/DELETE/TRUNCATE` até para o dono, e `GET /api/v1/marcacoes/cadeia/{colaboradorId}` recalcula a cadeia e
+  aponta o primeiro elo adulterado.
+- `Idempotency-Key` devolve o mesmo comprovante em reenvios; duas marcações com menos de 60 s são recusadas
+  (`Ponto:IntervaloMinimoSegundos`). Fora da cerca do estabelecimento a marcação é aceita e sinalizada com a distância.
+- Host nativo opcional (nome do computador): `src/FskJornada.NativeHost/instalar-host.ps1`.
+
 ## Convites
 
 O Admin convida pelo e-mail; a pessoa recebe um link de uso único (7 dias) para criar a senha e
@@ -132,7 +145,7 @@ Tabelas novas com `tenant_id` precisam de policy de RLS: siga o padrão de
 - [x] Bloco 1 — Fundação: solução, banco, multiempresa + RLS, auditoria, ProblemDetails, OpenAPI, CI
 - [x] Bloco 2a — Autenticação (JWT + refresh), permissões, cadastros e portal Angular com temas
 - [x] Bloco 2b — Jornadas, feriados e convite de usuário por e-mail
-- [ ] Bloco 3 — Marcação (pareamento, NSR, hash encadeado) e extensão Chrome MV3
+- [x] Bloco 3 — Marcação (dispositivos, NSR, hash encadeado), portal e extensão Chrome MV3
 - [ ] Bloco 4 — Espelho de ponto e motor de apuração
 - [ ] Bloco 5 — Ajustes, aprovação e fechamento de período
 - [ ] Bloco 6 — Calculadora PJ

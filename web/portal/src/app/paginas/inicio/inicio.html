@@ -4,12 +4,21 @@
       <span class="rotulo">{{ saudacao() }}, {{ primeiroNome() }}</span>
       <div class="relogio">{{ hora() }}</div>
       <div class="data">{{ data() }}</div>
+      @if (hoje()?.jornada) {
+        <div class="jornada-dia"><fj-icone nome="jornada" [tamanho]="14" /> {{ hoje()!.horarioPrevisto ?? 'folga hoje' }} · {{ hoje()!.jornada }}</div>
+      }
     </div>
     <div class="acao">
-      <button class="botao grande" type="button" disabled title="A marcação chega no bloco 3">
-        <fj-icone nome="dedo" [tamanho]="18" /> Registrar ponto
-      </button>
-      <span class="nota">A marcação pela extensão do Chrome e pelo app chega no próximo bloco.</span>
+      @if (podeMarcar && hoje()?.temColaborador !== false) {
+        <button class="botao grande" type="button" [disabled]="registrando() || !hoje()" (click)="registrar()">
+          <fj-icone nome="dedo" [tamanho]="18" />
+          {{ registrando() ? 'Registrando…' : 'Registrar ' + (hoje()?.proximoTipo ?? 'ponto').toLowerCase() }}
+        </button>
+        <span class="nota">A hora oficial é a do servidor. A localização é pedida ao navegador.</span>
+      } @else {
+        <button class="botao grande" type="button" disabled><fj-icone nome="dedo" [tamanho]="18" /> Registrar ponto</button>
+        <span class="nota">Seu usuário não está ligado a um colaborador. Peça ao RH para fazer o vínculo.</span>
+      }
     </div>
   </section>
 
@@ -28,13 +37,36 @@
   </section>
 
   <section class="hoje">
+    @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+    @if (comprovante(); as c) {
+      <div class="card comprovante">
+        <div class="selo"><fj-icone nome="aprovar" [tamanho]="26" /></div>
+        <div class="dados">
+          <b>{{ c.tipo }} registrada às {{ horaComprovante(c) }}</b>
+          <span>NSR {{ c.nsr }} · {{ c.empresa }}{{ c.estabelecimento ? ' · ' + c.estabelecimento : '' }}</span>
+          <code>{{ c.hash }}</code>
+        </div>
+        @if (c.foraCerca) { <span class="chip off"><fj-icone nome="local" [tamanho]="12" /> fora da cerca · {{ c.distanciaM }} m</span> }
+        @else if (c.foraCerca === false) { <span class="chip ok"><fj-icone nome="local" [tamanho]="12" /> no local</span> }
+        @else { <span class="chip">sem localização</span> }
+      </div>
+    }
+
     <h2 class="titulo-secao">Marcações de hoje</h2>
     <div class="lista">
-      @for (m of momentos; track m; let i = $index) {
-        <div class="item bilhete">
+      @for (l of linhas(); track $index; let i = $index) {
+        <div class="item bilhete" [class.feito]="l.marcacao">
           <span class="ordem">{{ i + 1 }}</span>
-          <div><div class="principal">{{ m }}</div><div class="secundario">aguardando marcação</div></div>
-          <span class="horario">--:--</span>
+          <div>
+            <div class="principal">{{ l.tipo }}</div>
+            <div class="secundario">
+              @if (l.marcacao; as m) {
+                NSR {{ m.nsr }} · {{ m.origem === 'Portal' ? 'portal' : m.origem === 'Extensao' ? 'extensão' : 'app' }}
+                @if (m.foraCerca) { · <span class="alerta">fora da cerca ({{ m.distanciaM }} m)</span> }
+              } @else { aguardando marcação }
+            </div>
+          </div>
+          <span class="horario">{{ l.marcacao?.hora ?? '--:--' }}</span>
         </div>
       }
     </div>

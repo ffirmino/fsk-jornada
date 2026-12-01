@@ -20,6 +20,8 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<Convite> Convites => Set<Convite>();
     public DbSet<Jornada> Jornadas => Set<Jornada>();
     public DbSet<Feriado> Feriados => Set<Feriado>();
+    public DbSet<Dispositivo> Dispositivos => Set<Dispositivo>();
+    public DbSet<Marcacao> Marcacoes => Set<Marcacao>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     /// <summary>Empresa ativa; lida a cada consulta pelo filtro global.</summary>

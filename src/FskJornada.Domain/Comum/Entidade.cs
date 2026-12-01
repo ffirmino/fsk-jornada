@@ -16,7 +16,7 @@ public abstract class Entidade
 /// a partir do contexto da requisição e nunca vem do cliente.</summary>
 public abstract class EntidadeDoTenant : Entidade
 {
-    public Guid TenantId { get; private set; }
+    public Guid TenantId { get; protected set; }
 }
 
 /// <summary>Propriedade que não deve aparecer no antes/depois da auditoria (ex.: hash de senha).</summary>

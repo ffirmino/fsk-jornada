@@ -35,3 +35,16 @@
 }
 
 @media (max-width: 1100px) { .grade { grid-template-columns: 1fr; } .resumo { grid-row: auto; } .atalhos { grid-template-columns: 1fr; } }
+
+.jornada-dia { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; font-weight: 600;
+  background: var(--fj-superficie-2); padding: 5px 12px; border-radius: 999px; fj-icone { color: var(--fj-destaque); } }
+.comprovante { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin-bottom: 20px; padding: 18px 22px;
+  border: 2px solid color-mix(in srgb, var(--fj-sucesso) 40%, transparent); animation: surgir .25s ease-out;
+  .selo { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--fj-sucesso);
+    background: color-mix(in srgb, var(--fj-sucesso) 14%, transparent); }
+  .dados { display: flex; flex-direction: column; gap: 2px; b { font-size: 16px; } span { font-size: 12px; color: var(--fj-texto-suave); }
+    code { font-size: 11px; color: var(--fj-texto-suave); } }
+}
+@keyframes surgir { from { transform: translateY(-6px); opacity: 0; } }
+.bilhete.feito { .ordem { background: var(--fj-destaque); color: var(--fj-sobre-destaque); } .horario { color: var(--fj-texto); } }
+.alerta { color: var(--fj-perigo); font-weight: 700; }

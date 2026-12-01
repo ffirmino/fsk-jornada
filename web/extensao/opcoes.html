@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>FSK Jornada — Opções</title>
+  <link rel="stylesheet" href="popup.css" />
+  <style>body { width: auto; max-width: 520px; margin: 32px auto; } .corpo { background: var(--superficie); border-radius: 16px; }</style>
+</head>
+<body>
+  <header class="topo" style="border-radius: 16px 16px 0 0">
+    <img src="icones/icone-48.png" alt="" width="36" height="36" />
+    <div><strong>FSK Jornada</strong><span>Configuração da extensão</span></div>
+  </header>
+  <form id="form" class="corpo" style="border-radius: 0 0 16px 16px">
+    <label>Endereço da API<input id="apiUrl" type="url" required placeholder="https://localhost:7180" /></label>
+    <label>Endereço do portal<input id="portalUrl" type="url" required placeholder="http://localhost:4200" /></label>
+    <p class="aviso" style="text-align:left">Para um endereço fora do localhost, o Chrome vai pedir permissão de acesso ao site.</p>
+    <p id="msg" class="aviso" hidden></p>
+    <button class="botao" type="submit">Salvar</button>
+  </form>
+  <script type="module" src="opcoes.js"></script>
+</body>
+</html>

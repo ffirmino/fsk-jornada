@@ -131,3 +131,14 @@ public sealed class AutenticacaoTests(BancoFixture banco)
         Assert.DoesNotContain(listaB.EnumerateArray(), e => e.GetProperty("nome").GetString() == "Só da A");
     }
 }
+
+[Collection(ColecaoBanco.Nome)]
+public sealed class LoginSimultaneoTests(BancoFixture banco)
+{
+    [Fact]
+    public async Task Varios_logins_do_mesmo_usuario_ao_mesmo_tempo_funcionam()
+    {
+        var sessoes = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => banco.EntrarAsync(BancoFixture.AdminA)));
+        Assert.All(sessoes, s => Assert.False(string.IsNullOrEmpty(s.AccessToken)));
+    }
+}

@@ -19,6 +19,8 @@ public interface IJornadaDbContext
     DbSet<Convite> Convites { get; }
     DbSet<Jornada> Jornadas { get; }
     DbSet<Feriado> Feriados { get; }
+    DbSet<Dispositivo> Dispositivos { get; }
+    DbSet<Marcacao> Marcacoes { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
