@@ -91,6 +91,24 @@ internal sealed class ColaboradorConfig : IEntityTypeConfiguration<Colaborador>
         b.HasOne<Estabelecimento>().WithMany().HasForeignKey(x => x.EstabelecimentoId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Equipe>().WithMany().HasForeignKey(x => x.EquipeId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Domain.Ponto.Jornada>().WithMany().HasForeignKey(x => x.JornadaId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class ConviteConfig : IEntityTypeConfiguration<Convite>
+{
+    public void Configure(EntityTypeBuilder<Convite> b)
+    {
+        b.ToTable("convite", Schemas.Core);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Nome).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(254).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.Email });
+        b.PrimitiveCollection(x => x.Perfis).ElementType().HasConversion<string>();
+        b.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasOne<Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

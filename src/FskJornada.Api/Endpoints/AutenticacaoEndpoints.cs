@@ -69,7 +69,7 @@ public static class AutenticacaoEndpoints
         : http.Request.Cookies.TryGetValue(CookieRefresh, out var c) ? (c, true)
         : (null, false);
 
-    private static SessaoResponse Responder(HttpContext http, SessaoEmitida s, bool usarCookie)
+    internal static SessaoResponse Responder(HttpContext http, SessaoEmitida s, bool usarCookie)
     {
         if (!usarCookie)
             return new SessaoResponse(s.AccessToken, s.AccessExpiraEm, s.RefreshToken, s.RefreshExpiraEm, s.TenantId, s.Empresas);

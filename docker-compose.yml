@@ -1,4 +1,4 @@
-# Ambiente local: PostgreSQL 17 + pgAdmin.
+# Ambiente local: PostgreSQL 17, Mailpit (e-mails de teste) e pgAdmin opcional.
 #   docker compose up -d
 # fsk_owner = dono do banco (roda as migrations). fsk_app = usuário da API, sujeito ao RLS.
 name: fsk-jornada
@@ -22,6 +22,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Caixa de e-mail falsa para desenvolvimento: tudo o que a API envia aparece em http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: fsk-jornada-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
   pgadmin:
     image: dpage/pgadmin4:latest

@@ -49,8 +49,37 @@ export interface Colaborador {
   id: string; nome: string; cpf: string; matricula: string | null; cargo: string | null;
   estabelecimentoId: string; estabelecimento: string; equipeId: string | null; equipe: string | null;
   tipoVinculo: TipoVinculo; dataAdmissao: string; dataDesligamento: string | null;
-  usuarioId: string | null; ativo: boolean;
+  usuarioId: string | null; ativo: boolean; jornadaId: string | null; jornada: string | null;
 }
+
+export type DiaSemana = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+export type ModoHoraExtra = 'AposHorario' | 'ExcedenteCarga';
+export type Abrangencia = 'Nacional' | 'Estadual' | 'Municipal' | 'Empresa';
+
+export interface JornadaDia {
+  diaSemana: DiaSemana; entrada: string | null; saidaAlmoco: string | null; retornoAlmoco: string | null;
+  saida: string | null; dsr: boolean; minutosPrevistos?: number;
+}
+
+export interface ParametrosJornada {
+  toleranciaMarcacaoMin: number; toleranciaDiariaMin: number; modoHoraExtra: ModoHoraExtra; horaExtraApos: string | null;
+  percHeUtil: number; percHeDomingoFeriado: number; noturnoInicio: string | null; noturnoFim: string | null;
+  percNoturno: number; usaBancoHoras: boolean;
+}
+
+export interface Jornada {
+  id: string; nome: string; dias: JornadaDia[]; cargaSemanalMin: number; parametros: ParametrosJornada;
+  colaboradores: number; ativo: boolean;
+}
+
+export interface Feriado {
+  id: string | null; data: string; descricao: string; abrangencia: Abrangencia; recorrente: boolean;
+  estabelecimentoId: string | null; estabelecimento: string | null;
+}
+
+export interface ConvitePendente { id: string; nome: string; email: string; perfis: Perfil[]; expiraEm: string; expirado: boolean; }
+export interface ResultadoConvite { tipo: 'Convite' | 'AcessoLiberado'; conviteId: string | null; link: string | null; emailEnviado: boolean; }
+export interface ConvitePublico { nome: string; email: string; empresa: string; expiraEm: string; }
 
 export interface UsuarioEmpresa {
   id: string; nome: string; email: string; perfis: Perfil[]; colaboradorId: string | null;

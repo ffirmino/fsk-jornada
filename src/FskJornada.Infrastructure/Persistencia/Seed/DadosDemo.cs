@@ -1,5 +1,6 @@
 using FskJornada.Application.Abstracoes;
 using FskJornada.Domain.Core;
+using FskJornada.Domain.Ponto;
 using FskJornada.Infrastructure.Persistencia.Interceptores;
 using FskJornada.Infrastructure.Seguranca;
 using Microsoft.EntityFrameworkCore;
@@ -12,9 +13,48 @@ public static class DadosDemo
 {
     public const string Senha = "Fsk@2026";
 
+    public const string CnpjDemo = "11222333000181";
+
     public static async Task CriarSeVazioAsync(string connDono, CancellationToken ct = default)
     {
-        var tenant = new Tenant("FSK Demo Serviços Ltda", "11222333000181", "FSK Demo");
+        await CriarBaseAsync(connDono, ct);
+        await ComplementarJornadasAsync(connDono, ct);
+    }
+
+    /// <summary>Bloco 2b: jornada comercial para quem não tem e o aniversário de São Paulo.
+    /// Idempotente: roda também em bancos criados antes deste bloco.</summary>
+    private static async Task ComplementarJornadasAsync(string connDono, CancellationToken ct)
+    {
+        var tenantId = await AbrirAsync(connDono, null, async db =>
+            await db.Tenants.Where(t => t.Cnpj == CnpjDemo).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct));
+        if (tenantId is not { } id) return;
+
+        await AbrirAsync(connDono, id, async db =>
+        {
+            if (await db.Jornadas.AnyAsync(ct)) return 0;
+            var comercial = Jornada.Comercial();
+            db.Jornadas.Add(comercial);
+            foreach (var c in await db.Colaboradores.Where(c => c.JornadaId == null).ToListAsync(ct))
+                c.DefinirJornada(comercial.Id);
+            var matriz = await db.Estabelecimentos.OrderBy(e => e.CriadoEm).FirstOrDefaultAsync(ct);
+            db.Feriados.Add(new Feriado(new DateOnly(2026, 1, 25), "Aniversário de São Paulo", AbrangenciaFeriado.Municipal, true, matriz?.Id));
+            return await db.SaveChangesAsync(ct);
+        });
+    }
+
+    private static async Task<T> AbrirAsync<T>(string connDono, Guid? tenantId, Func<JornadaDbContext, Task<T>> acao)
+    {
+        var contexto = new ContextoFixo(tenantId);
+        var options = new DbContextOptionsBuilder<JornadaDbContext>();
+        DependencyInjection.Configurar(options, connDono);
+        options.AddInterceptors(new ContextoSessaoInterceptor(contexto), new AuditoriaInterceptor(contexto, new RelogioSistema()));
+        await using var db = new JornadaDbContext(options.Options, contexto);
+        return await acao(db);
+    }
+
+    private static async Task CriarBaseAsync(string connDono, CancellationToken ct)
+    {
+        var tenant = new Tenant("FSK Demo Serviços Ltda", CnpjDemo, "FSK Demo");
         var contexto = new ContextoFixo(tenant.Id);
         var options = new DbContextOptionsBuilder<JornadaDbContext>();
         DependencyInjection.Configurar(options, connDono);
@@ -67,7 +107,7 @@ public static class DadosDemo
         await db.SaveChangesAsync(ct);
     }
 
-    private sealed class ContextoFixo(Guid tenantId) : IContextoExecucao
+    private sealed class ContextoFixo(Guid? tenantId) : IContextoExecucao
     {
         public Guid? TenantId => tenantId;
         public Guid? UsuarioId => null;

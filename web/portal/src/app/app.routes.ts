@@ -10,6 +10,11 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/login/login').then(m => m.Login),
   },
   {
+    path: 'convite',
+    title: 'Convite · FSK Jornada',
+    loadComponent: () => import('./paginas/convite/convite').then(m => m.Convite),
+  },
+  {
     path: '',
     canActivate: [exigeLogin],
     loadComponent: () => import('./layout/shell').then(m => m.Shell),
@@ -26,6 +31,14 @@ export const routes: Routes = [
       {
         path: 'estabelecimentos', title: 'Estabelecimentos · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
         loadComponent: () => import('./paginas/estabelecimentos/estabelecimentos').then(m => m.Estabelecimentos),
+      },
+      {
+        path: 'jornadas', title: 'Jornadas · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
+        loadComponent: () => import('./paginas/jornadas/jornadas').then(m => m.Jornadas),
+      },
+      {
+        path: 'feriados', title: 'Feriados · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
+        loadComponent: () => import('./paginas/feriados/feriados').then(m => m.Feriados),
       },
       {
         path: 'usuarios', title: 'Usuários · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.UsuariosGerenciar },

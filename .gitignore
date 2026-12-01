@@ -11,3 +11,4 @@ appsettings.*.local.json
 node_modules/
 dist/
 .angular/
+_to_delete/

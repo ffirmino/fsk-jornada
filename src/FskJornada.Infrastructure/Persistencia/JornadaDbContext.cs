@@ -2,6 +2,7 @@ using FskJornada.Application.Abstracoes;
 using FskJornada.Domain.Auditoria;
 using FskJornada.Domain.Comum;
 using FskJornada.Domain.Core;
+using FskJornada.Domain.Ponto;
 using Microsoft.EntityFrameworkCore;
 
 namespace FskJornada.Infrastructure.Persistencia;
@@ -16,6 +17,9 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<Equipe> Equipes => Set<Equipe>();
     public DbSet<Colaborador> Colaboradores => Set<Colaborador>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Convite> Convites => Set<Convite>();
+    public DbSet<Jornada> Jornadas => Set<Jornada>();
+    public DbSet<Feriado> Feriados => Set<Feriado>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     /// <summary>Empresa ativa; lida a cada consulta pelo filtro global.</summary>

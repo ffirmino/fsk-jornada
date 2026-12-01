@@ -1,0 +1,73 @@
+<div class="cabecalho-pagina">
+  <div class="seletor-ano">
+    <button class="botao secundario icone-so" type="button" (click)="mudarAno(-1)" aria-label="Ano anterior"><fj-icone nome="voltar" [tamanho]="16" /></button>
+    <h2>{{ ano() }}</h2>
+    <button class="botao secundario icone-so" type="button" (click)="mudarAno(1)" aria-label="Próximo ano"><fj-icone nome="seta" [tamanho]="16" /></button>
+    <span class="resumo">{{ contagem().total }} feriados · {{ contagem().uteis }} em dia útil · {{ contagem().nacionais }} nacionais</span>
+  </div>
+  @if (podeEditar) {
+    <div class="acoes"><button class="botao" type="button" (click)="abrir(null)"><fj-icone nome="mais" [tamanho]="16" /> Novo feriado</button></div>
+  }
+</div>
+
+@if (lista()) {
+  <div class="meses">
+    @for (g of porMes(); track g.mes) {
+      <section class="card mes">
+        <h3>{{ g.mes }}</h3>
+        @for (f of g.itens; track f.data + f.descricao) {
+          <div class="feriado" [class.editavel]="podeEditar && f.abrangencia !== 'Nacional'" (click)="abrir(f)">
+            <div class="data" [class.fim-de-semana]="diaSemana(f.data) === 0 || diaSemana(f.data) === 6">
+              <b>{{ dia(f.data) }}</b><span>{{ nomeDiaSemana(f.data).slice(0, 3) }}</span>
+            </div>
+            <div class="texto">
+              <div class="principal">{{ f.descricao }}</div>
+              <div class="secundario">
+                {{ f.estabelecimento ?? (f.abrangencia === 'Nacional' ? 'todo o Brasil' : 'todos os estabelecimentos') }}
+                @if (f.recorrente) { · todo ano }
+              </div>
+            </div>
+            <span class="chip" [class.destaque]="f.abrangencia !== 'Nacional'">{{ f.abrangencia }}</span>
+          </div>
+        }
+      </section>
+    }
+  </div>
+  <p class="nota">Nacionais são calculados pelo sistema (incluindo a Sexta-feira Santa). Carnaval e Corpus Christi são ponto facultativo: cadastre como “Empresa” se forem folga.</p>
+} @else {
+  <div class="carregando">Carregando…</div>
+}
+
+@if (edicao(); as e) {
+  <div class="veu" (click)="edicao.set(null)"></div>
+  <form class="gaveta" (submit)="$event.preventDefault(); salvar()">
+    <header>
+      <h3>{{ e.id ? 'Editar feriado' : 'Novo feriado' }}</h3>
+      <button class="botao secundario icone-so" type="button" (click)="edicao.set(null)" aria-label="Fechar"><fj-icone nome="fechar" [tamanho]="16" /></button>
+    </header>
+    <div class="corpo">
+      @if (erro()) { <div class="erro">{{ erro() }}</div> }
+      <div class="campo"><label>Descrição</label><input [value]="e.descricao" (input)="alterar('descricao', $any($event.target).value)" placeholder="Ex.: Aniversário da cidade" /></div>
+      <div class="linha-campos">
+        <div class="campo"><label>Data</label><input type="date" [value]="e.data" (change)="alterar('data', $any($event.target).value)" /></div>
+        <div class="campo"><label>Tipo</label>
+          <select [value]="e.abrangencia" (change)="alterar('abrangencia', $any($event.target).value)">
+            <option value="Estadual">Estadual</option><option value="Municipal">Municipal</option><option value="Empresa">Da empresa</option>
+          </select></div>
+      </div>
+      <div class="campo"><label>Vale para</label>
+        <select [value]="e.estabelecimentoId" (change)="alterar('estabelecimentoId', $any($event.target).value)">
+          <option value="">Todos os estabelecimentos</option>
+          @for (x of estabelecimentos(); track x.id) { <option [value]="x.id">{{ x.nome }}</option> }
+        </select>
+        <span class="dica">Feriado municipal costuma valer só para o estabelecimento daquela cidade.</span>
+      </div>
+      <label class="checar"><input type="checkbox" [checked]="e.recorrente" (change)="alterar('recorrente', $any($event.target).checked)" /> Repete todo ano nesta data</label>
+    </div>
+    <footer>
+      @if (e.id) { <button class="botao perigo" type="button" style="margin-right:auto" [disabled]="salvando()" (click)="excluir()">Excluir</button> }
+      <button class="botao secundario" type="button" (click)="edicao.set(null)">Cancelar</button>
+      <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    </footer>
+  </form>
+}

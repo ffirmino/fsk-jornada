@@ -1,0 +1,17 @@
+.seletor-ano { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  h2 { font-size: 26px; letter-spacing: 0; min-width: 72px; text-align: center; }
+  .resumo { color: var(--fj-texto-suave); font-size: 13px; margin-left: 8px; } }
+
+.meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; align-items: start; }
+.mes { padding: 20px 20px 10px; h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--fj-texto-suave); margin-bottom: 8px; } }
+.feriado { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1.5px dashed var(--fj-borda);
+  &:first-of-type { border-top: 0; }
+  &.editavel { cursor: pointer; &:hover .principal { color: var(--fj-destaque-forte); } }
+  .data { background: var(--fj-primaria); color: var(--fj-sobre-primaria); border-radius: 14px; text-align: center; padding: 6px 0;
+    b { display: block; font-size: 20px; line-height: 1.1; } span { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--fj-sobre-primaria-suave); }
+    &.fim-de-semana { background: var(--fj-superficie-2); color: var(--fj-texto-suave); span { color: var(--fj-texto-suave); } } }
+  .principal { font-weight: 700; }
+  .secundario { font-size: 12px; color: var(--fj-texto-suave); }
+}
+.nota { color: var(--fj-texto-suave); font-size: 12px; margin-top: 18px; max-width: 80ch; }
+.checar { display: flex; align-items: center; gap: 8px; font-weight: 600; input { accent-color: var(--fj-destaque); width: 18px; height: 18px; } }

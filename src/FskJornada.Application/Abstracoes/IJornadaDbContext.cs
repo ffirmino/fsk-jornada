@@ -1,5 +1,6 @@
 using FskJornada.Domain.Auditoria;
 using FskJornada.Domain.Core;
+using FskJornada.Domain.Ponto;
 using Microsoft.EntityFrameworkCore;
 
 namespace FskJornada.Application.Abstracoes;
@@ -15,6 +16,9 @@ public interface IJornadaDbContext
     DbSet<Equipe> Equipes { get; }
     DbSet<Colaborador> Colaboradores { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<Convite> Convites { get; }
+    DbSet<Jornada> Jornadas { get; }
+    DbSet<Feriado> Feriados { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);

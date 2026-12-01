@@ -22,12 +22,14 @@ public class Colaborador : EntidadeDoTenant
     public Guid EstabelecimentoId { get; private set; }
     public Guid? EquipeId { get; private set; }
     public Guid? UsuarioId { get; private set; }
+    public Guid? JornadaId { get; private set; }
     public TipoVinculo TipoVinculo { get; private set; }
     public DateOnly DataAdmissao { get; private set; }
     public DateOnly? DataDesligamento { get; private set; }
     public bool Ativo { get; private set; } = true;
 
     public void AlocarEquipe(Guid? equipeId) => EquipeId = equipeId;
+    public void DefinirJornada(Guid? jornadaId) => JornadaId = jornadaId;
 
     public void Atualizar(string nome, string? matricula, string? cargo, Guid estabelecimentoId, TipoVinculo vinculo, DateOnly dataAdmissao)
     {

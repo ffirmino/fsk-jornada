@@ -30,7 +30,7 @@ tests/
 Pré-requisitos: .NET SDK 10 (vem com o Visual Studio 2026), Docker Desktop e Node.js 22 LTS ou mais novo.
 
 ```powershell
-docker compose up -d                       # PostgreSQL em 127.0.0.1:5433
+docker compose up -d                       # PostgreSQL em 127.0.0.1:5433 + Mailpit
 dotnet tool restore                        # dotnet-ef 10
 dotnet run --project src/FskJornada.Api --launch-profile FskJornada.Api
 ```
@@ -48,6 +48,7 @@ com quatro usuários (senha `Fsk@2026` para todos):
 - Documentação interativa: `https://localhost:7180/scalar` (faça login em `POST /api/v1/auth/login`
   e cole o `accessToken` no botão de autenticação)
 - Saúde: `/health` (processo) e `/health/pronto` (banco)
+- E-mails de teste (convites): `http://localhost:8025` (Mailpit; nada sai para a internet)
 - pgAdmin (opcional): `docker compose --profile ferramentas up -d` → `http://localhost:5050`
 
 ### Portal (Angular 22)
@@ -70,6 +71,23 @@ estar rodando. O refresh token do portal fica num cookie HttpOnly; o access toke
 - Permissões finas por perfil em `Domain/Core/Permissoes.cs`; cada endpoint exige uma delas.
 - **Produção:** defina `Jwt__Chave` (32+ bytes) por variável de ambiente ou user-secrets.
   A chave de `appsettings.Development.json` é só para a máquina local.
+
+## Jornadas e feriados
+
+- Jornada semanal com os 7 dias (guardados em jsonb), tolerâncias, hora extra após horário fixo ou
+  pelo excedente da carga, adicional noturno e banco de horas. A API recusa o que a CLT não permite:
+  mais de 44h na semana, mais de 10h no dia, jornada acima de 6h sem 1h de intervalo, tolerância
+  acima de 5/10 min, HE abaixo de 50% e noturno abaixo de 20%.
+- Feriados nacionais são **calculados** (inclusive Sexta-feira Santa pela Páscoa e Consciência
+  Negra desde 2024); no banco ficam só os estaduais, municipais e da empresa, opcionalmente por
+  estabelecimento e recorrentes.
+
+## Convites
+
+O Admin convida pelo e-mail; a pessoa recebe um link de uso único (7 dias) para criar a senha e
+já entra. Se o e-mail já tem conta em outra empresa, o acesso é liberado na hora. O link também
+volta na resposta para o Admin repassar por outro canal. Em produção, configure `Email__Host`,
+`Email__Porta`, `Email__Usuario`, `Email__Senha` e `Portal__Url`; sem `Email:Host` os e-mails só vão para o log.
 
 ## Multiempresa: duas barreiras
 
@@ -113,7 +131,7 @@ Tabelas novas com `tenant_id` precisam de policy de RLS: siga o padrão de
 
 - [x] Bloco 1 — Fundação: solução, banco, multiempresa + RLS, auditoria, ProblemDetails, OpenAPI, CI
 - [x] Bloco 2a — Autenticação (JWT + refresh), permissões, cadastros e portal Angular com temas
-- [ ] Bloco 2b — Jornadas, feriados e convite de usuário por e-mail
+- [x] Bloco 2b — Jornadas, feriados e convite de usuário por e-mail
 - [ ] Bloco 3 — Marcação (pareamento, NSR, hash encadeado) e extensão Chrome MV3
 - [ ] Bloco 4 — Espelho de ponto e motor de apuração
 - [ ] Bloco 5 — Ajustes, aprovação e fechamento de período

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { mensagemDeErro } from '../../core/erro';
-import { Colaborador, Equipe, Estabelecimento, Permissao, TipoVinculo } from '../../core/modelos';
+import { Colaborador, Equipe, Estabelecimento, Jornada, Permissao, TipoVinculo } from '../../core/modelos';
 import { SessaoService } from '../../core/sessao.service';
 import { Icone } from '../../layout/icone';
 
@@ -22,6 +22,7 @@ export class Colaboradores {
   protected readonly lista = signal<Colaborador[] | null>(null);
   protected readonly equipes = signal<Equipe[]>([]);
   protected readonly estabelecimentos = signal<Estabelecimento[]>([]);
+  protected readonly jornadas = signal<Jornada[]>([]);
   protected readonly busca = signal('');
   protected readonly filtroEquipe = signal('');
   protected readonly mostrarInativos = signal(false);
@@ -40,6 +41,7 @@ export class Colaboradores {
     equipeId: [''],
     tipoVinculo: ['CLT' as TipoVinculo],
     dataAdmissao: ['', Validators.required],
+    jornadaId: [''],
   });
   protected readonly dataDesligamento = signal(new Date().toISOString().slice(0, 10));
 
@@ -49,6 +51,7 @@ export class Colaboradores {
     void this.carregar();
     this.http.get<Equipe[]>('/api/v1/equipes').subscribe(e => this.equipes.set(e.filter(x => x.ativo)));
     this.http.get<Estabelecimento[]>('/api/v1/estabelecimentos').subscribe(e => this.estabelecimentos.set(e.filter(x => x.ativo)));
+    this.http.get<Jornada[]>('/api/v1/jornadas').subscribe(j => this.jornadas.set(j.filter(x => x.ativo)));
   }
 
   protected async carregar(): Promise<void> {
@@ -74,10 +77,10 @@ export class Colaboradores {
     this.erro.set(null);
     this.editando.set(c);
     if (c === 'novo') {
-      this.form.reset({ tipoVinculo: 'CLT', estabelecimentoId: this.estabelecimentos()[0]?.id ?? '' });
+      this.form.reset({ tipoVinculo: 'CLT', estabelecimentoId: this.estabelecimentos()[0]?.id ?? '', jornadaId: this.jornadas()[0]?.id ?? '' });
       this.form.controls.cpf.enable();
     } else {
-      this.form.reset({ ...c, matricula: c.matricula ?? '', cargo: c.cargo ?? '', equipeId: c.equipeId ?? '' });
+      this.form.reset({ ...c, matricula: c.matricula ?? '', cargo: c.cargo ?? '', equipeId: c.equipeId ?? '', jornadaId: c.jornadaId ?? '' });
       this.form.controls.cpf.disable();
     }
   }
@@ -86,7 +89,7 @@ export class Colaboradores {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const atual = this.editando();
     const v = this.form.getRawValue();
-    const corpo = { ...v, equipeId: v.equipeId || null, matricula: v.matricula || null, cargo: v.cargo || null };
+    const corpo = { ...v, equipeId: v.equipeId || null, jornadaId: v.jornadaId || null, matricula: v.matricula || null, cargo: v.cargo || null };
     await this.executar(() => atual === 'novo' || !atual
       ? this.http.post<Colaborador>(API, corpo)
       : this.http.put<Colaborador>(`${API}/${atual.id}`, corpo));

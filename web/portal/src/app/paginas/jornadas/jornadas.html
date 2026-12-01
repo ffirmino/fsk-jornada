@@ -1,0 +1,115 @@
+<div class="cabecalho-pagina">
+  <h2>Resultado <span>({{ lista()?.length ?? 0 }})</span></h2>
+  @if (podeEditar) {
+    <div class="acoes"><button class="botao" type="button" (click)="abrir('nova')"><fj-icone nome="mais" [tamanho]="16" /> Nova jornada</button></div>
+  }
+</div>
+
+@if (lista(); as itens) {
+  <div class="jornadas">
+    @for (j of itens; track j.id) {
+      <article class="card jornada" [class.inativo]="!j.ativo" (click)="abrir(j)">
+        <div class="topo">
+          <div>
+            <h3>{{ j.nome }}</h3>
+            <span class="sub">{{ j.colaboradores }} {{ j.colaboradores === 1 ? 'colaborador' : 'colaboradores' }}</span>
+          </div>
+          <div class="carga"><b>{{ horas(j.cargaSemanalMin) }}</b><span class="rotulo">por semana</span></div>
+        </div>
+        <div class="faixa">
+          @for (d of DIAS; track d.id) {
+            <div class="celula" [class.folga]="resumoDia(j, d.id) === 'folga'" [class.dsr]="resumoDia(j, d.id) === 'DSR'">
+              <span>{{ d.curto }}</span><b>{{ resumoDia(j, d.id) }}</b>
+            </div>
+          }
+        </div>
+        <div class="regras">
+          @if (j.parametros.modoHoraExtra === 'AposHorario') { <span class="chip destaque">HE após {{ j.parametros.horaExtraApos?.slice(0, 5) }}</span> }
+          @else { <span class="chip destaque">HE pelo excedente</span> }
+          <span class="chip">tolerância {{ j.parametros.toleranciaMarcacaoMin }}/{{ j.parametros.toleranciaDiariaMin }} min</span>
+          @if (j.parametros.usaBancoHoras) { <span class="chip ok">banco de horas</span> }
+          @if (!j.ativo) { <span class="chip off">inativa</span> }
+        </div>
+      </article>
+    } @empty {
+      <div class="card vazio">Nenhuma jornada. Crie a primeira a partir de um modelo pronto.</div>
+    }
+  </div>
+} @else {
+  <div class="carregando">Carregando…</div>
+}
+
+@if (editando(); as atual) {
+  <div class="veu" (click)="editando.set(null)"></div>
+  <form class="gaveta larga" (submit)="$event.preventDefault(); salvar()">
+    <header>
+      <h3>{{ atual === 'nova' ? 'Nova jornada' : 'Editar jornada' }}</h3>
+      <button class="botao secundario icone-so" type="button" (click)="editando.set(null)" aria-label="Fechar"><fj-icone nome="fechar" [tamanho]="16" /></button>
+    </header>
+    <div class="corpo">
+      @if (erro()) { <div class="erro">{{ erro() }}</div> }
+
+      <div class="campo"><label>Nome</label><input [value]="nome()" (input)="nome.set($any($event.target).value)" placeholder="Ex.: Comercial 44h" /></div>
+
+      <div class="rotulo">Começar de um modelo</div>
+      <div class="modelos">
+        @for (m of MODELOS; track m.nome) {
+          <button type="button" class="modelo" (click)="aplicarModelo(m)"><b>{{ m.nome }}</b><span>{{ m.descricao }}</span></button>
+        }
+      </div>
+
+      <table class="semana">
+        <thead><tr><th>Dia</th><th>Trabalha</th><th>Entrada</th><th>Saída int.</th><th>Retorno</th><th>Saída</th><th>DSR</th><th>Previsto</th></tr></thead>
+        <tbody>
+          @for (d of DIAS; track d.id) {
+            @let x = dia(d.id);
+            <tr [class.desligado]="!x.entrada">
+              <td><b>{{ d.nome }}</b></td>
+              <td><input type="checkbox" [checked]="!!x.entrada" (change)="alternarTrabalho(d.id, $any($event.target).checked)" /></td>
+              <td><input type="time" [value]="x.entrada ?? ''" [disabled]="!x.entrada" (change)="alterarDia(d.id, 'entrada', $any($event.target).value)" /></td>
+              <td><input type="time" [value]="x.saidaAlmoco ?? ''" [disabled]="!x.entrada" (change)="alterarDia(d.id, 'saidaAlmoco', $any($event.target).value)" /></td>
+              <td><input type="time" [value]="x.retornoAlmoco ?? ''" [disabled]="!x.entrada" (change)="alterarDia(d.id, 'retornoAlmoco', $any($event.target).value)" /></td>
+              <td><input type="time" [value]="x.saida ?? ''" [disabled]="!x.entrada" (change)="alterarDia(d.id, 'saida', $any($event.target).value)" /></td>
+              <td><input type="radio" name="dsr" [checked]="x.dsr" [disabled]="!!x.entrada" (change)="definirDsr(d.id)" /></td>
+              <td class="previsto">{{ x.entrada ? horas(previsto(x)) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="dica-tabela">Deixe saída e retorno do intervalo em branco para jornadas sem intervalo (até 6h). Saída antes da entrada = turno que vira a meia-noite.</p>
+
+      <div class="total" [class.excede]="excedeLimite()">
+        <div><span class="rotulo">Carga semanal</span><b>{{ horas(totalSemanal()) }}</b></div>
+        <div class="barra"><i [style.width.%]="percentualDoLimite()"></i></div>
+        <span class="limite">limite legal: 44h00</span>
+      </div>
+
+      <div class="rotulo" style="margin: 22px 0 10px">Regras de cálculo</div>
+      <div class="parametros">
+        <div class="campo"><label>Hora extra</label>
+          <select [value]="parametros().modoHoraExtra" (change)="param('modoHoraExtra', $any($event.target).value)">
+            <option value="AposHorario">Após um horário fixo</option>
+            <option value="ExcedenteCarga">O que passar da carga do dia</option>
+          </select></div>
+        @if (parametros().modoHoraExtra === 'AposHorario') {
+          <div class="campo"><label>Conta HE a partir de</label><input type="time" [value]="parametros().horaExtraApos ?? ''" (change)="param('horaExtraApos', $any($event.target).value)" /></div>
+        }
+        <div class="campo"><label>HE dia útil (%)</label><input type="number" min="50" [value]="parametros().percHeUtil" (change)="param('percHeUtil', +$any($event.target).value)" /></div>
+        <div class="campo"><label>HE domingo/feriado (%)</label><input type="number" min="50" [value]="parametros().percHeDomingoFeriado" (change)="param('percHeDomingoFeriado', +$any($event.target).value)" /></div>
+        <div class="campo"><label>Tolerância por marcação (min)</label><input type="number" min="0" max="5" [value]="parametros().toleranciaMarcacaoMin" (change)="param('toleranciaMarcacaoMin', +$any($event.target).value)" /></div>
+        <div class="campo"><label>Tolerância por dia (min)</label><input type="number" min="0" max="10" [value]="parametros().toleranciaDiariaMin" (change)="param('toleranciaDiariaMin', +$any($event.target).value)" /></div>
+        <div class="campo"><label>Noturno das</label><input type="time" [value]="parametros().noturnoInicio ?? ''" (change)="param('noturnoInicio', $any($event.target).value)" /></div>
+        <div class="campo"><label>às</label><input type="time" [value]="parametros().noturnoFim ?? ''" (change)="param('noturnoFim', $any($event.target).value)" /></div>
+        <div class="campo"><label>Adicional noturno (%)</label><input type="number" min="20" [value]="parametros().percNoturno" (change)="param('percNoturno', +$any($event.target).value)" /></div>
+        <label class="checar"><input type="checkbox" [checked]="parametros().usaBancoHoras" (change)="param('usaBancoHoras', $any($event.target).checked)" /> Usa banco de horas</label>
+      </div>
+    </div>
+    <footer>
+      @if (atual !== 'nova') {
+        <button class="botao perigo" type="button" style="margin-right:auto" [disabled]="salvando()" (click)="alternarAtiva()">{{ atual.ativo ? 'Desativar' : 'Reativar' }}</button>
+      }
+      <button class="botao secundario" type="button" (click)="editando.set(null)">Cancelar</button>
+      <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    </footer>
+  </form>
+}

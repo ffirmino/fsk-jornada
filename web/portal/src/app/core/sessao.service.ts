@@ -61,6 +61,11 @@ export class SessaoService {
     await this.router.navigateByUrl('/login');
   }
 
+  /** Usado pelo aceite de convite, que já devolve uma sessão pronta. */
+  async entrarComSessao(s: Sessao): Promise<void> {
+    await this.aplicar(s);
+  }
+
   private async aplicar(s: Sessao): Promise<void> {
     this.token.set(s.accessToken);
     await this.recarregarEu();

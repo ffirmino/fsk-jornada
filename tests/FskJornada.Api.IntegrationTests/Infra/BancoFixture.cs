@@ -1,6 +1,9 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using FskJornada.Application.Abstracoes;
 using FskJornada.Domain.Core;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using FskJornada.Infrastructure.Persistencia;
 using FskJornada.Infrastructure.Seguranca;
 using Microsoft.AspNetCore.Hosting;
@@ -31,7 +34,9 @@ public sealed class BancoFixture : IAsyncLifetime
     public const string OperadorA = "operador.a@teste.local"; // Operador na A
     public const string Multi = "multi@teste.local";          // Admin na A e na B
     public const string Bloqueio = "bloqueio@teste.local";    // usado só no teste de bloqueio
+    public const string Convidavel = "convidavel@teste.local"; // Operador na A, recebe acesso à B no teste de convite
     public WebApplicationFactory<Program> Api { get; private set; } = null!;
+    public CaixaDeEmail Emails { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -64,6 +69,8 @@ public sealed class BancoFixture : IAsyncLifetime
             b.UseSetting("Jwt:Chave", "chave-de-teste-com-pelo-menos-32-bytes-0123456789");
             b.UseSetting("Seguranca:LoginPorMinuto", "10000");
             b.UseSetting("Seguranca:RefreshPorMinuto", "10000");
+            b.UseSetting("Portal:Url", "http://portal.teste");
+            b.ConfigureTestServices(s => s.AddSingleton<IEnviadorEmail>(Emails));
         });
     }
 
@@ -136,6 +143,7 @@ public sealed class BancoFixture : IAsyncLifetime
         Usuario(OperadorA, (a, [Perfil.Operador]));
         Usuario(Multi, (a, [Perfil.Admin]), (b, [Perfil.Admin]));
         Usuario(Bloqueio, (a, [Perfil.Operador]));
+        Usuario(Convidavel, (a, [Perfil.Operador]));
         await db.SaveChangesAsync();
         return (a.Id, b.Id);
     }
@@ -146,6 +154,21 @@ public sealed class BancoFixture : IAsyncLifetime
         await c.OpenAsync();
         await using var cmd = new NpgsqlCommand(sql, c);
         await cmd.ExecuteNonQueryAsync();
+    }
+}
+
+/// <summary>Captura os e-mails em memória no lugar do SMTP.</summary>
+public sealed class CaixaDeEmail : IEnviadorEmail
+{
+    private readonly List<MensagemEmail> _mensagens = [];
+    public Task EnviarAsync(MensagemEmail m, CancellationToken ct)
+    {
+        lock (_mensagens) _mensagens.Add(m);
+        return Task.CompletedTask;
+    }
+    public MensagemEmail Ultimo(string para)
+    {
+        lock (_mensagens) return _mensagens.Last(m => m.Para == para);
     }
 }
 

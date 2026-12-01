@@ -17,6 +17,12 @@ public static class DependencyInjection
 
         services.AddSingleton<IRelogio, RelogioSistema>();
         services.AddSingleton<IHasherSenha, Seguranca.HasherSenha>();
+
+        var email = config.GetSection("Email").Get<Email.OpcoesEmail>() ?? new Email.OpcoesEmail();
+        services.AddSingleton(email);
+        if (string.IsNullOrWhiteSpace(email.Host)) services.AddSingleton<IEnviadorEmail, Email.EnviadorSoLog>();
+        else services.AddSingleton<IEnviadorEmail, Email.EnviadorSmtp>();
+        services.AddSingleton<IConfiguracaoPortal>(new Email.ConfiguracaoPortal(config["Portal:Url"] ?? "http://localhost:4200"));
         services.AddScoped<ContextoSessaoInterceptor>();
         services.AddScoped<AuditoriaInterceptor>();
         services.AddDbContext<JornadaDbContext>((sp, o) =>

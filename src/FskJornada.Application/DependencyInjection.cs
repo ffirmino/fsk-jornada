@@ -1,5 +1,7 @@
 using FskJornada.Application.Autenticacao;
 using FskJornada.Application.Cadastros;
+using FskJornada.Application.Convites;
+using FskJornada.Application.Ponto;
 using FskJornada.Application.Estabelecimentos;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +17,9 @@ public static class DependencyInjection
         services.AddScoped<UsuarioCasosDeUso>();
         services.AddScoped<EquipeCasosDeUso>();
         services.AddScoped<ColaboradorCasosDeUso>();
+        services.AddScoped<JornadaCasosDeUso>();
+        services.AddScoped<FeriadoCasosDeUso>();
+        services.AddScoped<ConviteCasosDeUso>();
         return services;
     }
 }

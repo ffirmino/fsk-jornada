@@ -1,0 +1,37 @@
+<div class="tela">
+  <section class="marca">
+    <div class="logo"><fj-icone nome="email" [tamanho]="28" /></div>
+    <h1>Bem-vindo ao FSK Jornada</h1>
+    @if (convite(); as c) {
+      <p><b>{{ c.empresa }}</b> convidou você. Crie sua senha para registrar o ponto, acompanhar o espelho e pedir ajustes.</p>
+    } @else {
+      <p>Ponto, timesheet e custo de contratação no mesmo lugar.</p>
+    }
+  </section>
+
+  <div class="card cartao">
+    @if (invalido(); as msg) {
+      <h2>Convite indisponível</h2>
+      <p class="sub">{{ msg }}</p>
+      <a class="botao largo" href="/login">Ir para o login</a>
+    } @else if (convite(); as c) {
+      <form (submit)="$event.preventDefault(); aceitar()">
+        <h2>Olá, {{ c.nome.split(' ')[0] }}</h2>
+        <p class="sub">Sua conta será criada com o e-mail <b>{{ c.email }}</b>.</p>
+        @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+        <div class="campo">
+          <label for="senha">Crie uma senha</label>
+          <input id="senha" type="password" autocomplete="new-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
+          <span class="dica">Mínimo de 8 caracteres, com letras e números.</span>
+        </div>
+        <div class="campo">
+          <label for="confirmacao">Repita a senha</label>
+          <input id="confirmacao" type="password" autocomplete="new-password" [value]="confirmacao()" (input)="confirmacao.set($any($event.target).value)" />
+        </div>
+        <button class="botao largo" type="submit" [disabled]="enviando() || !senha()">{{ enviando() ? 'Criando conta…' : 'Criar conta e entrar' }}</button>
+      </form>
+    } @else {
+      <div class="carregando">Abrindo convite…</div>
+    }
+  </div>
+</div>

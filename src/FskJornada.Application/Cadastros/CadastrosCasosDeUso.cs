@@ -205,11 +205,11 @@ public sealed class EquipeCasosDeUso(IJornadaDbContext db)
 public sealed record ColaboradorDto(
     Guid Id, string Nome, string Cpf, string? Matricula, string? Cargo, Guid EstabelecimentoId, string Estabelecimento,
     Guid? EquipeId, string? Equipe, TipoVinculo TipoVinculo, DateOnly DataAdmissao, DateOnly? DataDesligamento,
-    Guid? UsuarioId, bool Ativo);
+    Guid? UsuarioId, bool Ativo, Guid? JornadaId, string? Jornada);
 
 public sealed record SalvarColaborador(
     string Nome, string Cpf, string? Matricula, string? Cargo, Guid EstabelecimentoId, Guid? EquipeId,
-    TipoVinculo TipoVinculo, DateOnly DataAdmissao);
+    TipoVinculo TipoVinculo, DateOnly DataAdmissao, Guid? JornadaId = null);
 
 public sealed record DesligarColaborador(DateOnly Data);
 
@@ -241,6 +241,7 @@ public sealed class ColaboradorCasosDeUso(IJornadaDbContext db)
         var c = new Colaborador(cmd.Nome, cmd.Cpf, cmd.EstabelecimentoId, cmd.TipoVinculo, cmd.DataAdmissao);
         c.Atualizar(cmd.Nome, cmd.Matricula, cmd.Cargo, cmd.EstabelecimentoId, cmd.TipoVinculo, cmd.DataAdmissao);
         c.AlocarEquipe(cmd.EquipeId);
+        c.DefinirJornada(cmd.JornadaId);
         db.Colaboradores.Add(c);
         await db.SaveChangesAsync(ct);
         return (await ObterAsync(c.Id, ct))!;
@@ -255,6 +256,7 @@ public sealed class ColaboradorCasosDeUso(IJornadaDbContext db)
         await ValidarAsync(cmd, id, ct);
         c.Atualizar(cmd.Nome, cmd.Matricula, cmd.Cargo, cmd.EstabelecimentoId, cmd.TipoVinculo, cmd.DataAdmissao);
         c.AlocarEquipe(cmd.EquipeId);
+        c.DefinirJornada(cmd.JornadaId);
         await db.SaveChangesAsync(ct);
         return (await ObterAsync(id, ct))!;
     }
@@ -277,6 +279,8 @@ public sealed class ColaboradorCasosDeUso(IJornadaDbContext db)
             throw new DomainException("Estabelecimento não encontrado.", "estabelecimento_inexistente");
         if (cmd.EquipeId is { } eq && !await db.Equipes.AnyAsync(e => e.Id == eq && e.Ativo, ct))
             throw new DomainException("Equipe não encontrada.", "equipe_inexistente");
+        if (cmd.JornadaId is { } jo && !await db.Jornadas.AnyAsync(j => j.Id == jo && j.Ativo, ct))
+            throw new DomainException("Jornada não encontrada.", "jornada_inexistente");
     }
 
     private IQueryable<ColaboradorDto> Projetar(IQueryable<Colaborador> q) =>
@@ -284,6 +288,9 @@ public sealed class ColaboradorCasosDeUso(IJornadaDbContext db)
         join e in db.Estabelecimentos on c.EstabelecimentoId equals e.Id
         join eq in db.Equipes on c.EquipeId equals eq.Id into eqs
         from eq in eqs.DefaultIfEmpty()
+        join jo in db.Jornadas on c.JornadaId equals jo.Id into jos
+        from jo in jos.DefaultIfEmpty()
         select new ColaboradorDto(c.Id, c.Nome, c.Cpf, c.Matricula, c.Cargo, c.EstabelecimentoId, e.Nome,
-            c.EquipeId, eq == null ? null : eq.Nome, c.TipoVinculo, c.DataAdmissao, c.DataDesligamento, c.UsuarioId, c.Ativo);
+            c.EquipeId, eq == null ? null : eq.Nome, c.TipoVinculo, c.DataAdmissao, c.DataDesligamento, c.UsuarioId, c.Ativo,
+            c.JornadaId, jo == null ? null : jo.Nome);
 }

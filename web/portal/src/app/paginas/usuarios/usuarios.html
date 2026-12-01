@@ -1,7 +1,25 @@
 <div class="cabecalho-pagina">
   <h2>Resultado <span>({{ lista()?.length ?? 0 }})</span></h2>
-  <div class="acoes"><button class="botao" type="button" (click)="abrir('novo')"><fj-icone nome="mais" [tamanho]="16" /> Novo acesso</button></div>
+  <div class="acoes"><button class="botao" type="button" (click)="abrir('novo')"><fj-icone nome="email" [tamanho]="16" /> Convidar</button></div>
 </div>
+
+@if (convites().length) {
+  <div class="rotulo" style="margin-bottom: 10px">Convites aguardando aceite</div>
+  <div class="lista" style="margin-bottom: 24px">
+    @for (c of convites(); track c.id) {
+      <div class="item" style="grid-template-columns: 44px 1.4fr 1.2fr 1fr auto; cursor: default">
+        <div class="avatar" style="background: var(--fj-superficie-2); color: var(--fj-texto-suave)"><fj-icone nome="email" [tamanho]="18" /></div>
+        <div><div class="principal">{{ c.nome }}</div><div class="secundario">{{ c.email }}</div></div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap">@for (p of c.perfis; track p) { <span class="chip destaque">{{ p }}</span> }</div>
+        <div><span class="chip" [class.off]="c.expirado">{{ expira(c) }}</span></div>
+        <div style="display:flex; gap:6px">
+          <button class="botao secundario pequeno" type="button" (click)="reenviar(c)">Reenviar</button>
+          <button class="botao perigo pequeno" type="button" (click)="cancelar(c)">Cancelar</button>
+        </div>
+      </div>
+    }
+  </div>
+}
 
 @if (lista(); as itens) {
   <div class="lista">
@@ -25,16 +43,30 @@
   <div class="veu" (click)="editando.set(null)"></div>
   <form class="gaveta" [formGroup]="form" (ngSubmit)="salvar()">
     <header>
-      <h3>{{ atual === 'novo' ? 'Novo acesso' : 'Acesso de ' + atual.nome }}</h3>
+      <h3>{{ atual === 'novo' ? 'Convidar pessoa' : 'Acesso de ' + atual.nome }}</h3>
       <button class="botao secundario icone-so" type="button" (click)="editando.set(null)" aria-label="Fechar"><fj-icone nome="fechar" [tamanho]="16" /></button>
     </header>
     <div class="corpo">
       @if (erro()) { <div class="erro">{{ erro() }}</div> }
+      @if (resultado(); as r) {
+        <div class="resultado-convite">
+          @if (r.tipo === 'AcessoLiberado') {
+            <b>Acesso liberado.</b>
+            <p>{{ r.email }} já tinha conta no FSK Jornada e agora também acessa esta empresa{{ r.emailEnviado ? '. Avisamos por e-mail.' : '.' }}</p>
+          } @else {
+            <b>{{ r.emailEnviado ? 'Convite enviado para ' + r.email : 'Convite criado, mas o e-mail não saiu' }}</b>
+            <p>{{ r.emailEnviado ? 'Se preferir, envie o link também por WhatsApp ou Teams. Ele vale por 7 dias e só funciona uma vez.' : 'Copie o link abaixo e envie para a pessoa. Ele vale por 7 dias e só funciona uma vez.' }}</p>
+            <div class="link">
+              <code>{{ r.link }}</code>
+              <button class="botao secundario pequeno" type="button" (click)="copiar(r.link!)"><fj-icone nome="copiar" [tamanho]="14" /> {{ copiado() ? 'Copiado' : 'Copiar' }}</button>
+            </div>
+          }
+        </div>
+      } @else {
       <div class="campo"><label>Nome</label><input formControlName="nome" /></div>
       <div class="campo"><label>E-mail</label><input type="email" formControlName="email" /></div>
       @if (atual === 'novo') {
-        <div class="campo"><label>Senha inicial</label><input type="password" formControlName="senhaInicial" autocomplete="new-password" />
-          <span class="dica">Mínimo de 8 caracteres, com letras e números. Se o e-mail já existir em outra empresa, a senha atual dele é mantida.</span></div>
+        <span class="dica" style="display:block; margin:-6px 0 14px; font-size: 12px; color: var(--fj-texto-suave)">A pessoa recebe um e-mail para criar a própria senha. Se ela já usa o FSK Jornada em outra empresa, o acesso é liberado na hora.</span>
       }
       <label class="rotulo" style="display:block; margin: 6px 0 8px">Perfis</label>
       <div class="perfis-escolha">
@@ -48,13 +80,18 @@
         </select>
         <span class="dica">Liga o login ao cadastro de ponto da pessoa.</span>
       </div>
+      }
     </div>
     <footer>
       @if (atual !== 'novo' && atual.id !== euId) {
         <button class="botao perigo" type="button" style="margin-right:auto" [disabled]="salvando()" (click)="alternarAtivo()">{{ atual.ativo ? 'Bloquear' : 'Liberar' }}</button>
       }
-      <button class="botao secundario" type="button" (click)="editando.set(null)">Cancelar</button>
-      <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+      @if (resultado()) {
+        <button class="botao" type="button" (click)="editando.set(null)">Concluir</button>
+      } @else {
+        <button class="botao secundario" type="button" (click)="editando.set(null)">Cancelar</button>
+        <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Enviando…' : atual === 'novo' ? 'Enviar convite' : 'Salvar' }}</button>
+      }
     </footer>
   </form>
 }

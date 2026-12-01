@@ -71,6 +71,23 @@ internal static class SqlSeguranca
         DROP FUNCTION IF EXISTS app.tenant_atual();
         """;
 
+    /// <summary>Bloco 2b: schema ponto (jornada, feriado) com RLS e convite (sem RLS: o aceite é anônimo
+    /// e localiza o convite pelo hash do token; o filtro do EF continua isolando a listagem).</summary>
+    public static string PontoUp => $$"""
+        GRANT USAGE ON SCHEMA ponto TO fsk_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ponto TO fsk_app;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA ponto GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fsk_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON core.convite TO fsk_app;
+
+        {{PoliticaTenant("ponto.jornada")}}
+        {{PoliticaTenant("ponto.feriado")}}
+        """;
+
+    public static string PontoDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.feriado;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.jornada;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

@@ -20,6 +20,11 @@ const CAMINHOS: Record<string, string> = {
   dedo: 'M12 11v4M8.5 7.5A5 5 0 0 1 17 11v2a9 9 0 0 1-1 4M7 11c0 3-.5 5-2 7M12 3a8 8 0 0 1 8 8v1M4.3 7A8 8 0 0 1 8 4',
   calendario: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
   seta: 'M9 6l6 6-6 6',
+  voltar: 'M15 6l-6 6 6 6',
+  jornada: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM3 12h2M19 12h2M12 3v2M12 19v2',
+  email: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  copiar: 'M9 9h10v10H9zM5 15V5h10',
+  lixeira: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
 };
 
 @Component({

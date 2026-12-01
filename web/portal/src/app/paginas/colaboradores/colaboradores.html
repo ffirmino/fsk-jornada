@@ -23,7 +23,7 @@
         <div class="avatar">{{ c.nome.slice(0, 1) }}</div>
         <div><div class="principal">{{ c.nome }}</div><div class="secundario">{{ c.cargo ?? 'Sem cargo' }} · CPF {{ cpfFormatado(c.cpf) }}</div></div>
         <div><div class="rotulo">Equipe</div>{{ c.equipe ?? '—' }}</div>
-        <div><div class="rotulo">Estabelecimento</div>{{ c.estabelecimento }}</div>
+        <div><div class="rotulo">Jornada</div>@if (c.jornada) { {{ c.jornada }} } @else { <span class="chip off">sem jornada</span> }</div>
         <div><span class="chip destaque">{{ c.tipoVinculo }}</span></div>
         <div>
           @if (c.ativo) { <span class="chip ok">desde {{ data(c.dataAdmissao) }}</span> }
@@ -68,6 +68,12 @@
         <div class="campo"><label>Vínculo</label>
           <select formControlName="tipoVinculo">@for (v of vinculos; track v) { <option [value]="v">{{ v }}</option> }</select></div>
         <div class="campo"><label>Admissão</label><input type="date" formControlName="dataAdmissao" /></div>
+      </div>
+      <div class="campo"><label>Jornada</label>
+        <select formControlName="jornadaId"><option value="">Sem jornada</option>
+          @for (j of jornadas(); track j.id) { <option [value]="j.id">{{ j.nome }}</option> }
+        </select>
+        <span class="dica">Sem jornada, o espelho não sabe o horário previsto da pessoa.</span>
       </div>
 
       @if (atual !== 'novo' && atual.ativo) {

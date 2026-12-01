@@ -13,6 +13,8 @@ const MENU: ItemMenu[] = [
   { rota: '/colaboradores', rotulo: 'Colaboradores', icone: 'pessoas', permissao: Permissao.CadastrosLer },
   { rota: '/equipes', rotulo: 'Equipes', icone: 'equipes', permissao: Permissao.CadastrosLer },
   { rota: '/estabelecimentos', rotulo: 'Estabelecimentos', icone: 'predio', permissao: Permissao.CadastrosLer },
+  { rota: '/jornadas', rotulo: 'Jornadas', icone: 'jornada', permissao: Permissao.CadastrosLer },
+  { rota: '/feriados', rotulo: 'Feriados', icone: 'calendario', permissao: Permissao.CadastrosLer },
   { rota: '/usuarios', rotulo: 'Usuários', icone: 'usuarios', permissao: Permissao.UsuariosGerenciar },
   { rota: '/aparencia', rotulo: 'Aparência', icone: 'paleta' },
 ];

@@ -69,6 +69,8 @@ app.MapHealthChecks("/health/pronto", new HealthCheckOptions { Predicate = c => 
 var api = app.MapGroup("/api/v1");
 api.MapAutenticacao();
 api.MapCadastros();
+api.MapJornadasEFeriados();
+api.MapConvites();
 api.MapEstabelecimentos();
 
 app.Run();
