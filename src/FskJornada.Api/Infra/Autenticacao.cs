@@ -46,6 +46,7 @@ public sealed class EmissorTokens(OpcoesJwt opcoes, IRelogio relogio) : IEmissor
             new(JwtRegisteredClaimNames.Jti, Guid.CreateVersion7().ToString()),
         };
         if (colaboradorId is { } cid) claims.Add(new Claim(ClaimsJornada.Colaborador, cid.ToString()));
+        if (usuario.EhSuperAdmin) claims.Add(new Claim(ClaimsJornada.SuperAdmin, "1"));
         claims.AddRange(perfis.Select(p => new Claim(ClaimsJornada.Perfil, p.ToString())));
 
         var token = Handler.CreateToken(new SecurityTokenDescriptor
@@ -97,7 +98,7 @@ public static class AutenticacaoExtensions
             o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
             foreach (var permissao in Permissoes.Todas)
                 o.AddPolicy(permissao, p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
-                    Permissoes.De(PerfisDo(ctx.User)).Contains(permissao)));
+                    Permissoes.De(PerfisDo(ctx.User), ctx.User.HasClaim(ClaimsJornada.SuperAdmin, "1")).Contains(permissao)));
         });
         return services;
     }

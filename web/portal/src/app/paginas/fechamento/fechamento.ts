@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CLASSE_STATUS, ROTULO_STATUS } from '../../core/ajustes.service';
 import { mensagemDeErro } from '../../core/erro';
-import { ConfiguracaoApuracao, PendenciasPeriodo, Periodo, StatusPeriodo } from '../../core/modelos';
+import { ConfiguracaoApuracao, Integridade, PendenciasPeriodo, Periodo, StatusPeriodo } from '../../core/modelos';
 import { nomeCompetencia } from '../../core/tempo';
 import { Icone } from '../../layout/icone';
 
@@ -26,6 +26,7 @@ export class Fechamento {
   protected readonly dias = Array.from({ length: 28 }, (_, i) => i + 1);
 
   protected readonly config = signal<ConfiguracaoApuracao | null>(null);
+  protected readonly integridade = signal<Integridade | null>(null);
   protected readonly periodos = signal<Periodo[] | null>(null);
   protected readonly aberto = signal<string | null>(null);
   protected readonly pendencias = signal<PendenciasPeriodo | null>(null);
@@ -40,11 +41,13 @@ export class Fechamento {
 
   private async carregar(): Promise<void> {
     try {
-      const [c, p] = await Promise.all([
+      const [c, p, i] = await Promise.all([
         firstValueFrom(this.http.get<ConfiguracaoApuracao>(`${this.base}/configuracao`)),
         firstValueFrom(this.http.get<Periodo[]>(this.base)),
+        firstValueFrom(this.http.get<Integridade>(`${this.base}/integridade`)),
       ]);
       this.config.set(c);
+      this.integridade.set(i);
       this.periodos.set(p);
       if (this.aberto()) await this.verPendencias(this.aberto()!, true);
     } catch (e) {

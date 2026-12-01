@@ -12,3 +12,7 @@ node_modules/
 dist/
 .angular/
 _to_delete/
+
+# Produção
+.env
+backups/

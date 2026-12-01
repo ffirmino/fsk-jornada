@@ -1,6 +1,15 @@
 @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
 @if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
 
+@if (integridade(); as i) {
+  <div class="integridade" [class.falha]="i.falhas > 0">
+    <fj-icone [nome]="i.falhas > 0 ? 'alerta' : 'cadeado'" [tamanho]="16" />
+    @if (!i.verificadaEm) { <span>A verificação diária das marcações ainda não rodou.</span> }
+    @else if (i.falhas > 0) { <span><b>Marcações alteradas fora do sistema</b> em {{ i.falhas }} {{ i.falhas === 1 ? 'colaborador' : 'colaboradores' }} (verificado em {{ quando(i.verificadaEm) }}). Não feche períodos e acione o suporte.</span> }
+    @else { <span>Marcações íntegras: {{ i.marcacoes }} marcações de {{ i.colaboradores }} pessoas conferidas pela cadeia de hashes em {{ quando(i.verificadaEm) }}.</span> }
+  </div>
+}
+
 @if (config(); as c) {
   <section class="card config">
     <div class="campo">

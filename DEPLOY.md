@@ -1,0 +1,154 @@
+# FSK Jornada — deploy e piloto
+
+Um servidor Linux com Docker roda tudo: PostgreSQL 17, API, portal com HTTPS automático (Caddy + Let's Encrypt) e backup diário do banco.
+
+```
+Internet ──443──▶ web (Caddy: portal + HTTPS) ──/api──▶ api (.NET 10, Hangfire) ──▶ postgres
+                                                                         backup ──▶ ./backups
+```
+
+Só as portas 80 e 443 ficam abertas. O banco não é exposto.
+
+## 1. Servidor
+
+- VPS com 2 vCPU / 4 GB de RAM / 40 GB de disco atende o piloto com folga (Ubuntu 24.04 LTS).
+- Instale o Docker: `curl -fsSL https://get.docker.com | sh`
+- Firewall: libere 22, 80 e 443 (`ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw enable`).
+- Fuso do servidor não importa: o banco guarda UTC e as rotinas agendam em America/Sao_Paulo.
+
+## 2. DNS
+
+Crie um registro **A** (e AAAA, se tiver IPv6) de `ponto.suaempresa.com.br` para o IP do servidor **antes** de subir. O Caddy só consegue emitir o certificado com o DNS já resolvendo.
+
+## 3. Configuração
+
+```bash
+git clone https://github.com/ffirmino/fsk-jornada.git && cd fsk-jornada
+cp .env.example .env && chmod 600 .env
+```
+
+Preencha o `.env`. Para gerar os segredos:
+
+```bash
+openssl rand -base64 32 | tr -d '/+='      # PG_OWNER_SENHA e PG_APP_SENHA (uma de cada)
+openssl rand -base64 64 | tr -d '\n'       # JWT_CHAVE
+```
+
+- `PRIMEIRO_*`: só valem com o banco vazio. Criam a empresa e o **administrador do sistema** (Admin + RH + superadmin, que é quem vê a tela Administração). A senha precisa seguir a política (mín. 8 caracteres, com letras e números).
+- `SMTP_*`: sem SMTP os e-mails (convites, aprovações, lembretes, alertas) só aparecem no log da API.
+- `TABELAS_FONTE_URL`: endereço do arquivo de tabelas legais publicado pela FSK (seção 7). Vazio = só cadastro manual.
+
+## 4. Subir
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps          # api deve ficar "healthy"
+docker compose -f docker-compose.prod.yml logs -f api # migrations + primeiro acesso aparecem aqui
+```
+
+Na primeira subida a API aplica as migrations (como `fsk_owner`), instala o schema do Hangfire e cria o primeiro acesso. Depois ela conecta como `fsk_app`, que não ignora o RLS.
+
+Abra `https://ponto.suaempresa.com.br`, entre com o administrador e **apague as variáveis `PRIMEIRO_*` do `.env`**.
+
+## 5. Primeiro acesso (checklist do RH)
+
+1. **Estabelecimentos**: endereço e raio da cerca virtual (se for usar).
+2. **Jornadas**: confira a "Comercial" criada e cadastre as demais.
+3. **Feriados**: nacionais já vêm; inclua os municipais/estaduais.
+4. **Equipes** e **gestores**.
+5. **Colaboradores**: cadastre e envie os convites. O administrador também precisa de um colaborador vinculado se for bater ponto (sem isso "Meu ponto" avisa que não há vínculo).
+6. **Fechamento**: confira o dia de início do período.
+7. **Administração** (superadmin): confira as rotinas agendadas e as vigências das tabelas legais.
+
+## 6. Backup e restauração
+
+O serviço `backup` gera `./backups/fsk_jornada_AAAA-MM-DD_HHMM.dump` todo dia às `BACKUP_HORA` (Brasília) e apaga os arquivos com mais de `BACKUP_RETENCAO_DIAS`.
+
+**Cópia fora do servidor é obrigatória**: um backup que fica só no mesmo disco não protege contra a perda do servidor. Exemplo com rclone para um bucket S3/B2/Drive (crontab do host):
+
+```bash
+0 5 * * * rclone sync /opt/fsk-jornada/backups remoto:fsk-jornada-backups
+```
+
+Os anexos (atestados) ficam no volume `anexos`. Inclua-o na cópia externa:
+
+```bash
+docker run --rm -v fsk-jornada-prod_anexos:/dados -v $PWD/backups:/saida alpine \
+  tar czf /saida/anexos_$(date +%F).tar.gz -C /dados .
+```
+
+Backup manual a qualquer momento:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backup /bin/sh /backup.sh agora
+```
+
+Restauração (com a API parada):
+
+```bash
+docker compose -f docker-compose.prod.yml stop api
+docker compose -f docker-compose.prod.yml exec -T postgres dropdb -U fsk_owner fsk_jornada
+docker compose -f docker-compose.prod.yml exec -T postgres createdb -U fsk_owner fsk_jornada
+docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U fsk_owner -d fsk_jornada < backups/ARQUIVO.dump
+docker compose -f docker-compose.prod.yml start api
+```
+
+O dump traz os grants e as políticas de RLS. O papel `fsk_app` é do cluster, então já existe. Em um servidor novo ele é criado pelo `deploy/postgres/01-papeis.sh` na primeira subida.
+
+**Teste a restauração uma vez por mês** em um banco temporário (`createdb restore_teste` + `pg_restore -d restore_teste`).
+
+## 7. Tabelas legais (INSS, IRRF, Simples)
+
+Nenhum valor legal entra no cálculo sem aprovação humana:
+
+- **Rotina diária (6h)**: lê `TABELAS_FONTE_URL`, compara com o que está no banco e cria **propostas**. O superadmin recebe e-mail.
+- **Tela Administração**: mostra as diferenças, roda os **casos de conferência** (INSS de R$ 3.000, no teto, do sócio…) com a tabela vigente e com a proposta, e só então permite **Aplicar** ou **Descartar**.
+- **Alerta**: a partir de 15/01, se não houver INSS do ano corrente, a tela avisa.
+
+### Publicando a fonte (FSK)
+
+O arquivo segue o formato de `dados/tabelas-legais.json` (`{"versao":1,"tabelas":[{tipo, vigenciaInicio, fonte, dados}]}`). Fluxo sugerido a cada janeiro (ou quando sair portaria):
+
+1. Num ambiente seu, cadastre a nova vigência pela tela, confira os casos e aplique.
+2. **Exportar arquivo** na mesma tela.
+3. Publique num repositório público só para isso (ex.: `ffirmino/fsk-jornada-tabelas`) e use a URL "raw" em `TABELAS_FONTE_URL` de cada instalação. Um gist público também serve.
+
+Cada instalação recebe a proposta no dia seguinte e o administrador de lá aprova. Se a fonte for comprometida, o pior caso é uma proposta errada esperando conferência; nada é aplicado sozinho.
+
+## 8. Atualizar versão
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+docker image prune -f
+```
+
+As migrations rodam na partida. Faça um backup manual antes de atualizar.
+
+## 9. Extensão do Chrome
+
+Na tela de opções da extensão, preencha **Endereço da API** e **Endereço do portal** com `https://ponto.suaempresa.com.br` (o mesmo domínio). O Chrome pede permissão de acesso ao site na primeira vez. Para distribuir no piloto sem a Chrome Web Store, use "Carregar sem compactação" ou uma política de instalação forçada (Google Admin) com o pacote assinado.
+
+## 10. Checklist do piloto
+
+- [ ] DNS resolvendo e HTTPS válido (cadeado sem aviso).
+- [ ] `https://.../health` responde `Healthy`.
+- [ ] Login do administrador e variáveis `PRIMEIRO_*` removidas.
+- [ ] E-mail de teste chegou (convite de um colaborador).
+- [ ] 3 a 10 colaboradores convidados, com gestor definido.
+- [ ] Uma semana de batidas pelo portal e pela extensão.
+- [ ] Um ajuste solicitado → aprovado pelo gestor → homologado pelo RH.
+- [ ] Primeiro fechamento de período e espelho impresso/assinado.
+- [ ] Card "Marcações íntegras" verde em Fechamento (rotina das 3h rodando).
+- [ ] Backup do dia na pasta e cópia externa funcionando; uma restauração de teste feita.
+- [ ] Calculadora PJ conferida com a contabilidade para pelo menos um caso real.
+
+## Problemas comuns
+
+| Sintoma | Causa provável |
+|---|---|
+| Caddy em loop "obtaining certificate" | DNS ainda não aponta para o servidor, ou porta 80 bloqueada. |
+| API reinicia com "Jwt:Chave precisa de pelo menos 32 bytes" | `JWT_CHAVE` vazio ou curto. |
+| `password authentication failed for user "fsk_app"` | `PG_APP_SENHA` mudou depois da primeira subida. Ajuste com `ALTER ROLE fsk_app PASSWORD '...'`. |
+| IP de todos os usuários aparece igual | `Proxy__Encaminhado` desligado; ele precisa ficar `true` atrás do Caddy. |
+| Rotinas não aparecem na Administração | `Rotinas__Habilitadas=false` ou API ainda subindo. |

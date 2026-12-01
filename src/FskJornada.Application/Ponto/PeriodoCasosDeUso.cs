@@ -19,6 +19,8 @@ public sealed record ConfiguracaoApuracao(int DiaInicioPeriodo, bool ExigeHomolo
 
 public sealed record SalvarConfiguracaoApuracao(int DiaInicioPeriodo, bool ExigeHomologacaoIndividual);
 
+public sealed record IntegridadeDto(DateTimeOffset? VerificadaEm, int Colaboradores, long Marcacoes, int Falhas, JsonElement? Detalhes);
+
 public sealed record InconsistenciaColaborador(Guid ColaboradorId, string Nome, IReadOnlyList<DateOnly> Dias);
 
 public sealed record PendenciasPeriodo(
@@ -158,6 +160,15 @@ public sealed class PeriodoCasosDeUso(
         periodo.Reabrir(escopo.UsuarioId, motivo ?? "", relogio.Agora);
         await db.SaveChangesAsync(ct);
         return await UmAsync(faixa, periodo, ct);
+    }
+
+    /// <summary>Última verificação diária da cadeia de hashes desta empresa.</summary>
+    public async Task<IntegridadeDto> IntegridadeAsync(CancellationToken ct)
+    {
+        var v = await db.VerificacoesCadeia.AsNoTracking().OrderByDescending(x => x.ExecutadaEm).FirstOrDefaultAsync(ct);
+        return v is null ? new IntegridadeDto(null, 0, 0, 0, null)
+            : new IntegridadeDto(v.ExecutadaEm, v.Colaboradores, v.Marcacoes, v.QuantidadeFalhas,
+                v.QuantidadeFalhas == 0 ? null : JsonDocument.Parse(v.Falhas).RootElement.Clone());
     }
 
     // ---------- Apoio ----------

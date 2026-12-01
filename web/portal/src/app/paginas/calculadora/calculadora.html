@@ -1,0 +1,127 @@
+<div class="grade">
+  <form class="card entrada" (submit)="$event.preventDefault()">
+    <h3>Sua empresa</h3>
+    <div class="campo"><label for="fat">Faturamento mensal (R$)</label>
+      <input id="fat" type="number" min="0" step="100" [value]="entrada().faturamentoMensal" (input)="alterar('faturamentoMensal', numero($any($event.target).value))" />
+    </div>
+
+    <div class="campo"><label>Pró-labore</label>
+      <div class="segmentos" role="radiogroup" aria-label="Pró-labore">
+        <button type="button" role="radio" [attr.aria-checked]="calcularIdeal()" [class.ativo]="calcularIdeal()" (click)="alternarIdeal(true)">Calcular o ideal</button>
+        <button type="button" role="radio" [attr.aria-checked]="!calcularIdeal()" [class.ativo]="!calcularIdeal()" (click)="alternarIdeal(false)">Informar valor</button>
+      </div>
+      @if (!calcularIdeal()) {
+        <input type="number" min="0" step="50" aria-label="Pró-labore mensal (R$)" [value]="entrada().proLabore ?? ''" (input)="alterar('proLabore', numero($any($event.target).value))" />
+      }
+    </div>
+
+    <div class="campo"><label for="modo">Anexo do Simples</label>
+      <select id="modo" [value]="entrada().modo" (change)="alterar('modo', $any($event.target).value)">
+        @for (m of ['FatorR', 'AnexoIII', 'AnexoV']; track m) { <option [value]="m">{{ modoRotulo($any(m)) }}</option> }
+      </select>
+      <span class="dica">Fator R: serviços (TI, consultoria…) vão para o Anexo III quando a folha chega a 28% do faturamento.</span>
+    </div>
+
+    <div class="linha-campos">
+      <div class="campo"><label for="desp">Outras despesas (R$/mês)</label>
+        <input id="desp" type="number" min="0" step="50" [value]="entrada().outrasDespesasMensais" (input)="alterar('outrasDespesasMensais', numero($any($event.target).value))" />
+      </div>
+      <div class="campo"><label for="dep">Dependentes (IR)</label>
+        <input id="dep" type="number" min="0" max="20" step="1" [value]="entrada().dependentes" (input)="alterar('dependentes', numero($any($event.target).value))" />
+      </div>
+    </div>
+
+    <button class="link" type="button" (click)="avancado.set(!avancado())">{{ avancado() ? 'Menos opções' : 'Mais opções (funcionários e receita de 12 meses)' }}</button>
+    @if (avancado()) {
+      <div class="campo"><label for="folha">Folha de funcionários (R$/mês, com encargos)</label>
+        <input id="folha" type="number" min="0" step="100" [value]="entrada().folhaFuncionariosMensal" (input)="alterar('folhaFuncionariosMensal', numero($any($event.target).value))" />
+      </div>
+      <div class="campo"><label for="rbt">Receita dos últimos 12 meses (R$)</label>
+        <input id="rbt" type="number" min="0" step="1000" placeholder="padrão: faturamento × 12" [value]="entrada().rbt12 ?? ''" (input)="alterar('rbt12', $any($event.target).value ? numero($any($event.target).value) : null)" />
+      </div>
+    }
+  </form>
+
+  <section class="saida">
+    @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+    @if (c(); as c) {
+      <div class="hero card-escuro" [class.calculando]="calculando()">
+        <div>
+          <span class="rotulo">No bolso por mês</span>
+          <b class="grande">{{ moeda(c.liquidoTotal) }}</b>
+          <small>{{ moeda(c.liquidoTotal * 12) }} por ano · impostos {{ pct(c.cargaTotal, 1) }} do faturamento</small>
+        </div>
+        <div class="resumo">
+          <div><span>Pró-labore {{ calcularIdeal() ? 'ideal' : '' }}</span><b>{{ moeda(c.proLabore) }}</b></div>
+          <div><span>Anexo · Fator R</span><b>{{ c.anexo }} · {{ pct(c.fatorR, 1) }}</b></div>
+          <div><span>Alíquota do DAS</span><b>{{ pct(c.aliquotaEfetiva, 2) }}</b></div>
+        </div>
+      </div>
+
+      @if (!calcularIdeal() && diferencaIdeal() > 0.5) {
+        <div class="dica-ideal"><fj-icone nome="alerta" [tamanho]="16" />
+          Com pró-labore de {{ moeda(r()!.ideal.proLabore) }} sobrariam {{ moeda(diferencaIdeal()) }} a mais por mês.
+          <button class="botao pequeno" type="button" (click)="usar(r()!.ideal)">Usar o ideal</button></div>
+      }
+
+      <div class="card destino">
+        <h3>Para onde vai o faturamento</h3>
+        <div class="barra" role="img" [attr.aria-label]="'Distribuição de ' + moeda(entrada().faturamentoMensal)">
+          @for (f of fatias(); track f.chave) {
+            @if (f.valor > 0) { <span class="seg" [class]="'seg s-' + f.chave" [style.flex-grow]="f.valor" [attr.title]="f.rotulo + ': ' + moeda(f.valor) + ' (' + f.pct.toFixed(1) + '%)'"></span> }
+          }
+        </div>
+        <ul class="legenda">
+          @for (f of fatias(); track f.chave) {
+            <li [class.zero]="f.valor <= 0"><i [class]="'s-' + f.chave"></i><span>{{ f.rotulo }}</span><b>{{ moeda(f.valor) }}</b><small>{{ f.pct.toFixed(1) }}%</small></li>
+          }
+        </ul>
+      </div>
+
+      <div class="card cenarios">
+        <h3>Comparando o pró-labore</h3>
+        <table>
+          <thead><tr><th>Cenário</th><th class="num">Pró-labore</th><th>Anexo</th><th class="num">DAS</th><th class="num">INSS + IRRF</th><th class="num">IR divid.</th><th class="num">No bolso</th><th></th></tr></thead>
+          <tbody>
+            @for (x of r()!.comparacao; track x.proLabore) {
+              <tr [class.melhor]="x.proLabore === r()!.ideal.proLabore">
+                <td>{{ x.nome }}@if (x.proLabore === r()!.ideal.proLabore && x.nome !== 'Ideal') { <span class="chip ok">ideal</span> }</td>
+                <td class="num">{{ moeda(x.proLabore) }}</td>
+                <td>{{ x.anexo }} <small>({{ pct(x.fatorR, 1) }})</small></td>
+                <td class="num">{{ moeda(x.das) }}</td>
+                <td class="num">{{ moeda(x.inssSocio + x.irrf) }}</td>
+                <td class="num">{{ moeda(x.irDividendos) }}</td>
+                <td class="num"><b>{{ moeda(x.liquidoTotal) }}</b></td>
+                <td class="num">@if (x.proLabore !== c.proLabore) { <button class="botao secundario pequeno" type="button" (click)="usar(x)">Usar</button> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (r()!.avisos.length) {
+        <ul class="avisos">@for (a of r()!.avisos; track a) { <li><fj-icone nome="alerta" [tamanho]="14" /> {{ a }}</li> }</ul>
+      }
+
+      <div class="card memoria">
+        <button class="cabeca" type="button" (click)="memoriaAberta.set(!memoriaAberta())" [attr.aria-expanded]="memoriaAberta()">
+          <h3>Memória de cálculo</h3><span>{{ memoriaAberta() ? 'Ocultar' : 'Ver passo a passo' }}</span>
+        </button>
+        @if (memoriaAberta()) {
+          @for (g of memoria(); track g.grupo) {
+            <h4>{{ g.grupo }}</h4>
+            <dl>
+              @for (l of g.linhas; track $index) { <div><dt>{{ l.descricao }}<small>{{ l.conta }}</small></dt><dd>{{ valorMemoria(l) }}</dd></div> }
+            </dl>
+          }
+        }
+      </div>
+
+      <p class="fontes">Tabelas vigentes em {{ data(simulacao()!.tabelas.referencia) }}:
+        @for (t of simulacao()!.tabelas.tabelas; track t.tipo) { <span>{{ t.fonte }}</span> }
+        · Simulação para planejamento; confirme com a sua contabilidade.</p>
+    } @else if (!erro()) {
+      <div class="carregando">Calculando…</div>
+    }
+  </section>
+</div>

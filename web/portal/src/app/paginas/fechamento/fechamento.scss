@@ -24,3 +24,7 @@
     &.bloqueado { background: color-mix(in srgb, var(--fj-perigo) 8%, transparent); } }
 }
 @media (max-width: 1100px) { .periodo .linha { grid-template-columns: 1fr auto; } }
+
+.integridade { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: var(--raio-p); margin-bottom: 16px; font-size: 13px;
+  background: color-mix(in srgb, var(--fj-sucesso) 10%, transparent);
+  &.falha { background: color-mix(in srgb, var(--fj-perigo) 12%, transparent); color: var(--fj-perigo); } }

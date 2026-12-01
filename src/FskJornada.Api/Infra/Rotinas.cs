@@ -1,0 +1,91 @@
+using FskJornada.Application.Abstracoes;
+using FskJornada.Application.Rotinas;
+using Hangfire;
+using Hangfire.PostgreSql;
+using Hangfire.Storage;
+using Npgsql;
+
+namespace FskJornada.Api.Infra;
+
+/// <summary>Hangfire com armazenamento no próprio PostgreSQL (schema "hangfire"). O schema é criado pelo
+/// usuário dono junto com as migrations; a aplicação roda com fsk_app, só com DML.</summary>
+public static class RotinasJornada
+{
+    private static readonly (string Id, string Nome, string Cron)[] Agenda =
+    [
+        ("verificar-cadeia", "Verificação da cadeia de marcações", "0 3 * * *"),
+        ("tabelas-legais", "Monitor das tabelas legais", "0 6 * * *"),
+        ("lembretes", "Lembretes de ajustes e fechamento", "0 8 * * 1-5"),
+    ];
+
+    public static string NomeDe(string id) => Agenda.FirstOrDefault(a => a.Id == id).Nome ?? id;
+
+    public static IServiceCollection AddRotinasJornada(this IServiceCollection services, IConfiguration config)
+    {
+        var conn = config.GetConnectionString("Default")!;
+        services.AddHangfire(h => h
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(conn),
+                new PostgreSqlStorageOptions { SchemaName = "hangfire", PrepareSchemaIfNecessary = false }));
+        services.AddHangfireServer(o =>
+        {
+            o.WorkerCount = Math.Max(2, config.GetValue("Rotinas:Workers", 2));
+            o.ServerName = $"fsk-jornada-{Environment.MachineName}";
+        });
+        services.AddSingleton<IPainelRotinas, PainelHangfire>();
+        return services;
+    }
+
+    /// <summary>Cria/atualiza o schema do Hangfire com o usuário dono e dá à aplicação só o que ela precisa.</summary>
+    public static async Task InstalarAsync(string connDono)
+    {
+        await using var c = new NpgsqlConnection(connDono);
+        await c.OpenAsync();
+        PostgreSqlObjectsInstaller.Install(c, "hangfire");
+        await using var cmd = new NpgsqlCommand("""
+            DO $$ BEGIN
+              IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fsk_app') THEN
+                GRANT USAGE ON SCHEMA hangfire TO fsk_app;
+                GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA hangfire TO fsk_app;
+                GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA hangfire TO fsk_app;
+              END IF;
+            END $$;
+            """, c);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public static void Agendar(IRecurringJobManager jobs)
+    {
+        var fuso = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var opcoes = new RecurringJobOptions { TimeZone = fuso };
+        jobs.AddOrUpdate<RotinaVerificacaoCadeia>("verificar-cadeia", r => r.ExecutarAsync(CancellationToken.None), Agenda[0].Cron, opcoes);
+        jobs.AddOrUpdate<RotinaTabelasLegais>("tabelas-legais", r => r.ExecutarAsync(CancellationToken.None), Agenda[1].Cron, opcoes);
+        jobs.AddOrUpdate<RotinaLembretes>("lembretes", r => r.ExecutarAsync(CancellationToken.None), Agenda[2].Cron, opcoes);
+    }
+
+    private sealed class PainelHangfire(JobStorage storage, IRecurringJobManager jobs) : IPainelRotinas
+    {
+        public IReadOnlyList<RotinaDto> Listar()
+        {
+            using var c = storage.GetConnection();
+            return c.GetRecurringJobs().Select(j => new RotinaDto(j.Id, NomeDe(j.Id), j.Cron,
+                j.LastExecution is { } u ? new DateTimeOffset(u, TimeSpan.Zero) : null, j.LastJobState,
+                j.NextExecution is { } p ? new DateTimeOffset(p, TimeSpan.Zero) : null)).ToList();
+        }
+
+        public void Executar(string id)
+        {
+            if (Agenda.All(a => a.Id != id)) throw new Domain.Comum.DomainException("Rotina desconhecida.", "nao_encontrado");
+            jobs.Trigger(id);
+        }
+    }
+}
+
+/// <summary>Rotinas desligadas (testes de integração ou Rotinas:Habilitadas = false).</summary>
+public sealed class SemRotinas : IPainelRotinas
+{
+    public IReadOnlyList<RotinaDto> Listar() => [];
+    public void Executar(string id) => throw new Domain.Comum.DomainException("As rotinas estão desligadas nesta instalação.", "rotinas_desligadas");
+}

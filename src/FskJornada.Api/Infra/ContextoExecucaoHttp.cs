@@ -29,4 +29,6 @@ public static class ClaimsJornada
     public const string Perfil = "role";
     public const string Nome = "name";
     public const string Email = "email";
+    /// <summary>Administrador do sistema (tabelas legais e rotinas).</summary>
+    public const string SuperAdmin = "sa";
 }

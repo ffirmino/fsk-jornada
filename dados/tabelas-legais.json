@@ -1,0 +1,170 @@
+{
+  "versao": 1,
+  "tabelas": [
+    {
+      "tipo": "Inss",
+      "vigenciaInicio": "2026-01-01",
+      "fonte": "Portaria Interministerial MPS/MF nº 13/2026; Decreto nº 12.797/2025",
+      "dados": {
+        "teto": 8475.55,
+        "salarioMinimo": 1621.0,
+        "faixasEmpregado": [
+          {
+            "ate": 1621.0,
+            "deduzir": 0,
+            "aliquota": 0.075
+          },
+          {
+            "ate": 2902.84,
+            "deduzir": 24.32,
+            "aliquota": 0.09
+          },
+          {
+            "ate": 4354.27,
+            "deduzir": 111.4,
+            "aliquota": 0.12
+          },
+          {
+            "ate": 8475.55,
+            "deduzir": 198.49,
+            "aliquota": 0.14
+          }
+        ],
+        "aliquotaContribuinteIndividual": 0.11
+      }
+    },
+    {
+      "tipo": "Irrf",
+      "vigenciaInicio": "2026-01-01",
+      "fonte": "Lei nº 15.191/2025 (tabela) e Lei nº 15.270/2025 (redução)",
+      "dados": {
+        "faixas": [
+          {
+            "ate": 2428.8,
+            "deduzir": 0,
+            "aliquota": 0
+          },
+          {
+            "ate": 2826.65,
+            "deduzir": 182.16,
+            "aliquota": 0.075
+          },
+          {
+            "ate": 3751.05,
+            "deduzir": 394.16,
+            "aliquota": 0.15
+          },
+          {
+            "ate": 4664.68,
+            "deduzir": 675.49,
+            "aliquota": 0.225
+          },
+          {
+            "ate": null,
+            "deduzir": 908.73,
+            "aliquota": 0.275
+          }
+        ],
+        "redutorFator": 0.133145,
+        "redutorMaximo": 312.89,
+        "redutorConstante": 978.62,
+        "deducaoDependente": 189.59,
+        "descontoSimplificado": 607.2,
+        "redutorLimiteIsencao": 5000,
+        "redutorLimiteSuperior": 7350
+      }
+    },
+    {
+      "tipo": "ParametrosPj",
+      "vigenciaInicio": "2026-01-01",
+      "fonte": "LC nº 123/2006 (Fator R); Lei nº 15.270/2025 (dividendos e IRPFM)",
+      "dados": {
+        "fatorRMinimo": 0.28,
+        "limiteSimples": 4800000,
+        "irpfmLimiteAnual": 600000,
+        "dividendosAliquota": 0.1,
+        "dividendosLimiteMensal": 50000
+      }
+    },
+    {
+      "tipo": "SimplesAnexoIII",
+      "vigenciaInicio": "2026-01-01",
+      "fonte": "LC nº 123/2006, Anexo III",
+      "dados": {
+        "anexo": "III",
+        "faixas": [
+          {
+            "ate": 180000,
+            "deduzir": 0,
+            "aliquota": 0.06
+          },
+          {
+            "ate": 360000,
+            "deduzir": 9360,
+            "aliquota": 0.112
+          },
+          {
+            "ate": 720000,
+            "deduzir": 17640,
+            "aliquota": 0.135
+          },
+          {
+            "ate": 1800000,
+            "deduzir": 35640,
+            "aliquota": 0.16
+          },
+          {
+            "ate": 3600000,
+            "deduzir": 125640,
+            "aliquota": 0.21
+          },
+          {
+            "ate": 4800000,
+            "deduzir": 648000,
+            "aliquota": 0.33
+          }
+        ]
+      }
+    },
+    {
+      "tipo": "SimplesAnexoV",
+      "vigenciaInicio": "2026-01-01",
+      "fonte": "LC nº 123/2006, Anexo V",
+      "dados": {
+        "anexo": "V",
+        "faixas": [
+          {
+            "ate": 180000,
+            "deduzir": 0,
+            "aliquota": 0.155
+          },
+          {
+            "ate": 360000,
+            "deduzir": 4500,
+            "aliquota": 0.18
+          },
+          {
+            "ate": 720000,
+            "deduzir": 9900,
+            "aliquota": 0.195
+          },
+          {
+            "ate": 1800000,
+            "deduzir": 17100,
+            "aliquota": 0.205
+          },
+          {
+            "ate": 3600000,
+            "deduzir": 62100,
+            "aliquota": 0.23
+          },
+          {
+            "ate": 4800000,
+            "deduzir": 540000,
+            "aliquota": 0.305
+          }
+        ]
+      }
+    }
+  ]
+}

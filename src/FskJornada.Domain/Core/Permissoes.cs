@@ -18,12 +18,14 @@ public static class Permissoes
     public const string EmpresaConfigurar = "empresa.configurar";
     public const string AuditoriaLer = "auditoria.ler";
     public const string Calculadoras = "calculadoras";
+    /// <summary>Administrador do sistema (FSK): tabelas legais e rotinas. Não vem de perfil, vem do usuário.</summary>
+    public const string SistemaAdministrar = "sistema.administrar";
 
     public static readonly IReadOnlyList<string> Todas =
     [
         PontoRegistrar, EspelhoProprio, EspelhoEquipe, EspelhoTodos, AjusteSolicitar, AjusteAprovar,
         AjusteHomologar, PeriodoFechar, CadastrosLer, CadastrosGerenciar, UsuariosGerenciar,
-        EmpresaConfigurar, AuditoriaLer, Calculadoras,
+        EmpresaConfigurar, AuditoriaLer, Calculadoras, SistemaAdministrar,
     ];
 
     private static readonly Dictionary<Perfil, string[]> PorPerfil = new()
@@ -38,4 +40,11 @@ public static class Permissoes
 
     public static IReadOnlySet<string> De(IEnumerable<Perfil> perfis) =>
         perfis.SelectMany(p => PorPerfil.GetValueOrDefault(p, [])).ToHashSet();
+
+    public static IReadOnlySet<string> De(IEnumerable<Perfil> perfis, bool superAdmin)
+    {
+        var p = perfis.SelectMany(x => PorPerfil.GetValueOrDefault(x, [])).ToHashSet();
+        if (superAdmin) p.Add(SistemaAdministrar);
+        return p;
+    }
 }

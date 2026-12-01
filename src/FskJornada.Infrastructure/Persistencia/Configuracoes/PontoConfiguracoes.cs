@@ -157,3 +157,45 @@ internal sealed class EspelhoFechadoConfig : IEntityTypeConfiguration<EspelhoFec
         b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class TabelaLegalConfig : IEntityTypeConfiguration<Domain.Calculo.TabelaLegal>
+{
+    public void Configure(EntityTypeBuilder<Domain.Calculo.TabelaLegal> b)
+    {
+        b.ToTable("tabela_legal", Schemas.Calculo);
+        ConfiguracaoBase.Entidade(b);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Dados).HasColumnType("jsonb").IsRequired();
+        b.Property(x => x.Fonte).HasMaxLength(300).IsRequired();
+        b.HasIndex(x => new { x.Tipo, x.VigenciaInicio }).IsUnique();
+    }
+}
+
+internal sealed class PropostaTabelaLegalConfig : IEntityTypeConfiguration<Domain.Calculo.PropostaTabelaLegal>
+{
+    public void Configure(EntityTypeBuilder<Domain.Calculo.PropostaTabelaLegal> b)
+    {
+        b.ToTable("proposta_tabela_legal", Schemas.Calculo);
+        ConfiguracaoBase.Entidade(b);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Dados).HasColumnType("jsonb").IsRequired();
+        b.Property(x => x.Fonte).HasMaxLength(300).IsRequired();
+        b.Property(x => x.Origem).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Diferencas).HasMaxLength(4000);
+        b.Property(x => x.Motivo).HasMaxLength(500);
+        b.HasIndex(x => x.Status);
+    }
+}
+
+internal sealed class VerificacaoCadeiaConfig : IEntityTypeConfiguration<VerificacaoCadeia>
+{
+    public void Configure(EntityTypeBuilder<VerificacaoCadeia> b)
+    {
+        b.ToTable("verificacao_cadeia", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Falhas).HasColumnType("jsonb").IsRequired();
+        b.Ignore(x => x.Integra);
+        b.HasIndex(x => new { x.TenantId, x.ExecutadaEm });
+    }
+}

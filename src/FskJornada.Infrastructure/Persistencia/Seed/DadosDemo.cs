@@ -23,6 +23,13 @@ public static class DadosDemo
         await ComplementarJornadasAsync(connDono, ct);
         await ComplementarMarcacoesAsync(connDono, ct);
         await ComplementarAjustesAsync(connDono, ct);
+        await AbrirAsync(connDono, null, async db =>
+        {
+            // Bloco 7: a Ana Admin também administra o sistema (tabelas legais e rotinas) na demo.
+            var ana = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == "admin@fsk.local" && !u.EhSuperAdmin, ct);
+            ana?.TornarSuperAdmin();
+            return await db.SaveChangesAsync(ct);
+        });
     }
 
     /// <summary>Bloco 5: motivos padrão e dois pedidos do Otávio esperando o coordenador — a marcação que

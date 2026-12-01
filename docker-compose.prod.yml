@@ -1,0 +1,107 @@
+# Produção / piloto: um servidor com Docker. Veja DEPLOY.md.
+#   cp .env.example .env   (e preencha)
+#   docker compose -f docker-compose.prod.yml up -d --build
+name: fsk-jornada-prod
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fsk_jornada
+      POSTGRES_USER: fsk_owner
+      POSTGRES_PASSWORD: ${PG_OWNER_SENHA:?defina PG_OWNER_SENHA no .env}
+      FSK_APP_SENHA: ${PG_APP_SENHA:?defina PG_APP_SENHA no .env}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fsk_owner -d fsk_jornada"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Sem "ports": o banco não fica exposto fora da rede interna do Docker.
+    networks: [interna]
+
+  api:
+    build:
+      context: .
+      dockerfile: src/FskJornada.Api/Dockerfile
+    image: fsk-jornada-api:${VERSAO:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=postgres;Database=fsk_jornada;Username=fsk_app;Password=${PG_APP_SENHA}
+      ConnectionStrings__Migrations: Host=postgres;Database=fsk_jornada;Username=fsk_owner;Password=${PG_OWNER_SENHA}
+      Banco__AplicarMigrationsNaInicializacao: "true"
+      Jwt__Chave: ${JWT_CHAVE:?defina JWT_CHAVE no .env}
+      Portal__Url: https://${DOMINIO}
+      Proxy__Encaminhado: "true"
+      Rotinas__Habilitadas: "true"
+      TabelasLegais__FonteUrl: ${TABELAS_FONTE_URL:-}
+      Email__Host: ${SMTP_HOST:-}
+      Email__Porta: ${SMTP_PORTA:-587}
+      Email__Usuario: ${SMTP_USUARIO:-}
+      Email__Senha: ${SMTP_SENHA:-}
+      Email__UsarTls: ${SMTP_TLS:-true}
+      Email__Remetente: ${EMAIL_REMETENTE:-nao-responda@fskjornada.com.br}
+      Email__NomeRemetente: FSK Jornada
+      # Só têm efeito com o banco vazio (primeira subida). Depois pode apagar do .env.
+      PrimeiroAcesso__Empresa: ${PRIMEIRO_EMPRESA:-}
+      PrimeiroAcesso__Cnpj: ${PRIMEIRO_CNPJ:-}
+      PrimeiroAcesso__AdminNome: ${PRIMEIRO_ADMIN_NOME:-}
+      PrimeiroAcesso__AdminEmail: ${PRIMEIRO_ADMIN_EMAIL:-}
+      PrimeiroAcesso__AdminSenha: ${PRIMEIRO_ADMIN_SENHA:-}
+    volumes:
+      - anexos:/dados
+    networks: [interna]
+
+  web:
+    build:
+      context: .
+      dockerfile: web/portal/Dockerfile
+    image: fsk-jornada-web:${VERSAO:-latest}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env}
+      EMAIL_CERTIFICADO: ${EMAIL_CERTIFICADO:?defina EMAIL_CERTIFICADO no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_dados:/data
+      - caddy_config:/config
+    networks: [interna]
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      POSTGRES_DB: fsk_jornada
+      POSTGRES_USER: fsk_owner
+      PGPASSWORD: ${PG_OWNER_SENHA}
+      TZ: America/Sao_Paulo
+      BACKUP_HORA: ${BACKUP_HORA:-02:30}
+      BACKUP_RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-14}
+    volumes:
+      - ./deploy/backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_PASTA:-./backups}:/backups
+    networks: [interna]
+
+volumes:
+  pgdata:
+  anexos:
+  caddy_dados:
+  caddy_config:
+
+networks:
+  interna:

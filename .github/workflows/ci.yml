@@ -44,3 +44,27 @@ jobs:
           cache-dependency-path: web/portal/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  imagens:
+    # Garante que os Dockerfiles de produção continuam construindo (não publica).
+    runs-on: ubuntu-latest
+    needs: [build-test, portal]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/FskJornada.Api/Dockerfile
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Portal
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/portal/Dockerfile
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

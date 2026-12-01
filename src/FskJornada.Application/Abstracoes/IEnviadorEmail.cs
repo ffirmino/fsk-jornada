@@ -20,3 +20,19 @@ public interface IArmazenamentoArquivos
     Task<string> SalvarAsync(string caminhoRelativo, Stream conteudo, CancellationToken ct);
     Task<Stream?> AbrirAsync(string caminhoRelativo, CancellationToken ct);
 }
+
+/// <summary>Fonte externa de tabelas legais (arquivo JSON no formato do FSK Jornada). Null = não configurada.</summary>
+public interface IFonteTabelasLegais
+{
+    string? Endereco { get; }
+    Task<string?> BaixarAsync(CancellationToken ct);
+}
+
+public sealed record RotinaDto(string Id, string Nome, string Cron, DateTimeOffset? UltimaExecucao, string? UltimoEstado, DateTimeOffset? Proxima);
+
+/// <summary>Rotinas agendadas (Hangfire). Sem Hangfire (testes), lista vazia.</summary>
+public interface IPainelRotinas
+{
+    IReadOnlyList<RotinaDto> Listar();
+    void Executar(string id);
+}

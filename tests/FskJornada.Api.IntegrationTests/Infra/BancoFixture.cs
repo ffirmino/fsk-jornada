@@ -35,6 +35,7 @@ public sealed class BancoFixture : IAsyncLifetime
     public const string Multi = "multi@teste.local";          // Admin na A e na B
     public const string Bloqueio = "bloqueio@teste.local";    // usado só no teste de bloqueio
     public const string Convidavel = "convidavel@teste.local"; // Operador na A, recebe acesso à B no teste de convite
+    public const string SuperAdmin = "super@teste.local";     // Admin na A e administrador do sistema
     public WebApplicationFactory<Program> Api { get; private set; } = null!;
     public CaixaDeEmail Emails { get; } = new();
 
@@ -71,6 +72,7 @@ public sealed class BancoFixture : IAsyncLifetime
             b.UseSetting("Seguranca:RefreshPorMinuto", "10000");
             b.UseSetting("Portal:Url", "http://portal.teste");
             b.UseSetting("Ponto:IntervaloMinimoSegundos", "1");
+            b.UseSetting("Rotinas:Habilitadas", "false");
             b.UseSetting("Armazenamento:Pasta", Path.Combine(Path.GetTempPath(), "fsk-anexos-testes"));
             b.ConfigureTestServices(s => s.AddSingleton<IEnviadorEmail>(Emails));
         });
@@ -135,6 +137,7 @@ public sealed class BancoFixture : IAsyncLifetime
         void Usuario(string email, params (Tenant T, Perfil[] Perfis)[] vinculos)
         {
             var u = new Usuario(email.Split('@')[0], email);
+            if (email == SuperAdmin) u.TornarSuperAdmin();
             u.DefinirSenhaHash(hasher.Gerar(Senha));
             db.Usuarios.Add(u);
             foreach (var (t, perfis) in vinculos) db.UsuariosTenants.Add(new UsuarioTenant(u.Id, t.Id, perfis));
@@ -146,6 +149,7 @@ public sealed class BancoFixture : IAsyncLifetime
         Usuario(Multi, (a, [Perfil.Admin]), (b, [Perfil.Admin]));
         Usuario(Bloqueio, (a, [Perfil.Operador]));
         Usuario(Convidavel, (a, [Perfil.Operador]));
+        Usuario(SuperAdmin, (a, [Perfil.Admin]));
         await db.SaveChangesAsync();
         return (a.Id, b.Id);
     }
@@ -168,6 +172,11 @@ public sealed class CaixaDeEmail : IEnviadorEmail
         lock (_mensagens) _mensagens.Add(m);
         return Task.CompletedTask;
     }
+    public IReadOnlyList<MensagemEmail> Todos()
+    {
+        lock (_mensagens) return _mensagens.ToList();
+    }
+
     public MensagemEmail Ultimo(string para)
     {
         lock (_mensagens) return _mensagens.Last(m => m.Para == para);

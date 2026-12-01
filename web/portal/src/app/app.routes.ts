@@ -41,6 +41,14 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/fechamento/fechamento').then(m => m.Fechamento),
       },
       {
+        path: 'calculadora', title: 'Calculadora PJ · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.Calculadoras },
+        loadComponent: () => import('./paginas/calculadora/calculadora').then(m => m.Calculadora),
+      },
+      {
+        path: 'administracao', title: 'Administração · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.SistemaAdministrar },
+        loadComponent: () => import('./paginas/administracao/administracao').then(m => m.Administracao),
+      },
+      {
         path: 'colaboradores', title: 'Colaboradores · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
         loadComponent: () => import('./paginas/colaboradores/colaboradores').then(m => m.Colaboradores),
       },

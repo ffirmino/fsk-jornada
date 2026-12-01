@@ -385,6 +385,24 @@ public sealed class AjusteCasosDeUso(
     /// <summary>Gestor da equipe do colaborador; se for ele mesmo (ou não houver), sobe para a equipe pai; sem ninguém, o RH.</summary>
     private async Task AvisarGestoresAsync(Ajuste a, Colaborador c, Tenant tenant, CancellationToken ct)
     {
+        var usuarios = await AprovadoresAsync(c, ct);
+        var link = $"{portal.UrlBase.TrimEnd('/')}/ajustes?caixa=aprovar";
+        foreach (var u in usuarios)
+            await EnviarAsync(new MensagemEmail(u.Email, u.Nome, $"Ajuste de ponto para aprovar — {c.Nome}",
+                ModeloEmail.Moldura(tenant, $"""
+                    <p>Olá, {ModeloEmail.H(u.Nome)}!</p>
+                    <p><b>{ModeloEmail.H(c.Nome)}</b> pediu um ajuste de ponto para {a.DataReferencia:dd/MM/yyyy}:</p>
+                    <p style="background:#f3f6f5;border-radius:12px;padding:12px 16px">{ModeloEmail.H(EspelhoCasosDeUso.Detalhe(a, null))}<br>
+                    <i>{ModeloEmail.H(a.Justificativa)}</i></p>
+                    {ModeloEmail.Botao(tenant, link, "Ver ajustes para aprovar")}
+                    """),
+                $"{c.Nome} pediu um ajuste de ponto para {a.DataReferencia:dd/MM/yyyy}: {a.Justificativa}. Aprove em {link}"), ct);
+    }
+
+    /// <summary>Quem aprova os ajustes do colaborador: o gestor da equipe dele; se for ele mesmo (ou não houver),
+    /// sobe para a equipe pai; sem ninguém, os usuários com perfil RH.</summary>
+    internal async Task<List<Usuario>> AprovadoresAsync(Colaborador c, CancellationToken ct)
+    {
         var equipes = await db.Equipes.AsNoTracking().Select(e => new { e.Id, e.EquipePaiId, e.GestorColaboradorId }).ToListAsync(ct);
         Guid? gestor = null;
         var atual = c.EquipeId;
@@ -401,19 +419,7 @@ public sealed class AjusteCasosDeUso(
         var destinos = gestor is { } gid
             ? vinculos.Where(v => v.ColaboradorId == gid).Select(v => v.UsuarioId).ToList()
             : vinculos.Where(v => v.Perfis.Contains(Perfil.RH) && v.ColaboradorId != c.Id).Select(v => v.UsuarioId).ToList();
-        var usuarios = await db.Usuarios.AsNoTracking().Where(u => destinos.Contains(u.Id) && u.Ativo).ToListAsync(ct);
-
-        var link = $"{portal.UrlBase.TrimEnd('/')}/ajustes?caixa=aprovar";
-        foreach (var u in usuarios)
-            await EnviarAsync(new MensagemEmail(u.Email, u.Nome, $"Ajuste de ponto para aprovar — {c.Nome}",
-                ModeloEmail.Moldura(tenant, $"""
-                    <p>Olá, {ModeloEmail.H(u.Nome)}!</p>
-                    <p><b>{ModeloEmail.H(c.Nome)}</b> pediu um ajuste de ponto para {a.DataReferencia:dd/MM/yyyy}:</p>
-                    <p style="background:#f3f6f5;border-radius:12px;padding:12px 16px">{ModeloEmail.H(EspelhoCasosDeUso.Detalhe(a, null))}<br>
-                    <i>{ModeloEmail.H(a.Justificativa)}</i></p>
-                    {ModeloEmail.Botao(tenant, link, "Ver ajustes para aprovar")}
-                    """),
-                $"{c.Nome} pediu um ajuste de ponto para {a.DataReferencia:dd/MM/yyyy}: {a.Justificativa}. Aprove em {link}"), ct);
+        return await db.Usuarios.AsNoTracking().Where(u => destinos.Contains(u.Id) && u.Ativo).ToListAsync(ct);
     }
 
     private async Task AvisarColaboradorAsync(Ajuste a, Tenant tenant, CancellationToken ct)

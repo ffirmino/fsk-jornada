@@ -7,7 +7,9 @@ using FskJornada.Application.Abstracoes;
 using FskJornada.Infrastructure;
 using FskJornada.Infrastructure.Persistencia;
 using FskJornada.Infrastructure.Persistencia.Seed;
+using Hangfire;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +39,20 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorDeErros>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi("v1", o => o.AddDocumentTransformer<OpenApiBearer>());
+var rotinas = builder.Configuration.GetValue("Rotinas:Habilitadas", true);
+if (rotinas) builder.Services.AddRotinasJornada(builder.Configuration);
+else builder.Services.AddSingleton<IPainelRotinas, SemRotinas>();
+
+// Atrás do proxy (Caddy): IP real do cliente para rate limit e auditoria, e o esquema https.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(365));
+
 builder.Services.AddHealthChecks().AddDbContextCheck<JornadaDbContext>("postgres", tags: ["pronto"]);
 
 var app = builder.Build();
@@ -46,9 +62,24 @@ if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsNaInicializacao"))
     var connDono = app.Configuration.GetConnectionString("Migrations")
                    ?? throw new InvalidOperationException("ConnectionStrings:Migrations não configurada.");
     await FskJornada.Infrastructure.DependencyInjection.AplicarMigrationsAsync(connDono);
+    if (rotinas) await RotinasJornada.InstalarAsync(connDono);
+    await PrimeiroAcesso.CriarSeVazioAsync(connDono, app.Configuration);
     if (app.Configuration.GetValue<bool>("Desenvolvimento:CriarDadosDemo"))
         await DadosDemo.CriarSeVazioAsync(connDono);
 }
+
+if (app.Configuration.GetValue<bool>("Proxy:Encaminhado")) app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.Use(async (http, next) =>
+{
+    var h = http.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h.XFrameOptions = "DENY";
+    h["Referrer-Policy"] = "no-referrer";
+    h["Cross-Origin-Opener-Policy"] = "same-origin";
+    if (http.Request.Path.StartsWithSegments("/api")) h.CacheControl = "no-store";
+    await next();
+});
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -66,6 +97,12 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/pronto", new HealthCheckOptions { Predicate = c => c.Tags.Contains("pronto") }).AllowAnonymous();
 
+if (rotinas)
+{
+    RotinasJornada.Agendar(app.Services.GetRequiredService<Hangfire.IRecurringJobManager>());
+    if (app.Environment.IsDevelopment()) app.UseHangfireDashboard("/hangfire"); // só acesso local
+}
+
 var api = app.MapGroup("/api/v1");
 api.MapAutenticacao();
 api.MapCadastros();
@@ -74,6 +111,8 @@ api.MapConvites();
 api.MapMarcacoes();
 api.MapEspelho();
 api.MapAjustesEPeriodos();
+api.MapCalculadoras();
+api.MapAdministracao();
 api.MapEstabelecimentos();
 
 app.Run();

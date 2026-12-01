@@ -1,0 +1,205 @@
+using System.Text.Json;
+using FskJornada.Application.Abstracoes;
+using FskJornada.Application.Administracao;
+using FskJornada.Application.Comum;
+using FskJornada.Application.Ponto;
+using FskJornada.Domain.Core;
+using FskJornada.Domain.Ponto;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace FskJornada.Application.Rotinas;
+
+/// <summary>Base das rotinas: percorre as empresas ativas, cada uma num escopo próprio com a empresa
+/// assumida (o RLS do banco continua valendo). Falha numa empresa não impede as outras.</summary>
+public abstract class RotinaPorEmpresa(IServiceScopeFactory escopos, ILogger log)
+{
+    /// <summary>Usuário técnico das rotinas (aparece como autor na auditoria).</summary>
+    public static readonly Guid UsuarioSistema = Guid.Empty;
+
+    protected async Task ParaCadaEmpresaAsync(Func<IServiceProvider, Tenant, Task> acao, CancellationToken ct)
+    {
+        List<Tenant> empresas;
+        using (var s = escopos.CreateScope())
+            empresas = await s.ServiceProvider.GetRequiredService<IJornadaDbContext>().Tenants.AsNoTracking().Where(t => t.Ativo).ToListAsync(ct);
+
+        foreach (var empresa in empresas)
+        {
+            using var escopo = escopos.CreateScope();
+            escopo.ServiceProvider.GetRequiredService<IContextoSessao>().Assumir(UsuarioSistema, empresa.Id);
+            try { await acao(escopo.ServiceProvider, empresa); }
+            catch (Exception e) when (!ct.IsCancellationRequested) { log.LogError(e, "Rotina {Rotina} falhou na empresa {Empresa}", GetType().Name, empresa.Id); }
+        }
+    }
+
+    protected static async Task<List<Usuario>> UsuariosComPerfilAsync(IJornadaDbContext db, Guid tenantId, Perfil[] perfis, CancellationToken ct)
+    {
+        var vinculos = await db.UsuariosTenants.AsNoTracking().Where(v => v.TenantId == tenantId && v.Ativo).ToListAsync(ct);
+        var ids = vinculos.Where(v => v.Perfis.Any(perfis.Contains)).Select(v => v.UsuarioId).ToList();
+        return await db.Usuarios.AsNoTracking().Where(u => ids.Contains(u.Id) && u.Ativo).ToListAsync(ct);
+    }
+
+    protected async Task EnviarAsync(IEnviadorEmail email, MensagemEmail m, CancellationToken ct)
+    {
+        try { await email.EnviarAsync(m, ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested) { log.LogWarning(e, "Falha ao enviar e-mail da rotina para {Para}", m.Para); }
+    }
+
+    protected static DateOnly HojeEm(Tenant t, IRelogio relogio) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(relogio.Agora.UtcDateTime, TimeZoneInfo.FindSystemTimeZoneById(t.FusoHorario)));
+}
+
+/// <summary>Todo dia: refaz a conta da cadeia de hashes de todas as marcações de cada empresa. Se algum elo
+/// não confere (marcação apagada ou alterada por fora da aplicação), avisa Admin e RH na hora.</summary>
+public sealed class RotinaVerificacaoCadeia(IServiceScopeFactory escopos, ILogger<RotinaVerificacaoCadeia> log) : RotinaPorEmpresa(escopos, log)
+{
+    public Task ExecutarAsync(CancellationToken ct) => ParaCadaEmpresaAsync(async (sp, empresa) =>
+    {
+        var db = sp.GetRequiredService<IJornadaDbContext>();
+        var marcacoes = sp.GetRequiredService<MarcacaoCasosDeUso>();
+        var relogio = sp.GetRequiredService<IRelogio>();
+
+        var colaboradores = await db.Marcacoes.AsNoTracking().Select(m => m.ColaboradorId).Distinct().ToListAsync(ct);
+        var falhas = new List<object>();
+        long total = 0;
+        foreach (var c in colaboradores)
+        {
+            var r = await marcacoes.VerificarCadeiaAsync(c, ct);
+            total += r.Total;
+            if (!r.Integra) falhas.Add(new { colaboradorId = c, nsr = r.PrimeiroNsrInvalido, motivo = r.Motivo });
+        }
+
+        db.VerificacoesCadeia.Add(new VerificacaoCadeia(relogio.Agora, colaboradores.Count, total, JsonSerializer.Serialize(falhas), falhas.Count));
+        await db.SaveChangesAsync(ct);
+        if (falhas.Count == 0) return;
+
+        log.LogCritical("Cadeia de marcações quebrada na empresa {Empresa}: {Falhas} colaborador(es)", empresa.Id, falhas.Count);
+        var email = sp.GetRequiredService<IEnviadorEmail>();
+        foreach (var u in await UsuariosComPerfilAsync(db, empresa.Id, [Perfil.Admin, Perfil.RH], ct))
+            await EnviarAsync(email, new MensagemEmail(u.Email, u.Nome, "URGENTE: marcações de ponto alteradas fora do sistema",
+                ModeloEmail.Moldura(empresa, $"""
+                    <p>Olá, {ModeloEmail.H(u.Nome)}!</p>
+                    <p>A verificação diária encontrou <b>{falhas.Count} {(falhas.Count == 1 ? "colaborador" : "colaboradores")}</b> com a cadeia de
+                    marcações quebrada em {ModeloEmail.H(empresa.NomeExibicao)}: há marcação apagada ou alterada diretamente no banco de dados.</p>
+                    <p>Isso não acontece pelo uso normal do sistema. Preserve o banco como está e acione o suporte da FSK.</p>
+                    """),
+                $"A verificação diária encontrou {falhas.Count} cadeia(s) de marcações quebrada(s) em {empresa.NomeExibicao}. Acione o suporte."), ct);
+    }, ct);
+}
+
+/// <summary>Dias úteis: lembra o gestor dos ajustes parados e o RH dos períodos terminados e não fechados.</summary>
+public sealed class RotinaLembretes(IServiceScopeFactory escopos, ILogger<RotinaLembretes> log, IConfiguracaoPortal portal) : RotinaPorEmpresa(escopos, log)
+{
+    public Task ExecutarAsync(CancellationToken ct) => ExecutarAsync(diasAjuste: 2, diasPeriodo: 5, ct);
+
+    public Task ExecutarAsync(int diasAjuste, int diasPeriodo, CancellationToken ct) => ParaCadaEmpresaAsync(async (sp, empresa) =>
+    {
+        var db = sp.GetRequiredService<IJornadaDbContext>();
+        var relogio = sp.GetRequiredService<IRelogio>();
+        var email = sp.GetRequiredService<IEnviadorEmail>();
+        var ajustes = sp.GetRequiredService<AjusteCasosDeUso>();
+        var hoje = HojeEm(empresa, relogio);
+        var base_ = portal.UrlBase.TrimEnd('/');
+
+        // 1. Ajustes com o gestor há mais de N dias: um e-mail por aprovador com a lista.
+        var limite = relogio.Agora.AddDays(-diasAjuste);
+        var parados = await db.Ajustes.AsNoTracking()
+            .Where(a => a.Status == StatusAjuste.PendenteGestor && a.SolicitadoEm <= limite).OrderBy(a => a.SolicitadoEm).ToListAsync(ct);
+        if (parados.Count > 0)
+        {
+            var colaboradores = await db.Colaboradores.AsNoTracking().Where(c => parados.Select(a => a.ColaboradorId).Contains(c.Id)).ToListAsync(ct);
+            var porAprovador = new Dictionary<Guid, (Usuario Usuario, List<string> Itens)>();
+            foreach (var c in colaboradores)
+                foreach (var u in await ajustes.AprovadoresAsync(c, ct))
+                {
+                    if (!porAprovador.TryGetValue(u.Id, out var item)) porAprovador[u.Id] = item = (u, []);
+                    item.Itens.AddRange(parados.Where(a => a.ColaboradorId == c.Id)
+                        .Select(a => $"{c.Nome} — {a.DataReferencia:dd/MM}: {EspelhoCasosDeUso.Detalhe(a, null)}"));
+                }
+            foreach (var (u, itens) in porAprovador.Values)
+                await EnviarAsync(email, new MensagemEmail(u.Email, u.Nome, $"{itens.Count} {(itens.Count == 1 ? "ajuste espera" : "ajustes esperam")} a sua aprovação",
+                    ModeloEmail.Moldura(empresa, $"""
+                        <p>Olá, {ModeloEmail.H(u.Nome)}!</p>
+                        <p>Estes pedidos de ajuste estão parados há mais de {diasAjuste} dias:</p>
+                        <ul>{string.Concat(itens.Select(i => $"<li>{ModeloEmail.H(i)}</li>"))}</ul>
+                        {ModeloEmail.Botao(empresa, base_ + "/ajustes?caixa=aprovar", "Ver ajustes para aprovar")}
+                        """),
+                    string.Join("\n", itens)), ct);
+        }
+
+        // 2. Período anterior terminado e não fechado: avisa no N-ésimo dia e depois às segundas.
+        var espelho = sp.GetRequiredService<EspelhoCasosDeUso>();
+        var atual = await espelho.FaixaAsync(null, ct);
+        var anterior = await espelho.FaixaAsync(atual.PrimeiroDiaCompetencia.AddMonths(-1).ToString("yyyy-MM"), ct);
+        var periodo = await espelho.PeriodoAsync(anterior, ct);
+        var dias = hoje.DayNumber - anterior.Ate.DayNumber;
+        if (periodo is not { Status: StatusPeriodo.Fechado } && dias >= diasPeriodo && (dias == diasPeriodo || hoje.DayOfWeek == DayOfWeek.Monday))
+        {
+            var abertos = await db.Ajustes.CountAsync(a => a.DataReferencia >= anterior.De && a.DataReferencia <= anterior.Ate
+                && (a.Status == StatusAjuste.PendenteGestor || a.Status == StatusAjuste.Aprovado), ct);
+            foreach (var u in await UsuariosComPerfilAsync(db, empresa.Id, [Perfil.RH], ct))
+                await EnviarAsync(email, new MensagemEmail(u.Email, u.Nome, $"Período {anterior.Competencia} ainda não foi fechado",
+                    ModeloEmail.Moldura(empresa, $"""
+                        <p>Olá, {ModeloEmail.H(u.Nome)}!</p>
+                        <p>O período de {anterior.De:dd/MM} a {anterior.Ate:dd/MM/yyyy} terminou há {dias} dias e ainda não foi fechado
+                        ({abertos} {(abertos == 1 ? "ajuste em aberto" : "ajustes em aberto")}).</p>
+                        {ModeloEmail.Botao(empresa, base_ + "/fechamento", "Abrir o fechamento")}
+                        """),
+                    $"O período {anterior.Competencia} terminou há {dias} dias e não foi fechado."), ct);
+        }
+    }, ct);
+}
+
+/// <summary>Todo dia: compara com a fonte externa (se configurada) e cria propostas; avisa os administradores
+/// do sistema quando há proposta nova ou tabela vencida (alerta de tabela vencida só às segundas).</summary>
+public sealed class RotinaTabelasLegais(IServiceScopeFactory escopos, ILogger<RotinaTabelasLegais> log, IConfiguracaoPortal portal)
+{
+    public async Task<(int Criadas, IReadOnlyList<string> Erros)> ExecutarAsync(CancellationToken ct)
+    {
+        using var escopo = escopos.CreateScope();
+        var sp = escopo.ServiceProvider;
+        sp.GetRequiredService<IContextoSessao>().Assumir(RotinaPorEmpresa.UsuarioSistema, null);
+        var uc = sp.GetRequiredService<TabelasLegaisCasosDeUso>();
+        var relogio = sp.GetRequiredService<IRelogio>();
+
+        var (criadas, erros) = (0, (IReadOnlyList<string>)[]);
+        if (uc.EnderecoFonte is { } url)
+        {
+            try
+            {
+                var json = await uc.BaixarFonteAsync(ct);
+                if (json is not null) (criadas, erros) = await uc.ProcessarArquivoAsync(json, $"Fonte externa: {url}", ct);
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                erros = [$"Não foi possível ler a fonte externa: {e.Message}"];
+                log.LogWarning(e, "Falha ao ler a fonte de tabelas legais {Url}", url);
+            }
+        }
+
+        var alertas = await uc.AlertasAsync(ct);
+        var segunda = relogio.Agora.ToOffset(TimeSpan.FromHours(-3)).DayOfWeek == DayOfWeek.Monday;
+        if (criadas > 0 || erros.Count > 0 || (segunda && alertas.Count > 0))
+        {
+            var db = sp.GetRequiredService<IJornadaDbContext>();
+            var email = sp.GetRequiredService<IEnviadorEmail>();
+            var linhas = new List<string>();
+            if (criadas > 0) linhas.Add($"{criadas} {(criadas == 1 ? "proposta nova" : "propostas novas")} de tabela legal para conferir.");
+            linhas.AddRange(erros);
+            linhas.AddRange(alertas);
+            foreach (var u in await db.Usuarios.AsNoTracking().Where(u => u.EhSuperAdmin && u.Ativo).ToListAsync(ct))
+            {
+                try
+                {
+                    await email.EnviarAsync(new MensagemEmail(u.Email, u.Nome, "FSK Jornada: tabelas legais para conferir",
+                        $"<p>Olá, {ModeloEmail.H(u.Nome)}!</p><ul>{string.Concat(linhas.Select(l => $"<li>{ModeloEmail.H(l)}</li>"))}</ul>" +
+                        $"<p><a href=\"{ModeloEmail.H(portal.UrlBase.TrimEnd('/') + "/administracao")}\">Abrir a administração</a></p>",
+                        string.Join("\n", linhas)), ct);
+                }
+                catch (Exception e) when (!ct.IsCancellationRequested) { log.LogWarning(e, "Falha ao avisar {Para}", u.Email); }
+            }
+        }
+        return (criadas, erros);
+    }
+}

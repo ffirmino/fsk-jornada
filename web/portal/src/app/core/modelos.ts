@@ -103,6 +103,7 @@ export const Permissao = {
   UsuariosGerenciar: 'usuarios.gerenciar',
   EmpresaConfigurar: 'empresa.configurar',
   Calculadoras: 'calculadoras',
+  SistemaAdministrar: 'sistema.administrar',
 } as const;
 
 export type Origem = 'Extensao' | 'Android' | 'Portal';
@@ -192,3 +193,35 @@ export interface PendenciasPeriodo {
   periodo: Periodo; ajustes: Ajuste[]; inconsistencias: { colaboradorId: string; nome: string; dias: string[] }[];
   semJornada: string[]; bloqueios: string[]; podeFechar: boolean;
 }
+
+// ---------- Calculadora PJ ----------
+
+export type ModoAnexo = 'FatorR' | 'AnexoIII' | 'AnexoV';
+export interface EntradaPj {
+  faturamentoMensal: number; proLabore: number | null; modo: ModoAnexo; rbt12: number | null;
+  folhaFuncionariosMensal: number; outrasDespesasMensais: number; dependentes: number;
+}
+export interface LinhaMemoria { grupo: string; descricao: string; conta: string; valor: number; }
+export interface CenarioPj {
+  nome: string; proLabore: number; anexo: string; fatorR: number; faixa: number; aliquotaNominal: number; parcelaDeduzir: number;
+  aliquotaEfetiva: number; das: number; inssSocio: number; deducoesIrrf: number; usouSimplificado: boolean; baseIrrf: number;
+  irrfTabela: number; redutorIrrf: number; irrf: number; proLaboreLiquido: number; despesas: number; lucro: number;
+  irDividendos: number; lucroLiquido: number; liquidoTotal: number; impostosTotais: number; cargaTotal: number; memoria: LinhaMemoria[];
+}
+export interface SimulacaoPj {
+  resultado: { escolhido: CenarioPj; ideal: CenarioPj; comparacao: CenarioPj[]; proLaboreFatorR: number; avisos: string[] };
+  tabelas: { referencia: string; tabelas: { tipo: string; vigenciaInicio: string; fonte: string }[] };
+}
+
+// ---------- Administração do sistema ----------
+
+export type TipoTabelaLegal = 'Inss' | 'Irrf' | 'SimplesAnexoIII' | 'SimplesAnexoV' | 'ParametrosPj';
+export interface TabelaLegal { id: string; tipo: TipoTabelaLegal; vigenciaInicio: string; fonte: string; dados: unknown; criadoEm: string; }
+export interface PropostaTabela {
+  id: string; tipo: TipoTabelaLegal; vigenciaInicio: string; fonte: string; origem: string; diferencas: string | null;
+  status: 'Pendente' | 'Aplicada' | 'Descartada'; dados: unknown; criadaEm: string; decididaEm: string | null; motivo: string | null;
+}
+export interface PainelTabelas { vigencias: TabelaLegal[]; propostas: PropostaTabela[]; alertas: string[]; fonteExterna: string | null; }
+export interface CasoConferencia { caso: string; atual: number | null; proposto: number; }
+export interface Rotina { id: string; nome: string; cron: string; ultimaExecucao: string | null; ultimoEstado: string | null; proxima: string | null; }
+export interface Integridade { verificadaEm: string | null; colaboradores: number; marcacoes: number; falhas: number; detalhes: unknown; }

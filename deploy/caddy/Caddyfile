@@ -1,0 +1,48 @@
+# Entrada única do FSK Jornada: portal estático + /api para a API.
+# O Caddy emite e renova o certificado HTTPS (Let's Encrypt) sozinho para {$DOMINIO}.
+{
+	email {$EMAIL_CERTIFICADO}
+}
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		-Server
+	}
+
+	# API e verificação de saúde. A API confia no X-Forwarded-* deste proxy (Proxy__Encaminhado=true).
+	@api path /api/* /health /health/*
+	handle @api {
+		request_body {
+			max_size 8MB
+		}
+		reverse_proxy api:8080
+	}
+
+	# Painel do Hangfire fica fechado em produção (a API só o expõe em desenvolvimento).
+	handle /hangfire* {
+		respond 404
+	}
+
+	handle {
+		root * /srv
+		@imutavel path_regexp \.[0-9A-Z]{8}\.(js|css)$|-[0-9A-Z]{8}\.(js|css)$
+		header @imutavel Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

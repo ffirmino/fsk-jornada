@@ -35,6 +35,10 @@ public static class DependencyInjection
         var pasta = config["Armazenamento:Pasta"] is { Length: > 0 } p ? p
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FskJornada", "anexos");
         services.AddSingleton<IArmazenamentoArquivos>(new Arquivos.ArmazenamentoLocal(pasta));
+        var fonteUrl = config["TabelasLegais:FonteUrl"];
+        services.AddHttpClient("fonte-tabelas", c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddSingleton<IFonteTabelasLegais>(sp =>
+            new Externos.FonteTabelasHttp(sp.GetRequiredService<IHttpClientFactory>().CreateClient("fonte-tabelas"), fonteUrl));
         services.AddSingleton(new Application.Ponto.OpcoesPonto(config.GetValue("Ponto:IntervaloMinimoSegundos", 60)));
         return services;
     }

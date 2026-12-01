@@ -1,0 +1,125 @@
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@if (painel(); as p) {
+  @if (p.alertas.length) {
+    <ul class="alertas">@for (a of p.alertas; track a) { <li><fj-icone nome="alerta" [tamanho]="16" /> {{ a }}</li> }</ul>
+  }
+
+  <section class="card bloco">
+    <h3>Rotinas agendadas</h3>
+    @if (rotinas().length) {
+      <table>
+        <thead><tr><th>Rotina</th><th>Quando</th><th>Última execução</th><th>Próxima</th><th></th></tr></thead>
+        <tbody>
+          @for (r of rotinas(); track r.id) {
+            <tr>
+              <td><b>{{ r.nome }}</b></td>
+              <td>{{ agenda(r.cron) }}</td>
+              <td>{{ quando(r.ultimaExecucao) }} <span class="chip" [class.ok]="r.ultimoEstado === 'Succeeded'" [class.off]="r.ultimoEstado === 'Failed'">{{ estado(r.ultimoEstado) }}</span></td>
+              <td>{{ quando(r.proxima) }}</td>
+              <td class="dir"><button class="botao secundario pequeno" type="button" [disabled]="ocupado()" (click)="executarRotina(r)">Executar agora</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else { <p class="dica">As rotinas estão desligadas nesta instalação (Rotinas:Habilitadas = false).</p> }
+  </section>
+
+  <section class="card bloco">
+    <div class="cabeca">
+      <h3>Tabelas legais</h3>
+      <div class="acoes">
+        <button class="botao secundario pequeno" type="button" (click)="exportar()">Exportar arquivo</button>
+        <button class="botao secundario pequeno" type="button" [disabled]="ocupado() || !p.fonteExterna" (click)="buscarFonte()">Buscar na fonte agora</button>
+      </div>
+    </div>
+    <p class="dica">Fonte externa: {{ p.fonteExterna ?? 'não configurada (TabelasLegais:FonteUrl). Só o cadastro manual gera propostas.' }}
+      Nada vai para o cálculo sem ser aplicado aqui.</p>
+
+    @if (pendentes().length) {
+      <h4>Aguardando conferência</h4>
+      @for (x of pendentes(); track x.id) {
+        <article class="proposta">
+          <div class="linha">
+            <div><b>{{ nomes[x.tipo] }}</b> · a partir de {{ data(x.vigenciaInicio) }}<small>{{ x.fonte }} · {{ x.origem }} · {{ quando(x.criadaEm) }}</small></div>
+            <div class="acoes">
+              <button class="botao secundario pequeno" type="button" (click)="conferir(x)">{{ conferencias()[x.id] ? 'Ocultar conferência' : 'Conferir' }}</button>
+              <button class="botao perigo pequeno" type="button" (click)="descartando.set(x.id); motivo.set('')">Descartar</button>
+              <button class="botao pequeno" type="button" [disabled]="ocupado() || !conferencias()[x.id]" [attr.title]="conferencias()[x.id] ? null : 'Confira os casos antes'" (click)="aplicar(x)">Aplicar</button>
+            </div>
+          </div>
+          <ul class="diferencas">@for (l of linhas(x.diferencas); track $index) { <li>{{ l }}</li> }</ul>
+          @if (conferencias()[x.id]; as casos) {
+            <table class="casos">
+              <thead><tr><th>Caso</th><th class="num">Com a vigente</th><th class="num">Com a proposta</th><th class="num">Diferença</th></tr></thead>
+              <tbody>
+                @for (c of casos; track c.caso) {
+                  <tr><td>{{ c.caso }}</td><td class="num">{{ num(c.atual) }}</td><td class="num"><b>{{ num(c.proposto) }}</b></td>
+                    <td class="num" [class.mudou]="c.atual !== null && c.atual !== c.proposto">{{ c.atual === null ? '—' : num(c.proposto - c.atual) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+          @if (descartando() === x.id) {
+            <form class="faixa" (submit)="$event.preventDefault(); descartar(x)">
+              <input placeholder="Motivo (opcional)" [value]="motivo()" (input)="motivo.set($any($event.target).value)" aria-label="Motivo do descarte" />
+              <button class="botao secundario pequeno" type="button" (click)="descartando.set(null)">Voltar</button>
+              <button class="botao perigo pequeno" type="submit">Descartar</button>
+            </form>
+          }
+        </article>
+      }
+    }
+
+    @if (edicao(); as e) {
+      <form class="nova" (submit)="$event.preventDefault(); propor()">
+        <h4>Nova vigência</h4>
+        <div class="linha-campos tres">
+          <div class="campo"><label for="nv-tipo">Tabela</label>
+            <select id="nv-tipo" [value]="e.tipo" (change)="alterar('tipo', $any($event.target).value)">
+              @for (t of tipos; track t) { <option [value]="t">{{ nomes[t] }}</option> }
+            </select></div>
+          <div class="campo"><label for="nv-vig">Vale a partir de</label><input id="nv-vig" type="date" [value]="e.vigenciaInicio" (change)="alterar('vigenciaInicio', $any($event.target).value)" /></div>
+          <div class="campo"><label for="nv-fonte">Fonte legal</label><input id="nv-fonte" placeholder="Ex.: Portaria MPS/MF nº 6/2027" [value]="e.fonte" (input)="alterar('fonte', $any($event.target).value)" /></div>
+        </div>
+        <div class="campo"><label for="nv-dados">Valores (JSON no mesmo formato da vigência atual)</label>
+          <textarea id="nv-dados" rows="14" spellcheck="false" [value]="e.dados" (input)="alterar('dados', $any($event.target).value)"></textarea></div>
+        <div class="acoes fim">
+          <button class="botao secundario" type="button" (click)="edicao.set(null)">Cancelar</button>
+          <button class="botao" type="submit" [disabled]="ocupado() || !e.fonte.trim()">Criar proposta</button>
+        </div>
+      </form>
+    }
+
+    <h4>Vigências</h4>
+    <div class="tipos">
+      @for (g of porTipo(); track g.tipo) {
+        <div class="tipo">
+          <b>{{ nomes[g.tipo] }}</b>
+          @for (t of g.lista; track t.id; let primeira = $first) {
+            <div class="vig" [class.atual]="primeira">
+              <span>a partir de {{ data(t.vigenciaInicio) }}<small>{{ t.fonte }}</small></span>
+              <span class="acoes">
+                <button class="link" type="button" (click)="dadosAbertos.set(dadosAbertos() === t.id ? null : t.id)">{{ dadosAbertos() === t.id ? 'ocultar' : 'valores' }}</button>
+                @if (primeira) { <button class="link" type="button" (click)="novaAPartirDe(t)">nova vigência</button> }
+              </span>
+            </div>
+            @if (dadosAbertos() === t.id) { <pre>{{ json(t.dados) }}</pre> }
+          }
+        </div>
+      }
+    </div>
+
+    @if (decididas().length) {
+      <h4>Decididas recentemente</h4>
+      <ul class="historico">
+        @for (x of decididas(); track x.id) {
+          <li><span class="chip" [class.ok]="x.status === 'Aplicada'">{{ x.status }}</span> {{ nomes[x.tipo] }} de {{ data(x.vigenciaInicio) }} · {{ quando(x.decididaEm) }}{{ x.motivo ? ' · ' + x.motivo : '' }}</li>
+        }
+      </ul>
+    }
+  </section>
+} @else if (!erro()) {
+  <div class="carregando">Carregando…</div>
+}

@@ -55,7 +55,7 @@ public sealed class AuditoriaInterceptor(IContextoExecucao contexto, IRelogio re
 
             // O histórico do ajuste e a foto do espelho já são registros próprios e imutáveis: recebem
             // empresa e datas, mas não são copiados para a auditoria.
-            if (entry.Entity is Domain.Ponto.AjusteEvento or Domain.Ponto.EspelhoFechado) continue;
+            if (entry.Entity is Domain.Ponto.AjusteEvento or Domain.Ponto.EspelhoFechado or Domain.Ponto.VerificacaoCadeia) continue;
 
             var acao = entry.State switch
             {

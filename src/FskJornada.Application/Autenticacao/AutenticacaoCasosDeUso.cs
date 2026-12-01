@@ -138,7 +138,7 @@ public sealed class AutenticacaoCasosDeUso(
         return new Eu(usuario.Id, usuario.Nome, usuario.Email, vinculo.ColaboradorId,
             new EmpresaDisponivel(tenant.Id, tenant.NomeExibicao),
             new TemaDto(tenant.TemaPrimaria, tenant.TemaDestaque), usuario.TemaPreferido,
-            vinculo.Perfis, Permissoes.De(vinculo.Perfis).Order().ToList(),
+            vinculo.Perfis, Permissoes.De(vinculo.Perfis, usuario.EhSuperAdmin).Order().ToList(),
             await EmpresasDoUsuarioAsync(usuarioId, ct));
     }
 

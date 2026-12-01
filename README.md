@@ -150,3 +150,7 @@ Tabelas novas com `tenant_id` precisam de policy de RLS: siga o padrão de
 - [ ] Bloco 5 — Ajustes, aprovação e fechamento de período
 - [ ] Bloco 6 — Calculadora PJ
 - [ ] Bloco 7 — Endurecimento e piloto
+
+## Produção
+
+Servidor com Docker, HTTPS automático e backup diário: veja [DEPLOY.md](DEPLOY.md) (`docker-compose.prod.yml` + `.env.example`).

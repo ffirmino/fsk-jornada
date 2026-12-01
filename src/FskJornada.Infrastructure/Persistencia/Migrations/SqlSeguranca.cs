@@ -161,6 +161,43 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON ponto.motivo_ajuste;
         """;
 
+    /// <summary>Bloco 6: tabelas legais globais (sem empresa, sem RLS). A aplicação só lê; os valores
+    /// de 2026 entram aqui e os próximos anos chegam como novas linhas com vigência.</summary>
+    public static string TabelasLegaisUp
+    {
+        get
+        {
+            static string Linha(string tipo, object dados, string fonte) =>
+                $"(gen_random_uuid(), '{tipo}', DATE '2026-01-01', '{Calculo.Tributario.JsonTabelas.Serializar(dados).Replace("'", "''")}'::jsonb, '{fonte}', now())";
+            var t = Calculo.Tributario.Tabelas2026.Todas();
+            return $"""
+                GRANT USAGE ON SCHEMA calculo TO fsk_app;
+                GRANT SELECT ON calculo.tabela_legal TO fsk_app;
+                INSERT INTO calculo.tabela_legal (id, tipo, vigencia_inicio, dados, fonte, criado_em) VALUES
+                {Linha("Inss", t.Inss, "Portaria Interministerial MPS/MF nº 13/2026; Decreto nº 12.797/2025")},
+                {Linha("Irrf", t.Irrf, "Lei nº 15.191/2025 (tabela) e Lei nº 15.270/2025 (redução)")},
+                {Linha("SimplesAnexoIII", t.AnexoIII, "LC nº 123/2006, Anexo III")},
+                {Linha("SimplesAnexoV", t.AnexoV, "LC nº 123/2006, Anexo V")},
+                {Linha("ParametrosPj", t.Parametros, "LC nº 123/2006 (Fator R); Lei nº 15.270/2025 (dividendos e IRPFM)")};
+                """;
+        }
+    }
+
+    /// <summary>Bloco 7: administração das tabelas legais (só pela permissão de administrador do sistema,
+    /// checada na API) e o histórico da verificação diária da cadeia (por empresa, só INSERT).</summary>
+    public static string AdministracaoUp => $$"""
+        GRANT INSERT, UPDATE ON calculo.tabela_legal TO fsk_app;
+        GRANT SELECT, INSERT, UPDATE ON calculo.proposta_tabela_legal TO fsk_app;
+        REVOKE UPDATE, DELETE, TRUNCATE ON ponto.verificacao_cadeia FROM fsk_app;
+        GRANT SELECT, INSERT ON ponto.verificacao_cadeia TO fsk_app;
+        {{PoliticaTenant("ponto.verificacao_cadeia")}}
+        """;
+
+    public static string AdministracaoDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.verificacao_cadeia;
+        REVOKE INSERT, UPDATE ON calculo.tabela_legal FROM fsk_app;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

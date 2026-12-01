@@ -26,6 +26,9 @@ public interface IJornadaDbContext
     DbSet<AjusteEvento> AjustesEventos { get; }
     DbSet<PeriodoApuracao> Periodos { get; }
     DbSet<EspelhoFechado> EspelhosFechados { get; }
+    DbSet<Domain.Calculo.TabelaLegal> TabelasLegais { get; }
+    DbSet<Domain.Calculo.PropostaTabelaLegal> PropostasTabelas { get; }
+    DbSet<VerificacaoCadeia> VerificacoesCadeia { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
