@@ -1,0 +1,43 @@
+<div class="moldura">
+  <aside class="lateral">
+    <div class="perfil">
+      <div class="anel"><div class="foto">{{ iniciais() }}</div></div>
+      <strong class="nome">{{ eu()?.nome }}</strong>
+      <span class="email">{{ eu()?.email }}</span>
+      <div class="perfis">
+        @for (p of eu()?.perfis ?? []; track p) { <span class="chip-perfil">{{ p }}</span> }
+      </div>
+    </div>
+
+    <nav class="menu">
+      @for (item of menu(); track item.rota) {
+        <a [routerLink]="item.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: !!item.exato }">
+          <fj-icone [nome]="item.icone" />
+          <span>{{ item.rotulo }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="rodape-lateral">
+      <span class="rotulo">Empresa</span>
+      @if ((eu()?.empresas?.length ?? 0) > 1) {
+        <select class="seletor-empresa" [value]="eu()?.empresaAtiva?.id" (change)="trocar($event)">
+          @for (e of eu()?.empresas ?? []; track e.id) { <option [value]="e.id">{{ e.nome }}</option> }
+        </select>
+      } @else {
+        <strong class="empresa">{{ eu()?.empresaAtiva?.nome }}</strong>
+      }
+      <span class="marca">FSK Jornada · FSK IT</span>
+    </div>
+  </aside>
+
+  <main class="conteudo">
+    <header class="topo">
+      <h1>{{ titulo() }}</h1>
+      <button class="botao secundario pequeno" type="button" (click)="sessao.sair()">
+        <fj-icone nome="sair" [tamanho]="16" /> Sair
+      </button>
+    </header>
+    <router-outlet />
+  </main>
+</div>

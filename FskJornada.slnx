@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FskJornada.Api/FskJornada.Api.csproj" />
+    <Project Path="src/FskJornada.Application/FskJornada.Application.csproj" />
+    <Project Path="src/FskJornada.Calculo/FskJornada.Calculo.csproj" />
+    <Project Path="src/FskJornada.Domain/FskJornada.Domain.csproj" />
+    <Project Path="src/FskJornada.Infrastructure/FskJornada.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FskJornada.Api.IntegrationTests/FskJornada.Api.IntegrationTests.csproj" />
+    <Project Path="tests/FskJornada.Calculo.Tests/FskJornada.Calculo.Tests.csproj" />
+    <Project Path="tests/FskJornada.Domain.Tests/FskJornada.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

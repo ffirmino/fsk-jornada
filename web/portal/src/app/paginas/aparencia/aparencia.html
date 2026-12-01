@@ -1,0 +1,52 @@
+<div class="cabecalho-pagina"><h2>Meu tema</h2></div>
+<p class="explica">A escolha vale só para você, em qualquer dispositivo. “Cores da empresa” segue o que o Admin definir.</p>
+
+<div class="temas">
+  @for (t of opcoes(); track t.id) {
+    <button type="button" class="tema" [class.ativo]="escolhido() === t.id" (click)="escolher(t)">
+      <div class="mini" [style.background]="t.fundo">
+        <div class="mini-lateral" [style.background]="t.primaria"><i [style.background]="t.destaque"></i></div>
+        <div class="mini-corpo">
+          <div class="mini-card" [style.background]="t.escuro ? '#1a2228' : '#ffffff'"></div>
+          <div class="mini-botao" [style.background]="t.destaque"></div>
+        </div>
+      </div>
+      <div class="nome">
+        {{ t.id === 'empresa' ? 'Cores da empresa' : t.nome }}
+        @if (escolhido() === t.id) { <fj-icone nome="aprovar" [tamanho]="16" /> }
+      </div>
+    </button>
+  }
+</div>
+
+@if (podeConfigurar) {
+  <div class="cabecalho-pagina" style="margin-top: 36px"><h2>Cores da empresa</h2></div>
+  <div class="empresa card">
+    <div class="controles">
+      <p class="explica">Defina a identidade visual para todos os usuários de {{ sessao.eu()?.empresaAtiva?.nome }}. O texto sobre cada cor é ajustado sozinho para manter a leitura.</p>
+      <div class="linha-campos">
+        <div class="campo"><label>Cor principal (menu e painéis)</label>
+          <div class="cor"><input type="color" [value]="primaria()" (input)="primaria.set($any($event.target).value)" /><code>{{ primaria() }}</code></div></div>
+        <div class="campo"><label>Cor de destaque (botões)</label>
+          <div class="cor"><input type="color" [value]="destaque()" (input)="destaque.set($any($event.target).value)" /><code>{{ destaque() }}</code></div></div>
+      </div>
+      @if (mensagem(); as m) { <div [class]="m.tipo === 'erro' ? 'erro' : 'chip ok'" style="margin-bottom: 12px">{{ m.texto }}</div> }
+      <div class="botoes">
+        <button class="botao secundario" type="button" (click)="previsualizar()">Pré-visualizar</button>
+        <button class="botao" type="button" [disabled]="salvando()" (click)="salvarEmpresa()">Salvar para a empresa</button>
+        <button class="botao perigo" type="button" [disabled]="salvando()" (click)="salvarEmpresa(true)">Restaurar padrão</button>
+      </div>
+    </div>
+
+    <div class="previa" [style.background]="fundoPrevia()">
+      <div class="previa-lateral" [style.background]="primaria()" [style.color]="textoSobrePrimaria()">
+        <div class="previa-avatar" [style.background]="destaque()" [style.color]="textoSobreDestaque()">FJ</div>
+        <span>Meu ponto</span><span style="opacity:.7">Colaboradores</span><span style="opacity:.7">Equipes</span>
+      </div>
+      <div class="previa-corpo">
+        <div class="previa-card"><b>08:02</b><span>Entrada</span></div>
+        <div class="previa-botao" [style.background]="destaque()" [style.color]="textoSobreDestaque()">Registrar ponto</div>
+      </div>
+    </div>
+  </div>
+}

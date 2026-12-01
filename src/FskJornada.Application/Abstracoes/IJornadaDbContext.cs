@@ -1,0 +1,21 @@
+using FskJornada.Domain.Auditoria;
+using FskJornada.Domain.Core;
+using Microsoft.EntityFrameworkCore;
+
+namespace FskJornada.Application.Abstracoes;
+
+/// <summary>Porta de acesso a dados usada pelos casos de uso. As consultas já saem filtradas
+/// pela empresa ativa (filtro global do EF + RLS no PostgreSQL).</summary>
+public interface IJornadaDbContext
+{
+    DbSet<Tenant> Tenants { get; }
+    DbSet<Usuario> Usuarios { get; }
+    DbSet<UsuarioTenant> UsuariosTenants { get; }
+    DbSet<Estabelecimento> Estabelecimentos { get; }
+    DbSet<Equipe> Equipes { get; }
+    DbSet<Colaborador> Colaboradores { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
+}

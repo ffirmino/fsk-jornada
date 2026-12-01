@@ -1,0 +1,42 @@
+using FskJornada.Application.Abstracoes;
+using FskJornada.Domain.Auditoria;
+using FskJornada.Domain.Comum;
+using FskJornada.Domain.Core;
+using Microsoft.EntityFrameworkCore;
+
+namespace FskJornada.Infrastructure.Persistencia;
+
+public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IContextoExecucao? contexto = null)
+    : DbContext(options), IJornadaDbContext
+{
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<UsuarioTenant> UsuariosTenants => Set<UsuarioTenant>();
+    public DbSet<Estabelecimento> Estabelecimentos => Set<Estabelecimento>();
+    public DbSet<Equipe> Equipes => Set<Equipe>();
+    public DbSet<Colaborador> Colaboradores => Set<Colaborador>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    /// <summary>Empresa ativa; lida a cada consulta pelo filtro global.</summary>
+    public Guid? TenantAtual => contexto?.TenantId;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(JornadaDbContext).Assembly);
+
+        // Primeira barreira: toda entidade de tenant só enxerga a empresa ativa.
+        // A segunda barreira é o RLS do PostgreSQL (migration SegurancaRls).
+        foreach (var tipo in modelBuilder.Model.GetEntityTypes()
+                     .Where(t => typeof(EntidadeDoTenant).IsAssignableFrom(t.ClrType) && t.BaseType is null))
+        {
+            typeof(JornadaDbContext)
+                .GetMethod(nameof(AplicarFiltroTenant), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .MakeGenericMethod(tipo.ClrType)
+                .Invoke(this, [modelBuilder]);
+        }
+    }
+
+    private void AplicarFiltroTenant<T>(ModelBuilder modelBuilder) where T : EntidadeDoTenant =>
+        modelBuilder.Entity<T>().HasQueryFilter(e => e.TenantId == TenantAtual);
+}

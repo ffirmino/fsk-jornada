@@ -1,0 +1,48 @@
+using FskJornada.Application.Abstracoes;
+using FskJornada.Infrastructure.Persistencia;
+using FskJornada.Infrastructure.Persistencia.Interceptores;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FskJornada.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>Registra banco e serviços de infraestrutura. Quem chama registra o IContextoExecucao.</summary>
+    public static IServiceCollection AddInfraestrutura(this IServiceCollection services, IConfiguration config)
+    {
+        var conn = config.GetConnectionString("Default")
+                   ?? throw new InvalidOperationException("ConnectionStrings:Default não configurada.");
+
+        services.AddSingleton<IRelogio, RelogioSistema>();
+        services.AddSingleton<IHasherSenha, Seguranca.HasherSenha>();
+        services.AddScoped<ContextoSessaoInterceptor>();
+        services.AddScoped<AuditoriaInterceptor>();
+        services.AddDbContext<JornadaDbContext>((sp, o) =>
+        {
+            Configurar(o, conn);
+            o.AddInterceptors(sp.GetRequiredService<ContextoSessaoInterceptor>(), sp.GetRequiredService<AuditoriaInterceptor>());
+        });
+        services.AddScoped<IJornadaDbContext>(sp => sp.GetRequiredService<JornadaDbContext>());
+        return services;
+    }
+
+    internal static void Configurar(DbContextOptionsBuilder o, string conn) =>
+        o.UseNpgsql(conn, npg => npg.MigrationsHistoryTable("__ef_migrations", "public"))
+         .UseSnakeCaseNamingConvention();
+
+    /// <summary>Aplica as migrations com o usuário dono do banco (o usuário da aplicação não tem DDL).</summary>
+    public static async Task AplicarMigrationsAsync(string connDono, CancellationToken ct = default)
+    {
+        var options = new DbContextOptionsBuilder<JornadaDbContext>();
+        Configurar(options, connDono);
+        await using var db = new JornadaDbContext(options.Options);
+        await db.Database.MigrateAsync(ct);
+    }
+}
+
+internal sealed class RelogioSistema : IRelogio
+{
+    public DateTimeOffset Agora => DateTimeOffset.UtcNow;
+}

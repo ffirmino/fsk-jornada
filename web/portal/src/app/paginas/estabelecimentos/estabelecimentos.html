@@ -1,0 +1,65 @@
+<div class="cabecalho-pagina">
+  <h2>Resultado <span>({{ lista()?.length ?? 0 }})</span></h2>
+  @if (podeEditar) {
+    <div class="acoes"><button class="botao" type="button" (click)="abrir('novo')"><fj-icone nome="mais" [tamanho]="16" /> Novo</button></div>
+  }
+</div>
+
+@if (lista(); as itens) {
+  <div class="lista">
+    @for (e of itens; track e.id) {
+      <div class="item" [class.inativo]="!e.ativo" style="grid-template-columns: 44px 1.5fr 1fr 1fr" (click)="abrir(e)">
+        <div class="avatar"><fj-icone nome="predio" [tamanho]="18" /></div>
+        <div><div class="principal">{{ e.nome }}</div><div class="secundario">{{ e.endereco ?? 'Sem endereço' }}</div></div>
+        <div><div class="rotulo">{{ e.tipoDocumento }}</div>{{ documentoFormatado(e) }}</div>
+        <div>
+          @if (e.latitude !== null) {
+            <span class="chip ok"><fj-icone nome="local" [tamanho]="12" /> cerca de {{ e.raioMetros }} m</span>
+          } @else {
+            <span class="chip">sem cerca</span>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="vazio">Nenhum estabelecimento cadastrado.</div>
+    }
+  </div>
+} @else {
+  <div class="carregando">Carregando…</div>
+}
+
+@if (editando(); as atual) {
+  <div class="veu" (click)="editando.set(null)"></div>
+  <form class="gaveta" [formGroup]="form" (ngSubmit)="salvar()">
+    <header>
+      <h3>{{ atual === 'novo' ? 'Novo estabelecimento' : 'Editar estabelecimento' }}</h3>
+      <button class="botao secundario icone-so" type="button" (click)="editando.set(null)" aria-label="Fechar"><fj-icone nome="fechar" [tamanho]="16" /></button>
+    </header>
+    <div class="corpo">
+      @if (erro()) { <div class="erro">{{ erro() }}</div> }
+      <div class="campo"><label>Nome</label><input formControlName="nome" placeholder="Matriz, Filial Campinas…" /></div>
+      <div class="linha-campos">
+        <div class="campo"><label>Documento do empregador</label>
+          <select formControlName="tipoDocumento">@for (t of tipos; track t) { <option [value]="t">{{ t }}</option> }</select></div>
+        <div class="campo"><label>Número</label><input formControlName="documento" /></div>
+      </div>
+      <div class="campo"><label>Endereço</label><input formControlName="endereco" /></div>
+
+      <div class="rotulo" style="margin: 18px 0 10px">Cerca de geolocalização</div>
+      <div class="linha-campos">
+        <div class="campo"><label>Latitude</label><input type="number" step="0.000001" formControlName="latitude" /></div>
+        <div class="campo"><label>Longitude</label><input type="number" step="0.000001" formControlName="longitude" /></div>
+      </div>
+      <div class="linha-campos">
+        <div class="campo"><label>Raio (metros)</label><input type="number" min="20" max="5000" formControlName="raioMetros" /></div>
+        <div class="campo"><label>&nbsp;</label>
+          <button class="botao secundario" type="button" (click)="usarMinhaLocalizacao()"><fj-icone nome="local" [tamanho]="16" /> Usar minha localização</button></div>
+      </div>
+      <span class="dica" style="font-size:12px; color: var(--fj-texto-suave)">Marcações fora da cerca não são bloqueadas: aparecem como alerta para o coordenador.</span>
+    </div>
+    <footer>
+      <button class="botao secundario" type="button" (click)="editando.set(null)">Cancelar</button>
+      <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    </footer>
+  </form>
+}

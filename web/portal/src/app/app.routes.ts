@@ -1,0 +1,38 @@
+import { Routes } from '@angular/router';
+import { exigeLogin, exigePermissao, somenteAnonimo } from './core/guardas';
+import { Permissao } from './core/modelos';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Entrar · FSK Jornada',
+    canActivate: [somenteAnonimo],
+    loadComponent: () => import('./paginas/login/login').then(m => m.Login),
+  },
+  {
+    path: '',
+    canActivate: [exigeLogin],
+    loadComponent: () => import('./layout/shell').then(m => m.Shell),
+    children: [
+      { path: '', title: 'Meu ponto · FSK Jornada', loadComponent: () => import('./paginas/inicio/inicio').then(m => m.Inicio) },
+      {
+        path: 'colaboradores', title: 'Colaboradores · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
+        loadComponent: () => import('./paginas/colaboradores/colaboradores').then(m => m.Colaboradores),
+      },
+      {
+        path: 'equipes', title: 'Equipes · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
+        loadComponent: () => import('./paginas/equipes/equipes').then(m => m.Equipes),
+      },
+      {
+        path: 'estabelecimentos', title: 'Estabelecimentos · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.CadastrosLer },
+        loadComponent: () => import('./paginas/estabelecimentos/estabelecimentos').then(m => m.Estabelecimentos),
+      },
+      {
+        path: 'usuarios', title: 'Usuários · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.UsuariosGerenciar },
+        loadComponent: () => import('./paginas/usuarios/usuarios').then(m => m.Usuarios),
+      },
+      { path: 'aparencia', title: 'Aparência · FSK Jornada', loadComponent: () => import('./paginas/aparencia/aparencia').then(m => m.Aparencia) },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

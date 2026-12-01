@@ -1,0 +1,88 @@
+<div class="cabecalho-pagina">
+  <h2>Resultado <span>({{ total() }})</span></h2>
+  <div class="acoes">
+    <label class="pilula-input">
+      <fj-icone nome="busca" [tamanho]="16" />
+      <input type="search" placeholder="Nome, CPF ou matrícula" [value]="busca()" (input)="filtrar('busca', $any($event.target).value)" />
+    </label>
+    <select class="botao secundario" [value]="filtroEquipe()" (change)="filtrar('equipe', $any($event.target).value)">
+      <option value="">Todas as equipes</option>
+      @for (e of equipes(); track e.id) { <option [value]="e.id">{{ e.nome }}</option> }
+    </select>
+    <button class="botao secundario" type="button" (click)="alternarInativos()">{{ mostrarInativos() ? 'Ocultar desligados' : 'Ver desligados' }}</button>
+    @if (podeEditar) {
+      <button class="botao" type="button" (click)="abrir('novo')"><fj-icone nome="mais" [tamanho]="16" /> Novo</button>
+    }
+  </div>
+</div>
+
+@if (lista(); as itens) {
+  <div class="lista">
+    @for (c of itens; track c.id) {
+      <div class="item" [class.inativo]="!c.ativo" style="grid-template-columns: 44px 1.6fr 1fr 1fr 100px 150px" (click)="abrir(c)">
+        <div class="avatar">{{ c.nome.slice(0, 1) }}</div>
+        <div><div class="principal">{{ c.nome }}</div><div class="secundario">{{ c.cargo ?? 'Sem cargo' }} · CPF {{ cpfFormatado(c.cpf) }}</div></div>
+        <div><div class="rotulo">Equipe</div>{{ c.equipe ?? '—' }}</div>
+        <div><div class="rotulo">Estabelecimento</div>{{ c.estabelecimento }}</div>
+        <div><span class="chip destaque">{{ c.tipoVinculo }}</span></div>
+        <div>
+          @if (c.ativo) { <span class="chip ok">desde {{ data(c.dataAdmissao) }}</span> }
+          @else { <span class="chip off">desligado</span> }
+        </div>
+      </div>
+    } @empty {
+      <div class="vazio">Nenhum colaborador encontrado.</div>
+    }
+  </div>
+} @else {
+  <div class="carregando">Carregando…</div>
+}
+
+@if (editando(); as atual) {
+  <div class="veu" (click)="editando.set(null)"></div>
+  <form class="gaveta" [formGroup]="form" (ngSubmit)="salvar()">
+    <header>
+      <h3>{{ atual === 'novo' ? 'Novo colaborador' : 'Editar colaborador' }}</h3>
+      <button class="botao secundario icone-so" type="button" (click)="editando.set(null)" aria-label="Fechar"><fj-icone nome="fechar" [tamanho]="16" /></button>
+    </header>
+    <div class="corpo">
+      @if (erro()) { <div class="erro">{{ erro() }}</div> }
+      <div class="campo"><label>Nome completo</label><input formControlName="nome" /></div>
+      <div class="linha-campos">
+        <div class="campo"><label>CPF</label><input formControlName="cpf" placeholder="000.000.000-00" />
+          @if (atual !== 'novo') { <span class="dica">O CPF não muda depois do cadastro.</span> }</div>
+        <div class="campo"><label>Matrícula</label><input formControlName="matricula" /></div>
+      </div>
+      <div class="campo"><label>Cargo</label><input formControlName="cargo" /></div>
+      <div class="linha-campos">
+        <div class="campo"><label>Estabelecimento</label>
+          <select formControlName="estabelecimentoId">
+            @for (e of estabelecimentos(); track e.id) { <option [value]="e.id">{{ e.nome }}</option> }
+          </select></div>
+        <div class="campo"><label>Equipe</label>
+          <select formControlName="equipeId"><option value="">Sem equipe</option>
+            @for (e of equipes(); track e.id) { <option [value]="e.id">{{ e.nome }}</option> }
+          </select></div>
+      </div>
+      <div class="linha-campos">
+        <div class="campo"><label>Vínculo</label>
+          <select formControlName="tipoVinculo">@for (v of vinculos; track v) { <option [value]="v">{{ v }}</option> }</select></div>
+        <div class="campo"><label>Admissão</label><input type="date" formControlName="dataAdmissao" /></div>
+      </div>
+
+      @if (atual !== 'novo' && atual.ativo) {
+        <div class="card" style="box-shadow:none; background: var(--fj-superficie-2); margin-top: 8px; padding: 16px">
+          <div class="rotulo" style="margin-bottom: 8px">Desligamento</div>
+          <div style="display:flex; gap:10px; align-items:center">
+            <input type="date" class="botao secundario" [value]="dataDesligamento()" (input)="dataDesligamento.set($any($event.target).value)" />
+            <button class="botao perigo pequeno" type="button" [disabled]="salvando()" (click)="desligar()">Desligar</button>
+          </div>
+        </div>
+      }
+    </div>
+    <footer>
+      <button class="botao secundario" type="button" (click)="editando.set(null)">Cancelar</button>
+      <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    </footer>
+  </form>
+}

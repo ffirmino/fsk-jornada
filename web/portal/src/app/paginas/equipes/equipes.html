@@ -1,0 +1,62 @@
+<div class="cabecalho-pagina">
+  <h2>Resultado <span>({{ lista()?.length ?? 0 }})</span></h2>
+  @if (podeEditar) {
+    <div class="acoes"><button class="botao" type="button" (click)="abrir('novo')"><fj-icone nome="mais" [tamanho]="16" /> Nova equipe</button></div>
+  }
+</div>
+
+@if (lista(); as itens) {
+  <div class="equipes">
+    @for (e of itens; track e.id) {
+      <article class="card equipe" [class.inativo]="!e.ativo" (click)="abrir(e)">
+        <div class="topo">
+          <div>
+            <h3>{{ e.nome }}</h3>
+            <div class="superior">{{ e.equipePaiId ? 'em ' + (nomePorId().get(e.equipePaiId) ?? '—') : 'equipe raiz' }}</div>
+          </div>
+          <div style="text-align:right"><div class="membros">{{ e.membros }}</div><span class="rotulo">membros</span></div>
+        </div>
+        <div class="gestor">
+          <div class="avatar">{{ (e.gestorNome ?? '?').slice(0, 1) }}</div>
+          <div><span class="rotulo">Gestor</span><div>{{ e.gestorNome ?? 'Não definido' }}</div></div>
+        </div>
+      </article>
+    } @empty {
+      <div class="card vazio">Nenhuma equipe cadastrada.</div>
+    }
+  </div>
+} @else {
+  <div class="carregando">Carregando…</div>
+}
+
+@if (editando(); as atual) {
+  <div class="veu" (click)="editando.set(null)"></div>
+  <form class="gaveta" [formGroup]="form" (ngSubmit)="salvar()">
+    <header>
+      <h3>{{ atual === 'novo' ? 'Nova equipe' : 'Editar equipe' }}</h3>
+      <button class="botao secundario icone-so" type="button" (click)="editando.set(null)" aria-label="Fechar"><fj-icone nome="fechar" [tamanho]="16" /></button>
+    </header>
+    <div class="corpo">
+      @if (erro()) { <div class="erro">{{ erro() }}</div> }
+      <div class="campo"><label>Nome</label><input formControlName="nome" /></div>
+      <div class="campo"><label>Equipe superior</label>
+        <select formControlName="equipePaiId"><option value="">Nenhuma (equipe raiz)</option>
+          @for (e of opcoesSuperior(); track e.id) { <option [value]="e.id">{{ e.nome }}</option> }
+        </select>
+        <span class="dica">O coordenador enxerga a própria equipe e as que estão abaixo dela.</span>
+      </div>
+      <div class="campo"><label>Gestor</label>
+        <select formControlName="gestorColaboradorId"><option value="">Sem gestor</option>
+          @for (c of colaboradores(); track c.id) { <option [value]="c.id">{{ c.nome }}</option> }
+        </select>
+      </div>
+    </div>
+    <footer>
+      @if (atual !== 'novo') {
+        <button class="botao perigo" type="button" style="margin-right:auto" [disabled]="salvando()" (click)="alternarAtiva()">{{ atual.ativo ? 'Desativar' : 'Reativar' }}</button>
+      }
+      <button class="botao secundario" type="button" (click)="editando.set(null)">Cancelar</button>
+      <button class="botao" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+    </footer>
+  </form>
+}

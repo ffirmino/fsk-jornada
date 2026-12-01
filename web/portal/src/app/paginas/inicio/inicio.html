@@ -1,0 +1,53 @@
+<div class="grade">
+  <section class="card registrar">
+    <div>
+      <span class="rotulo">{{ saudacao() }}, {{ primeiroNome() }}</span>
+      <div class="relogio">{{ hora() }}</div>
+      <div class="data">{{ data() }}</div>
+    </div>
+    <div class="acao">
+      <button class="botao grande" type="button" disabled title="A marcação chega no bloco 3">
+        <fj-icone nome="dedo" [tamanho]="18" /> Registrar ponto
+      </button>
+      <span class="nota">A marcação pela extensão do Chrome e pelo app chega no próximo bloco.</span>
+    </div>
+  </section>
+
+  <section class="resumo card-escuro">
+    <div class="topo-resumo">
+      <div><span class="rotulo">Competência</span><strong>{{ competencia() }}</strong></div>
+      <fj-icone nome="calendario" [tamanho]="22" />
+    </div>
+    <div class="numeros">
+      <div><span class="rotulo">Trabalhado</span><b>--:--</b></div>
+      <div><span class="rotulo">Horas extras</span><b>--:--</b></div>
+      <div><span class="rotulo">Noturno</span><b>--:--</b></div>
+      <div><span class="rotulo">Banco</span><b>--:--</b></div>
+    </div>
+    <span class="nota-escura">Os totais aparecem quando o espelho de ponto estiver pronto (bloco 4).</span>
+  </section>
+
+  <section class="hoje">
+    <h2 class="titulo-secao">Marcações de hoje</h2>
+    <div class="lista">
+      @for (m of momentos; track m; let i = $index) {
+        <div class="item bilhete">
+          <span class="ordem">{{ i + 1 }}</span>
+          <div><div class="principal">{{ m }}</div><div class="secundario">aguardando marcação</div></div>
+          <span class="horario">--:--</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (resumo(); as r) {
+    <section class="empresa">
+      <h2 class="titulo-secao">{{ sessao.eu()?.empresaAtiva?.nome }}</h2>
+      <div class="atalhos">
+        <a class="card atalho" routerLink="/colaboradores"><fj-icone nome="pessoas" /><b>{{ r.colaboradores }}</b><span>colaboradores ativos</span></a>
+        <a class="card atalho" routerLink="/equipes"><fj-icone nome="equipes" /><b>{{ r.equipes }}</b><span>equipes</span></a>
+        <a class="card atalho" routerLink="/estabelecimentos"><fj-icone nome="predio" /><b>{{ r.estabelecimentos }}</b><span>estabelecimentos</span></a>
+      </div>
+    </section>
+  }
+</div>

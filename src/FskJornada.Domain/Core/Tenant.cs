@@ -1,0 +1,68 @@
+using FskJornada.Domain.Comum;
+
+namespace FskJornada.Domain.Core;
+
+/// <summary>Empresa cliente da plataforma. Tudo o que é de negócio pendura num tenant.</summary>
+public class Tenant : Entidade
+{
+    private Tenant() { }
+
+    public Tenant(string razaoSocial, string cnpj, string? nomeFantasia = null,
+                  RegimeTributario regime = RegimeTributario.SimplesNacional)
+    {
+        RazaoSocial = Garantir.Texto(razaoSocial, "Razão social");
+        Cnpj = Documento.Cnpj(cnpj);
+        NomeFantasia = string.IsNullOrWhiteSpace(nomeFantasia) ? null : nomeFantasia.Trim();
+        RegimeTributario = regime;
+    }
+
+    public string RazaoSocial { get; private set; } = null!;
+    public string? NomeFantasia { get; private set; }
+    public string Cnpj { get; private set; } = null!;
+    public string FusoHorario { get; private set; } = "America/Sao_Paulo";
+    public RegimeTributario RegimeTributario { get; private set; }
+    public bool ExigeHomologacaoIndividual { get; private set; }
+
+    /// <summary>Tema da empresa (cores em hex). Nulo = tema padrão do portal.</summary>
+    public string? TemaPrimaria { get; private set; }
+    public string? TemaDestaque { get; private set; }
+    public bool Ativo { get; private set; } = true;
+
+    public void DefinirTema(string? primaria, string? destaque)
+    {
+        TemaPrimaria = Cor.Hex(primaria);
+        TemaDestaque = Cor.Hex(destaque);
+    }
+
+    public void Desativar() => Ativo = false;
+
+    public void AtualizarDados(string? nomeFantasia, string fusoHorario, RegimeTributario regime, bool exigeHomologacaoIndividual)
+    {
+        NomeFantasia = string.IsNullOrWhiteSpace(nomeFantasia) ? null : Garantir.Texto(nomeFantasia, "Nome fantasia");
+        FusoHorario = FusoValido(fusoHorario);
+        RegimeTributario = regime;
+        ExigeHomologacaoIndividual = exigeHomologacaoIndividual;
+    }
+
+    public string NomeExibicao => NomeFantasia ?? RazaoSocial;
+
+    private static string FusoValido(string fuso)
+    {
+        var f = Garantir.Texto(fuso, "Fuso horário", 64);
+        return TimeZoneInfo.TryFindSystemTimeZoneById(f, out _)
+            ? f
+            : throw new DomainException($"Fuso horário desconhecido: {f}.", "fuso_invalido");
+    }
+}
+
+public static class Cor
+{
+    /// <summary>Aceita #RGB ou #RRGGBB; nulo/vazio limpa a cor.</summary>
+    public static string? Hex(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        var v = valor.Trim();
+        var ok = v.Length is 4 or 7 && v[0] == '#' && v[1..].All(Uri.IsHexDigit);
+        return ok ? v.ToLowerInvariant() : throw new DomainException($"Cor inválida: {valor}.", "cor_invalida");
+    }
+}

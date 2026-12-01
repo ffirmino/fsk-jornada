@@ -1,0 +1,29 @@
+.explica { color: var(--fj-texto-suave); margin: -8px 0 18px; max-width: 70ch; }
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.tema {
+  border: 2px solid transparent; background: var(--fj-superficie); border-radius: var(--raio); padding: 10px; cursor: pointer; text-align: left;
+  box-shadow: var(--sombra); transition: transform .15s, border-color .15s;
+  &:hover { transform: translateY(-2px); }
+  &.ativo { border-color: var(--fj-destaque); }
+  .nome { display: flex; justify-content: space-between; align-items: center; font-weight: 700; padding: 10px 4px 2px; fj-icone { color: var(--fj-destaque); } }
+}
+.mini { height: 96px; border-radius: 12px; display: flex; gap: 8px; padding: 8px; }
+.mini-lateral { width: 34%; border-radius: 8px; padding: 8px; i { display: block; width: 18px; height: 18px; border-radius: 50%; } }
+.mini-corpo { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.mini-card { flex: 1; border-radius: 8px; }
+.mini-botao { height: 14px; width: 60%; border-radius: 999px; align-self: flex-end; }
+
+.empresa { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+.cor { display: flex; align-items: center; gap: 10px;
+  input[type='color'] { width: 52px; height: 40px; padding: 2px; border-radius: 10px; cursor: pointer; }
+  code { font-weight: 700; } }
+.botoes { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.previa { border-radius: 20px; padding: 14px; display: flex; gap: 14px; height: 230px; }
+.previa-lateral { width: 38%; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; font-weight: 700; font-size: 12px; }
+.previa-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; margin-bottom: 6px; }
+.previa-corpo { flex: 1; display: flex; flex-direction: column; gap: 12px; justify-content: space-between; }
+.previa-card { background: #fff; color: #1d2a2e; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; b { font-size: 26px; } span { color: #5f6f74; font-size: 12px; } }
+.previa-botao { border-radius: 999px; padding: 12px; text-align: center; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+
+@media (max-width: 1000px) { .empresa { grid-template-columns: 1fr; } }

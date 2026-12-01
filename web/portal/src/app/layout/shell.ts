@@ -1,0 +1,50 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
+import { Permissao } from '../core/modelos';
+import { SessaoService } from '../core/sessao.service';
+import { Icone } from './icone';
+
+interface ItemMenu { rota: string; rotulo: string; icone: string; permissao?: string; exato?: boolean; }
+
+const MENU: ItemMenu[] = [
+  { rota: '/', rotulo: 'Meu ponto', icone: 'relogio', exato: true },
+  { rota: '/colaboradores', rotulo: 'Colaboradores', icone: 'pessoas', permissao: Permissao.CadastrosLer },
+  { rota: '/equipes', rotulo: 'Equipes', icone: 'equipes', permissao: Permissao.CadastrosLer },
+  { rota: '/estabelecimentos', rotulo: 'Estabelecimentos', icone: 'predio', permissao: Permissao.CadastrosLer },
+  { rota: '/usuarios', rotulo: 'Usuários', icone: 'usuarios', permissao: Permissao.UsuariosGerenciar },
+  { rota: '/aparencia', rotulo: 'Aparência', icone: 'paleta' },
+];
+
+@Component({
+  selector: 'fj-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './shell.html',
+  styleUrl: './shell.scss',
+})
+export class Shell {
+  protected readonly sessao = inject(SessaoService);
+  private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
+
+  protected readonly eu = this.sessao.eu;
+  protected readonly menu = computed(() => MENU.filter(i => !i.permissao || this.sessao.permissoes().has(i.permissao)));
+  protected readonly iniciais = computed(() =>
+    (this.eu()?.nome ?? '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase());
+
+  protected readonly titulo = toSignal(
+    this.router.events.pipe(
+      filter(e => e instanceof NavigationEnd),
+      map(() => {
+        let r = this.rota;
+        while (r.firstChild) r = r.firstChild;
+        return (r.snapshot.title as string | undefined)?.replace(' · FSK Jornada', '') ?? '';
+      })),
+    { initialValue: '' });
+
+  protected trocar(evento: Event): void {
+    void this.sessao.trocarEmpresa((evento.target as HTMLSelectElement).value);
+  }
+}

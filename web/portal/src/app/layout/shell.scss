@@ -1,0 +1,64 @@
+:host { display: block; min-height: 100vh; position: relative; overflow: hidden; }
+/* Círculo decorativo atrás do layout, na cor de destaque */
+:host::before {
+  content: ''; position: fixed; width: 420px; height: 420px; border-radius: 50%; background: var(--fj-destaque);
+  top: -200px; left: -160px; opacity: .9; z-index: 0; transition: background .25s;
+}
+
+.moldura {
+  position: relative; z-index: 1; display: grid; grid-template-columns: 270px 1fr; gap: 28px;
+  max-width: 1440px; margin: 0 auto; padding: 40px 32px; min-height: 100vh;
+}
+
+.lateral {
+  background: var(--fj-primaria); color: var(--fj-sobre-primaria); border-radius: var(--raio-g); box-shadow: var(--sombra);
+  display: flex; flex-direction: column; position: sticky; top: 40px; height: calc(100vh - 80px); overflow: hidden;
+}
+
+.perfil {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 32px 20px 24px;
+  background: color-mix(in srgb, var(--fj-sobre-primaria) 4%, transparent);
+  .anel { padding: 4px; border-radius: 50%; border: 2px solid var(--fj-destaque); margin-bottom: 10px; }
+  .foto { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800;
+    background: var(--fj-destaque); color: var(--fj-sobre-destaque); }
+  .nome { font-size: 16px; text-transform: uppercase; letter-spacing: .03em; }
+  .email { font-size: 12px; color: var(--fj-sobre-primaria-suave); }
+  .perfis { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .chip-perfil { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+    color: var(--fj-destaque); border: 1px solid color-mix(in srgb, var(--fj-destaque) 60%, transparent); }
+}
+
+.menu {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 0 16px 16px; flex: 1; overflow: auto;
+  a {
+    display: flex; align-items: center; gap: 14px; padding: 13px 18px; text-decoration: none; font-weight: 600; letter-spacing: .02em;
+    border-radius: 999px 0 0 999px; color: var(--fj-sobre-primaria-suave); transition: background .15s, color .15s;
+    fj-icone { color: var(--fj-destaque); }
+    &:hover { color: var(--fj-sobre-primaria); background: color-mix(in srgb, var(--fj-sobre-primaria) 6%, transparent); }
+    &.ativo { background: var(--fj-fundo); color: var(--fj-texto); }
+  }
+}
+
+.rodape-lateral {
+  padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid color-mix(in srgb, var(--fj-sobre-primaria) 10%, transparent);
+  .rotulo { color: var(--fj-destaque); }
+  .empresa { font-size: 14px; }
+  .marca { font-size: 11px; color: var(--fj-sobre-primaria-suave); margin-top: 6px; }
+}
+.seletor-empresa {
+  background: color-mix(in srgb, var(--fj-sobre-primaria) 8%, transparent); color: var(--fj-sobre-primaria);
+  border: 0; border-radius: 10px; padding: 8px 10px; font-weight: 600;
+  option { color: #1d2a2e; }
+}
+
+.conteudo { min-width: 0; }
+.topo {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px;
+  h1 { font-size: 24px; }
+}
+
+@media (max-width: 960px) {
+  .moldura { grid-template-columns: 1fr; padding: 16px; }
+  .lateral { position: static; height: auto; }
+  .menu { flex-direction: row; overflow-x: auto; padding: 8px; a { border-radius: 999px; white-space: nowrap; } }
+}

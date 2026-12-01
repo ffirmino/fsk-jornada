@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+TestResults/
+*.trx
+appsettings.*.local.json
+node_modules/
+dist/
+.angular/

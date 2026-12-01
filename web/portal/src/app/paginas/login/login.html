@@ -1,0 +1,32 @@
+<div class="tela">
+  <section class="marca">
+    <div class="logo"><fj-icone nome="relogio" [tamanho]="28" /></div>
+    <h1>FSK Jornada</h1>
+    <p>Ponto, timesheet e custo de contratação no mesmo lugar.</p>
+    <ul>
+      <li><fj-icone nome="dedo" [tamanho]="18" /> Marcações imutáveis com hash encadeado</li>
+      <li><fj-icone nome="aprovar" [tamanho]="18" /> Ajustes com aprovação do gestor e do RH</li>
+      <li><fj-icone nome="calculadora" [tamanho]="18" /> Comparativo CLT x PJ x Cooperado</li>
+    </ul>
+  </section>
+
+  <form class="card cartao" [formGroup]="form" (ngSubmit)="entrar()">
+    <h2>Entrar</h2>
+    <p class="sub">Use o e-mail cadastrado pela sua empresa.</p>
+
+    @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+
+    <div class="campo">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" formControlName="email" autocomplete="username" placeholder="voce@empresa.com.br" />
+    </div>
+    <div class="campo">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" formControlName="senha" autocomplete="current-password" />
+    </div>
+
+    <button class="botao largo" type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+</div>

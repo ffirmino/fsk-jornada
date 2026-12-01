@@ -1,0 +1,36 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+/** Ícones de traço desenhados para o FSK Jornada (24x24, stroke=currentColor). */
+const CAMINHOS: Record<string, string> = {
+  inicio: 'M4 11l8-7 8 7M6 9.5V20h4v-5h4v5h4V9.5',
+  relogio: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+  pessoas: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
+  equipes: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5',
+  predio: 'M4 21V5l8-3v19M12 8h8v13M8 7h.01M8 11h.01M8 15h.01M16 12h.01M16 16h.01M2 21h20',
+  usuarios: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 9.5-6.5M19 15v6M16 18h6',
+  paleta: 'M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3c.4.5.5 1 .5 1.2 0 .6-.9 1-2 1zM7.5 11h.01M10 7h.01M15 7.5h.01',
+  sair: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h11',
+  mais: 'M12 5v14M5 12h14',
+  busca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  fechar: 'M6 6l12 12M18 6L6 18',
+  calculadora: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 7h8v3H8zM8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01',
+  aprovar: 'M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+  local: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  troca: 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
+  dedo: 'M12 11v4M8.5 7.5A5 5 0 0 1 17 11v2a9 9 0 0 1-1 4M7 11c0 3-.5 5-2 7M12 3a8 8 0 0 1 8 8v1M4.3 7A8 8 0 0 1 8 4',
+  calendario: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
+  seta: 'M9 6l6 6-6 6',
+};
+
+@Component({
+  selector: 'fj-icone',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<svg [attr.width]="tamanho()" [attr.height]="tamanho()" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="d()" /></svg>`,
+  styles: `:host { display: inline-flex; flex: none; }`,
+})
+export class Icone {
+  readonly nome = input.required<string>();
+  readonly tamanho = input(20);
+  protected readonly d = computed(() => CAMINHOS[this.nome()] ?? '');
+}
