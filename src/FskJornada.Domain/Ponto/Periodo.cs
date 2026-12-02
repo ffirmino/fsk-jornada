@@ -107,3 +107,53 @@ public class EspelhoFechado : EntidadeDoTenant
     public string Dados { get; private set; } = null!;
     public string Hash { get; private set; } = null!;
 }
+
+public enum SituacaoAceite { Aceito = 1, Contestado = 2 }
+
+/// <summary>
+/// Resposta do colaborador ao espelho fechado: aceite (concorda com as marcações e totais) ou contestação com motivo.
+/// Vale para um fechamento específico (<see cref="NumeroFechamento"/> + hash do espelho guardado): se o período for
+/// reaberto e fechado de novo, o espelho muda e o aceite precisa ser dado outra vez.
+/// </summary>
+public class AceiteEspelho : EntidadeDoTenant
+{
+    private AceiteEspelho() { }
+
+    public AceiteEspelho(Guid periodoId, int numeroFechamento, Guid colaboradorId, Guid usuarioId, string hashEspelho,
+                         SituacaoAceite situacao, string? motivo, string? ip, string origem, DateTimeOffset agora)
+    {
+        PeriodoId = periodoId;
+        NumeroFechamento = numeroFechamento;
+        ColaboradorId = colaboradorId;
+        UsuarioId = usuarioId;
+        HashEspelho = hashEspelho;
+        Ip = ip;
+        Origem = origem;
+        Responder(situacao, motivo, agora);
+    }
+
+    public Guid PeriodoId { get; private set; }
+    public int NumeroFechamento { get; private set; }
+    public Guid ColaboradorId { get; private set; }
+    public Guid UsuarioId { get; private set; }
+    /// <summary>Hash do espelho fechado que a pessoa viu e aceitou (o mesmo de EspelhoFechado.Hash).</summary>
+    public string HashEspelho { get; private set; } = null!;
+    public SituacaoAceite Situacao { get; private set; }
+    public string? Motivo { get; private set; }
+    public DateTimeOffset RespondidoEm { get; private set; }
+    public string? Ip { get; private set; }
+    public string Origem { get; private set; } = null!;
+
+    /// <summary>Contestou e depois concordou (o RH explicou ou corrigiu por outro meio): passa a aceito. Aceito é final.</summary>
+    public void Responder(SituacaoAceite situacao, string? motivo, DateTimeOffset agora)
+    {
+        if (Situacao == SituacaoAceite.Aceito)
+            throw new DomainException("O espelho deste fechamento já foi aceito.", "aceite_ja_dado");
+        if (!Enum.IsDefined(situacao)) throw new DomainException("Resposta inválida.", "aceite_invalido");
+        Situacao = situacao;
+        Motivo = situacao == SituacaoAceite.Contestado
+            ? Garantir.Texto(motivo, "Motivo da contestação", 1000)
+            : string.IsNullOrWhiteSpace(motivo) ? null : Garantir.Texto(motivo.Trim(), "Observação", 1000);
+        RespondidoEm = agora;
+    }
+}

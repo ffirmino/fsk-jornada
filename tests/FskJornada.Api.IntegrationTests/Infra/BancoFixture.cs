@@ -38,6 +38,7 @@ public sealed class BancoFixture : IAsyncLifetime
     public const string SuperAdmin = "super@teste.local";     // Admin na A e administrador do sistema
     public WebApplicationFactory<Program> Api { get; private set; } = null!;
     public CaixaDeEmail Emails { get; } = new();
+    public ExtratorFalso Extrator { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -74,7 +75,11 @@ public sealed class BancoFixture : IAsyncLifetime
             b.UseSetting("Ponto:IntervaloMinimoSegundos", "1");
             b.UseSetting("Rotinas:Habilitadas", "false");
             b.UseSetting("Armazenamento:Pasta", Path.Combine(Path.GetTempPath(), "fsk-anexos-testes"));
-            b.ConfigureTestServices(s => s.AddSingleton<IEnviadorEmail>(Emails));
+            b.ConfigureTestServices(s =>
+            {
+                s.AddSingleton<IEnviadorEmail>(Emails);
+                s.AddSingleton<IExtratorAtestado>(Extrator);
+            });
         });
     }
 
@@ -180,6 +185,25 @@ public sealed class CaixaDeEmail : IEnviadorEmail
     public MensagemEmail Ultimo(string para)
     {
         lock (_mensagens) return _mensagens.Last(m => m.Para == para);
+    }
+}
+
+/// <summary>IA de mentira: devolve o que o teste mandar (por nome do arquivo enviado não dá; vai pela ordem).</summary>
+public sealed class ExtratorFalso : IExtratorAtestado
+{
+    private readonly Queue<Func<Domain.Ponto.ExtracaoAtestado>> _respostas = new();
+    public bool Disponivel => true;
+    public string Modelo => "modelo-de-teste";
+    public int Chamadas { get; private set; }
+
+    public void Responder(Domain.Ponto.ExtracaoAtestado e) { lock (_respostas) _respostas.Enqueue(() => e); }
+    public void Falhar() { lock (_respostas) _respostas.Enqueue(() => throw new HttpRequestException("IA fora do ar")); }
+
+    public Task<Domain.Ponto.ExtracaoAtestado> ExtrairAsync(byte[] conteudo, string tipoConteudo, CancellationToken ct)
+    {
+        Func<Domain.Ponto.ExtracaoAtestado> r;
+        lock (_respostas) { Chamadas++; r = _respostas.Count > 0 ? _respostas.Dequeue() : throw new InvalidOperationException("Sem resposta preparada"); }
+        return Task.FromResult(r());
     }
 }
 

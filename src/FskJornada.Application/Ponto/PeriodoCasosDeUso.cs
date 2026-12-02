@@ -34,7 +34,7 @@ public sealed record PendenciasPeriodo(
 /// </summary>
 public sealed class PeriodoCasosDeUso(
     IJornadaDbContext db, IContextoExecucao contexto, IRelogio relogio, EspelhoCasosDeUso espelho, AjusteCasosDeUso ajustes,
-    EscopoColaboradores escopo)
+    EscopoColaboradores escopo, AceiteCasosDeUso aceites)
 {
     public async Task<ConfiguracaoApuracao> ConfiguracaoAsync(CancellationToken ct)
     {
@@ -151,6 +151,8 @@ public sealed class PeriodoCasosDeUso(
         periodo.Fechar(escopo.UsuarioId, agora, faixa.Hoje, hashPeriodo);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        // Cada colaborador recebe o espelho congelado para dar o aceite (ou contestar).
+        await aceites.AvisarFechamentoAsync(faixa, colaboradores.Select(c => c.Id).ToList(), ct);
         return await UmAsync(faixa, periodo, ct);
     }
 

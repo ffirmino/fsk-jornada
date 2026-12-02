@@ -72,6 +72,10 @@ public static class MotorApuracao
 
         foreach (var m in ms.Where(m => m.ForaCerca == true))
             oc.Add(new("fora_cerca", $"Marcação das {m.Local:HH\\:mm} fora da cerca" + (m.DistanciaM is { } dm ? $" ({Distancia(dm)})" : ""), false));
+        foreach (var m in ms.Where(m => m.Offline))
+            oc.Add(new("offline", $"Marcação das {m.Local:HH\\:mm} feita sem internet (hora do celular)", false));
+        foreach (var m in ms.Where(m => m.GpsSimulado == true))
+            oc.Add(new("gps_simulado", $"Marcação das {m.Local:HH\\:mm} com localização possivelmente falsa", false));
 
         if (d.Tipo == TipoDia.Dsr && semanaComFalta)
             oc.Add(new("dsr_perdido", "DSR perdido: falta injustificada na semana (Lei 605/49)", false));

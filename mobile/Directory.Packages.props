@@ -1,0 +1,14 @@
+<!-- Versões dos pacotes do app (o NuGet usa o Directory.Packages.props mais próximo do projeto). -->
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
+    <!-- 1.1.0.30 usa o AndroidX.Fragment 1.8.8 que o MAUI 10.0.130 traz; versões mais novas puxam AndroidX incompatível. -->
+    <PackageVersion Include="Xamarin.AndroidX.Biometric" Version="1.1.0.30" />
+  </ItemGroup>
+</Project>

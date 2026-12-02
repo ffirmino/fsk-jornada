@@ -68,3 +68,25 @@ jobs:
           push: false
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+
+  app:
+    # App Android (.NET MAUI): compila e gera o APK de teste (assinado com a chave de debug) como artefato.
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 21
+      - run: dotnet workload install maui-android
+      - run: dotnet publish mobile/FskJornada.Mobile/FskJornada.Mobile.csproj -c Release -f net10.0-android -r android-arm64 -o publicado
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fsk-jornada-apk
+          path: publicado/*-Signed.apk
+          retention-days: 14

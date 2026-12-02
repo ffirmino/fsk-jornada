@@ -89,7 +89,7 @@ public sealed record RegrasApuracao(
 /// <summary>Uma marcação já em hora local da empresa. <paramref name="AguardandoHomologacao"/>: vem de ajuste aprovado pelo gestor e ainda não homologado pelo RH.</summary>
 public sealed record MarcacaoApurada(DateTime Local, long Nsr = 0, bool? ForaCerca = null, int? DistanciaM = null,
                                      OrigemMarcacao Origem = OrigemMarcacao.Original, Guid? Id = null, Guid? AjusteId = null,
-                                     bool AguardandoHomologacao = false)
+                                     bool AguardandoHomologacao = false, bool Offline = false, bool? GpsSimulado = null)
 {
     public bool Conta => Origem != OrigemMarcacao.Desconsiderada;
 }

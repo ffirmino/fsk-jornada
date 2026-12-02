@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FskJornada.Mobile.ViewModels"
+             x:Class="FskJornada.Mobile.Paginas.PontoPage"
+             x:DataType="vm:PontoViewModel">
+  <RefreshView IsRefreshing="{Binding Atualizando}" Command="{Binding AtualizarCommand}" RefreshColor="{StaticResource Destaque}">
+    <ScrollView>
+      <VerticalStackLayout Padding="20,24,20,32" Spacing="16">
+
+        <Grid ColumnDefinitions="*,Auto">
+          <VerticalStackLayout>
+            <Label Text="{Binding Saudacao}" Style="{StaticResource Titulo}" />
+            <Label Text="{Binding Data}" Style="{StaticResource Suave}" />
+          </VerticalStackLayout>
+          <Border Grid.Column="1" VerticalOptions="Center" Padding="10,4" StrokeShape="RoundRectangle 12" Stroke="Transparent"
+                  BackgroundColor="{StaticResource Superficie2}">
+            <Label FontSize="12" FontFamily="OpenSansSemibold">
+              <Label.Triggers>
+                <DataTrigger TargetType="Label" Binding="{Binding Online}" Value="True">
+                  <Setter Property="Text" Value="● online" />
+                  <Setter Property="TextColor" Value="{StaticResource Sucesso}" />
+                </DataTrigger>
+                <DataTrigger TargetType="Label" Binding="{Binding Online}" Value="False">
+                  <Setter Property="Text" Value="● sem internet" />
+                  <Setter Property="TextColor" Value="{StaticResource Perigo}" />
+                </DataTrigger>
+              </Label.Triggers>
+            </Label>
+          </Border>
+        </Grid>
+
+        <!-- Relógio e botão -->
+        <Border BackgroundColor="{StaticResource Primaria}" Stroke="Transparent" StrokeShape="RoundRectangle 24" Padding="22,26">
+          <VerticalStackLayout Spacing="6" HorizontalOptions="Fill">
+            <Label Text="{Binding Relogio}" FontSize="52" FontFamily="OpenSansSemibold" TextColor="{StaticResource Destaque}"
+                   HorizontalOptions="Center" CharacterSpacing="1" />
+            <Label Text="{Binding Jornada}" TextColor="{StaticResource SobrePrimariaSuave}" FontSize="13" HorizontalOptions="Center"
+                   IsVisible="{Binding Jornada, Converter={StaticResource TemTexto}}" />
+            <Grid Margin="0,14,0,0">
+              <Button Text="{Binding TextoBotao}" Command="{Binding BaterPontoCommand}" IsVisible="{Binding Livre}"
+                      FontSize="18" MinimumHeightRequest="58" CornerRadius="29" ImageSource="digital.png" ContentLayout="Left,10"
+                      AutomationId="bater-ponto" />
+              <ActivityIndicator IsRunning="{Binding Ocupado}" IsVisible="{Binding Ocupado}" HeightRequest="58" />
+            </Grid>
+          </VerticalStackLayout>
+        </Border>
+
+        <!-- Resultado da última ação -->
+        <Border Style="{StaticResource Cartao}" BackgroundColor="#E5F4E4" IsVisible="{Binding Comprovante, Converter={StaticResource TemTexto}}">
+          <Label Text="{Binding Comprovante}" TextColor="{StaticResource Sucesso}" FontFamily="OpenSansSemibold" />
+        </Border>
+        <Border Style="{StaticResource Cartao}" BackgroundColor="{StaticResource Alerta}" IsVisible="{Binding Aviso, Converter={StaticResource TemTexto}}">
+          <Label Text="{Binding Aviso}" FontSize="13" />
+        </Border>
+        <Border Style="{StaticResource Cartao}" BackgroundColor="#FBEBEB" IsVisible="{Binding Erro, Converter={StaticResource TemTexto}}">
+          <Label Text="{Binding Erro}" TextColor="{StaticResource Perigo}" />
+        </Border>
+        <Border Style="{StaticResource Cartao}" BackgroundColor="{StaticResource Alerta}" IsVisible="{Binding Pendentes, Converter={StaticResource MaiorQueZero}}">
+          <Label Text="{Binding TextoPendentes}" FontFamily="OpenSansSemibold" FontSize="13" />
+        </Border>
+
+        <!-- Marcações de hoje -->
+        <Border Style="{StaticResource Cartao}">
+          <VerticalStackLayout Spacing="4">
+            <Label Text="Hoje" Style="{StaticResource Rotulo}" Margin="0,0,0,6" />
+            <Label Text="Nenhuma marcação ainda." Style="{StaticResource Suave}"
+                   IsVisible="{Binding Marcacoes.Count, Converter={StaticResource Zero}}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Marcacoes}" Spacing="0">
+              <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="vm:ItemMarcacao">
+                  <Grid ColumnDefinitions="64,*" Padding="0,10" RowDefinitions="Auto,Auto">
+                    <Label Grid.RowSpan="2" Text="{Binding Hora}" FontFamily="OpenSansSemibold" FontSize="20" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding Tipo}" FontFamily="OpenSansSemibold" />
+                    <Label Grid.Column="1" Grid.Row="1" Text="{Binding Detalhe}" Style="{StaticResource Suave}" FontSize="12">
+                      <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding Alerta}" Value="True">
+                          <Setter Property="TextColor" Value="{StaticResource Perigo}" />
+                        </DataTrigger>
+                      </Label.Triggers>
+                    </Label>
+                    <Grid.Triggers>
+                      <DataTrigger TargetType="Grid" Binding="{Binding Pendente}" Value="True">
+                        <Setter Property="Opacity" Value="0.6" />
+                      </DataTrigger>
+                    </Grid.Triggers>
+                  </Grid>
+                </DataTemplate>
+              </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+          </VerticalStackLayout>
+        </Border>
+      </VerticalStackLayout>
+    </ScrollView>
+  </RefreshView>
+</ContentPage>

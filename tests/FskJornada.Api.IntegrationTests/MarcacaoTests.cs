@@ -223,4 +223,87 @@ public sealed class MarcacaoTests(BancoFixture banco)
         Assert.Equal(1, daA.GetArrayLength());
         Assert.Equal(0, daB.GetArrayLength());
     }
+
+    private static Task<HttpResponseMessage> MarcarApp(HttpClient c, string dispositivo, object corpo, Guid? chave = null)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/marcacoes") { Content = JsonContent.Create(corpo) };
+        req.Headers.Add("X-Dispositivo-Token", dispositivo);
+        if (chave is not null) req.Headers.Add("Idempotency-Key", chave.ToString());
+        return c.SendAsync(req);
+    }
+
+    [Fact]
+    public async Task App_marca_offline_com_a_hora_do_celular_e_guarda_biometria_e_gps()
+    {
+        var (c, _, colaboradorId) = await FuncionarioAsync();
+        var celular = (await Ler(await c.PostAsJsonAsync("/api/v1/dispositivos", new { nome = "Galaxy A55", tipo = "Android" })))
+            .GetProperty("token").GetString()!;
+        var feitaEm = DateTimeOffset.UtcNow.AddHours(-2).AddMinutes(-7);
+        var chave = Guid.NewGuid();
+        var corpo = new
+        {
+            // Como o celular manda: com o fuso local, não em UTC.
+            latitude = -23.5643m, longitude = -46.6529m, precisaoM = 12, horaDispositivo = feitaEm.ToOffset(TimeSpan.FromHours(-3)),
+            offline = true, biometriaOk = true, autenticador = "biometria_forte", gpsSimulado = true,
+        };
+
+        var comp = await Ler(await MarcarApp(c, celular, corpo, chave));
+        var fuso = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var esperado = TimeZoneInfo.ConvertTimeFromUtc(feitaEm.UtcDateTime, fuso);
+        Assert.Equal(esperado.ToString("yyyy-MM-dd HH:mm"), comp.GetProperty("dataHora").GetDateTime().ToString("yyyy-MM-dd HH:mm"));
+
+        // Reenvio da fila (mesma chave) devolve o mesmo comprovante
+        var repetido = await Ler(await MarcarApp(c, celular, corpo, chave));
+        Assert.Equal(comp.GetProperty("id").GetGuid(), repetido.GetProperty("id").GetGuid());
+
+        var admin = await banco.ClienteDeAsync(BancoFixture.AdminA);
+        var dia = DateOnly.FromDateTime(esperado).ToString("yyyy-MM-dd");
+        var lista = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/marcacoes?colaboradorId={colaboradorId}&de={dia}&ate={dia}");
+        var m = lista.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == comp.GetProperty("id").GetGuid());
+        Assert.True(m.GetProperty("offline").GetBoolean());
+        Assert.NotEqual(JsonValueKind.Null, m.GetProperty("recebidaEm").ValueKind);
+        Assert.True(m.GetProperty("biometriaOk").GetBoolean());
+        Assert.Equal("biometria_forte", m.GetProperty("autenticador").GetString());
+        Assert.True(m.GetProperty("gpsSimulado").GetBoolean());
+        Assert.True((await Cadeia(colaboradorId)).GetProperty("integra").GetBoolean());
+
+        // Uma marcação online depois continua a cadeia normalmente
+        Assert.Equal(HttpStatusCode.OK, (await MarcarApp(c, celular, new { latitude = -23.5643m, longitude = -46.6529m, biometriaOk = false })).StatusCode);
+        Assert.True((await Cadeia(colaboradorId)).GetProperty("integra").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Offline_tem_limites_e_so_vale_no_app()
+    {
+        var (c, extensao, colaboradorId) = await FuncionarioAsync();
+        var celular = (await Ler(await c.PostAsJsonAsync("/api/v1/dispositivos", new { nome = "Moto G", tipo = "Android" })))
+            .GetProperty("token").GetString()!;
+
+        async Task<string> Erro(string disp, DateTimeOffset hora)
+        {
+            var r = await MarcarApp(c, disp, new { horaDispositivo = hora, offline = true });
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+            return Codigo(await r.Content.ReadAsStringAsync());
+        }
+
+        Assert.Equal("offline_nao_permitido", await Erro(extensao, DateTimeOffset.UtcNow.AddMinutes(-30)));
+        Assert.Equal("offline_antiga", await Erro(celular, DateTimeOffset.UtcNow.AddHours(-73)));
+        Assert.Equal("offline_hora_futura", await Erro(celular, DateTimeOffset.UtcNow.AddMinutes(10)));
+        var semHora = await (await MarcarApp(c, celular, new { offline = true })).Content.ReadAsStringAsync();
+        Assert.True(semHora.Contains("offline_sem_hora"), semHora);
+
+        // A extensão não informa biometria: o campo é ignorado
+        var comp = await Ler(await MarcarApp(c, extensao, new { latitude = -23.5643m, longitude = -46.6529m, biometriaOk = true, gpsSimulado = true }));
+        var admin = await banco.ClienteDeAsync(BancoFixture.AdminA);
+        var hoje = comp.GetProperty("dataHora").GetDateTime().ToString("yyyy-MM-dd");
+        var m = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/marcacoes?colaboradorId={colaboradorId}&de={hoje}&ate={hoje}"))
+            .EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == comp.GetProperty("id").GetGuid());
+        Assert.Equal(JsonValueKind.Null, m.GetProperty("biometriaOk").ValueKind);
+        Assert.Equal(JsonValueKind.Null, m.GetProperty("gpsSimulado").ValueKind);
+
+        // Offline num horário que já tem marcação é recusado
+        var r2 = await MarcarApp(c, celular, new { horaDispositivo = DateTimeOffset.UtcNow.AddSeconds(-20), offline = true });
+        var corpo2 = await r2.Content.ReadAsStringAsync();
+        Assert.True(corpo2.Contains("marcacao_repetida"), $"{(int)r2.StatusCode} {corpo2}");
+    }
 }

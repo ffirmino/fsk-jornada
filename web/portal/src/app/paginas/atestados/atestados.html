@@ -1,0 +1,158 @@
+<div class="cabecalho-pagina">
+  <nav class="abas" role="tablist" aria-label="Atestados">
+    <button role="tab" [attr.aria-selected]="aba() === 'meus'" [class.ativa]="aba() === 'meus'" (click)="irPara('meus')">Meus atestados</button>
+    @if (ehRh) {
+      <button role="tab" [attr.aria-selected]="aba() === 'pendentes'" [class.ativa]="aba() === 'pendentes'" (click)="irPara('pendentes')">Para analisar</button>
+      <button role="tab" [attr.aria-selected]="aba() === 'todos'" [class.ativa]="aba() === 'todos'" (click)="irPara('todos')">Todos</button>
+    }
+  </nav>
+  @if (ehRh && config(); as c) {
+    <div class="acoes">
+      <label class="interruptor" [class.desligado]="!c.iaDisponivel"
+             [attr.title]="c.iaDisponivel ? 'Modelo: ' + c.modelo : 'A chave da IA não está configurada nesta instalação'">
+        <input type="checkbox" [checked]="c.validarComIa" [disabled]="!c.iaDisponivel || ocupado() === 'config'" (change)="alternarIa()" />
+        <span class="trilho"></span> Ler atestados com IA
+      </label>
+    </div>
+  }
+</div>
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@if (aba() === 'meus' && temColaborador()) {
+  <form class="card envio" (submit)="$event.preventDefault(); enviar()">
+    <div class="titulo-envio">
+      <h3>Enviar atestado</h3>
+      <p>O RH confere e, se aceitar, os dias (ou as horas) entram abonados no seu espelho. Não informe CID nem diagnóstico.</p>
+    </div>
+    <div class="tipos" role="radiogroup" aria-label="Tipo de documento">
+      <button type="button" role="radio" [attr.aria-checked]="form().tipo === 'Afastamento'" [class.ativo]="form().tipo === 'Afastamento'"
+              (click)="alterar('tipo', 'Afastamento')"><b>Atestado médico</b><small>Um ou mais dias inteiros</small></button>
+      <button type="button" role="radio" [attr.aria-checked]="form().tipo === 'Comparecimento'" [class.ativo]="form().tipo === 'Comparecimento'"
+              (click)="alterar('tipo', 'Comparecimento')"><b>Declaração de comparecimento</b><small>Algumas horas (consulta, exame)</small></button>
+    </div>
+    <div class="grade">
+      <div class="campo"><label for="at-ini">{{ form().tipo === 'Afastamento' ? 'Primeiro dia' : 'Dia' }}</label>
+        <input id="at-ini" type="date" [value]="form().inicio" (input)="alterar('inicio', $any($event.target).value)" /></div>
+      @if (form().tipo === 'Afastamento') {
+        <div class="campo"><label for="at-fim">Último dia</label>
+          <input id="at-fim" type="date" [min]="form().inicio" [value]="form().fim" (input)="alterar('fim', $any($event.target).value)" /></div>
+        <div class="campo dias"><span>{{ dias() > 0 ? dias() : '—' }}</span><small>{{ dias() === 1 ? 'dia' : 'dias' }}</small></div>
+      } @else {
+        <div class="campo"><label for="at-hi">Das</label>
+          <input id="at-hi" type="time" [value]="form().horaInicio ?? ''" (input)="alterar('horaInicio', $any($event.target).value)" /></div>
+        <div class="campo"><label for="at-hf">Às</label>
+          <input id="at-hf" type="time" [value]="form().horaFim ?? ''" (input)="alterar('horaFim', $any($event.target).value)" /></div>
+      }
+      <div class="campo"><label for="at-med">Médico <i>(opcional)</i></label>
+        <input id="at-med" maxlength="150" [value]="form().medicoNome ?? ''" (input)="alterar('medicoNome', $any($event.target).value)" /></div>
+      <div class="campo"><label for="at-crm">CRM <i>(opcional)</i></label>
+        <input id="at-crm" maxlength="20" inputmode="numeric" [value]="form().crm ?? ''" (input)="alterar('crm', $any($event.target).value)" /></div>
+      <div class="campo largo"><label for="at-obs">Observação <i>(opcional)</i></label>
+        <input id="at-obs" maxlength="500" [value]="form().observacao ?? ''" (input)="alterar('observacao', $any($event.target).value)" /></div>
+    </div>
+    <div class="rodape-envio">
+      <label class="arquivo" [class.escolhido]="!!arquivo()">
+        <fj-icone [nome]="arquivo() ? 'check' : 'mais'" [tamanho]="18" />
+        <span>{{ arquivo()?.name ?? 'Foto ou PDF do atestado (até 5 MB)' }}</span>
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,image/*" capture="environment" (change)="escolherArquivo($event)" />
+      </label>
+      <button class="botao" type="submit" [disabled]="!podeEnviar() || enviando()">{{ enviando() ? 'Enviando…' : 'Enviar ao RH' }}</button>
+    </div>
+  </form>
+}
+
+@if (lista(); as itens) {
+  @if (itens.length) {
+    <div class="atestados">
+      @for (a of itens; track a.id) {
+        <article class="atestado" [class.alerta]="aba() !== 'meus' && a.status === 'Pendente' && a.resultadoIa === 'Divergente'">
+          <div class="topo">
+            <span class="avatar">{{ iniciais(a.colaborador) }}</span>
+            <div class="quem">
+              <b>{{ a.colaborador }}</b>
+              <small>{{ tipoRotulo(a.tipo) }} · enviado por {{ a.enviadoPor }} em {{ quando(a.enviadoEm) }}</small>
+            </div>
+            <span [class]="'chip ' + classeStatus[a.status]">{{ rotuloStatus[a.status] }}</span>
+          </div>
+
+          <div class="oque">
+            <a class="periodo" [routerLink]="aba() === 'meus' ? '/espelho' : ['/espelho', a.colaboradorId]" [queryParams]="{ competencia: competencia(a.inicio) }"
+               title="Abrir o espelho">
+              <b>{{ periodo(a) }}</b>
+            </a>
+            <dl>
+              @if (a.medicoNome || a.crm) { <dt>Médico</dt><dd>{{ a.medicoNome ?? '—' }} @if (a.crm) { · CRM {{ a.crm }} }</dd> }
+              @if (a.observacao) { <dt>Obs.</dt><dd>“{{ a.observacao }}”</dd> }
+              @if (a.motivoDecisao) { <dt>{{ a.status === 'Recusado' ? 'Recusa' : 'RH' }}</dt><dd>{{ a.decididoPor }}: {{ a.motivoDecisao }}</dd> }
+            </dl>
+          </div>
+
+          @if (ehRh && aba() !== 'meus' && a.resultadoIa !== 'NaoAvaliado') {
+            <section class="ia" [class]="'ia ' + classeIa(a)">
+              <header>
+                <fj-icone [nome]="a.resultadoIa === 'Consistente' ? 'aprovar' : 'alerta'" [tamanho]="16" />
+                <b>{{ rotuloIa[a.resultadoIa] }}</b>
+                @if (a.analise) { <span>{{ a.analise.resumo }}</span> }
+                <span class="espaco"></span>
+                @if (a.podeDecidir && a.resultadoIa !== 'Avaliando') {
+                  <button class="link" type="button" [disabled]="ocupado() === a.id" (click)="reavaliar(a)">Ler de novo</button>
+                }
+              </header>
+              @if (a.analise?.alertas?.length) {
+                <ul class="alertas">
+                  @for (al of a.analise!.alertas; track $index) {
+                    <li [class.grave]="al.grave">{{ al.mensagem }}</li>
+                  }
+                </ul>
+              }
+              @if (a.analise?.lido; as l) {
+                <details>
+                  <summary>O que a IA leu</summary>
+                  <dl class="lido">
+                    <dt>Paciente</dt><dd>{{ l.pacienteNome ?? '—' }}</dd>
+                    <dt>Emissão</dt><dd>{{ data(l.dataEmissao) }}</dd>
+                    <dt>Período</dt><dd>{{ data(l.inicio) }} @if (l.fim) { a {{ data(l.fim) }} } @if (l.dias) { · {{ l.dias }} dia(s) }
+                      @if (l.horaInicio) { · {{ hora(l.horaInicio) }}–{{ hora(l.horaFim) }} }</dd>
+                    <dt>Médico</dt><dd>{{ l.medicoNome ?? '—' }} @if (l.crm) { · CRM {{ l.crm }}@if (l.crmUf) {/{{ l.crmUf }}} }</dd>
+                    <dt>Assinatura</dt><dd>{{ simNao(l.temAssinatura) }} · carimbo {{ simNao(l.temCarimbo) }}</dd>
+                  </dl>
+                  <small class="nota">Leitura automática ({{ a.modeloIa }}), só de apoio: a decisão é do RH. Nenhum dado clínico é extraído.</small>
+                </details>
+              }
+            </section>
+          }
+
+          @if (recusando() === a.id) {
+            <form class="recusa" (submit)="$event.preventDefault(); recusar(a)">
+              <input placeholder="Explique o motivo da recusa" [value]="comentario()" (input)="comentario.set($any($event.target).value)" aria-label="Motivo da recusa" />
+              <button class="botao secundario pequeno" type="button" (click)="recusando.set(null)">Voltar</button>
+              <button class="botao perigo pequeno" type="submit" [disabled]="comentario().trim().length < 3 || ocupado() === a.id">Recusar</button>
+            </form>
+          }
+
+          <div class="rodape">
+            <button class="link" type="button" (click)="abrir(a)"><fj-icone nome="espelho" [tamanho]="14" /> {{ a.arquivo.nome }}</button>
+            <span class="espaco"></span>
+            @if (a.podeCancelar) { <button class="botao secundario pequeno" type="button" [disabled]="ocupado() === a.id" (click)="cancelar(a)">Cancelar envio</button> }
+            @if (a.podeDecidir && recusando() !== a.id) {
+              <button class="botao perigo pequeno" type="button" [disabled]="ocupado() === a.id" (click)="iniciarRecusa(a)">Recusar</button>
+              <button class="botao pequeno" type="button" [disabled]="ocupado() === a.id" (click)="aceitar(a)">Aceitar e abonar</button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="lista"><div class="vazio">
+      @switch (aba()) {
+        @case ('pendentes') { Nenhum atestado esperando análise. }
+        @case ('todos') { Nenhum atestado recebido ainda. }
+        @default { Você ainda não enviou atestados. }
+      }
+    </div></div>
+  }
+} @else {
+  <div class="carregando">Carregando…</div>
+}

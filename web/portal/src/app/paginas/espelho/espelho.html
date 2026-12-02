@@ -20,6 +20,41 @@
     <div class="faixa-periodo fechado"><fj-icone nome="cadeado" [tamanho]="16" />
       <span>Período fechado em {{ geradoEm(e.periodo.fechadoEm!) }}. Este é o espelho congelado no fechamento.</span>
       <code [attr.title]="e.periodo.hashFechamento">{{ e.periodo.hashFechamento?.slice(0, 12) }}…</code></div>
+    @if (aceite(); as ac) {
+      <section class="aceite nao-imprimir" [class.ok]="ac.situacao === 'Aceito'" [class.contestado]="ac.situacao === 'Contestado'" aria-live="polite">
+        @switch (ac.situacao) {
+          @case ('Aceito') {
+            <fj-icone nome="aprovar" [tamanho]="20" />
+            <div><b>Você deu o aceite neste espelho</b><small>em {{ geradoEm(ac.respondidoEm!) }} · {{ ac.origem }}</small></div>
+          }
+          @case ('Contestado') {
+            <fj-icone nome="alerta" [tamanho]="20" />
+            <div><b>Você contestou este espelho</b><small>“{{ ac.motivo }}” · {{ geradoEm(ac.respondidoEm!) }}. Depois de falar com o RH, você pode dar o aceite.</small></div>
+          }
+          @default {
+            <fj-icone nome="espelho" [tamanho]="20" />
+            <div><b>Confira e dê o seu aceite</b><small>O RH fechou este período. Veja as marcações, horas e abonos abaixo e responda.</small></div>
+          }
+        }
+        @if (ac.podeResponder && !contestando()) {
+          <span class="espaco"></span>
+          @if (ac.situacao !== 'Contestado') {
+            <button class="botao secundario pequeno" type="button" [disabled]="respondendo()" (click)="contestando.set(true); motivoContestacao.set('')">Contestar</button>
+          }
+          <button class="botao pequeno" type="button" [disabled]="respondendo()" (click)="responder('Aceito')"><fj-icone nome="check" [tamanho]="14" /> Estou de acordo</button>
+        }
+        @if (contestando()) {
+          <form class="contestar" (submit)="$event.preventDefault(); responder('Contestado')">
+            <textarea rows="2" maxlength="1000" placeholder="O que está errado? Ex.: faltou a hora extra do dia 10." aria-label="Motivo da contestação"
+                      [value]="motivoContestacao()" (input)="motivoContestacao.set($any($event.target).value)"></textarea>
+            <div class="botoes">
+              <button class="botao secundario pequeno" type="button" (click)="contestando.set(false)">Voltar</button>
+              <button class="botao perigo pequeno" type="submit" [disabled]="motivoContestacao().trim().length < 5 || respondendo()">Enviar contestação</button>
+            </div>
+          </form>
+        }
+      </section>
+    }
   } @else if (e.periodo.status === 'EmFechamento') {
     <div class="faixa-periodo"><fj-icone nome="alerta" [tamanho]="16" /><span>Período em fechamento: novos pedidos de ajuste só pelo RH.</span></div>
   }
@@ -89,7 +124,7 @@
               <td class="previsto">{{ previsto(d) }}</td>
               <td class="marcacoes">
                 @for (m of d.marcacoes; track $index) {
-                  <span class="hora" [class.fora]="m.foraCerca" [class.incluida]="m.origem === 'Incluida'" [class.desconsiderada]="m.origem === 'Desconsiderada'"
+                  <span class="hora" [class.fora]="m.foraCerca || m.gpsSimulado" [class.offline]="m.offline" [class.incluida]="m.origem === 'Incluida'" [class.desconsiderada]="m.origem === 'Desconsiderada'"
                         [class.aguardando]="m.aguardandoHomologacao" [attr.title]="tituloMarcacao(m)">{{ hora(m.local) }}</span>
                 }
                 @if (d.marcacoes.length % 2 === 1 && d.situacao === 'Inconsistente') { <span class="hora falta-marcacao" title="Falta uma marcação">?</span> }
@@ -136,6 +171,12 @@
       <div><span></span>{{ e.colaborador.nome }}</div>
       <div><span></span>{{ e.colaborador.empresa }}</div>
     </section>
+    @if (aceite(); as ac) {
+      @if (ac.situacao) {
+        <p class="gerado">{{ ac.situacao === 'Aceito' ? 'Aceite do colaborador' : 'Contestado pelo colaborador' }} em {{ geradoEm(ac.respondidoEm!) }}
+          ({{ ac.origem }}) · espelho {{ ac.hashEspelho.slice(0, 16) }}…</p>
+      }
+    }
     <p class="gerado">Gerado em {{ geradoEm(e.geradoEm) }} · FSK Jornada</p>
   }
   @if (diaAjuste(); as d) {

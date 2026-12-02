@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:FskJornada.Mobile"
+             x:Class="FskJornada.Mobile.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Resources/Styles/Cores.xaml" />
+        <ResourceDictionary Source="Resources/Styles/Estilos.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <local:TemTexto x:Key="TemTexto" />
+      <local:MaiorQueZero x:Key="MaiorQueZero" />
+      <local:Zero x:Key="Zero" />
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

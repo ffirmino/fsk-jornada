@@ -26,6 +26,8 @@ public interface IJornadaDbContext
     DbSet<AjusteEvento> AjustesEventos { get; }
     DbSet<PeriodoApuracao> Periodos { get; }
     DbSet<EspelhoFechado> EspelhosFechados { get; }
+    DbSet<Atestado> Atestados { get; }
+    DbSet<AceiteEspelho> AceitesEspelho { get; }
     DbSet<Domain.Calculo.TabelaLegal> TabelasLegais { get; }
     DbSet<Domain.Calculo.PropostaTabelaLegal> PropostasTabelas { get; }
     DbSet<VerificacaoCadeia> VerificacoesCadeia { get; }

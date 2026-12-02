@@ -26,6 +26,31 @@ public class MarcacaoTests
     }
 
     [Fact]
+    public void Campos_do_app_entram_no_hash_sem_mudar_o_das_marcacoes_antigas()
+    {
+        var quando = new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero);
+        var antiga = Nova(1, null, quando);
+        // Hash de referência da forma canônica antiga: se mudar, as cadeias já gravadas quebrariam.
+        Assert.Equal(antiga.CalcularHash(), Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", Coleta(), false, 10, null).Hash);
+
+        ColetaMarcacao App(bool offline, bool? bio, bool? gps) =>
+            new(TipoDispositivo.Android, Disp, "10.0.0.5", null, "okhttp", -23.564224m, -46.652857m, 15, quando, null, offline, bio, "biometria_forte", gps);
+        var recebida = quando.AddHours(3);
+        var off = Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(true, true, false), false, 10, null, recebida);
+        var on = Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(false, true, false), false, 10, null);
+        var semBio = Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(true, false, false), false, 10, null, recebida);
+
+        Assert.True(off.Offline);
+        Assert.Equal(recebida, off.RecebidaEm);
+        Assert.Null(on.RecebidaEm);
+        Assert.NotEqual(off.Hash, on.Hash);
+        Assert.NotEqual(off.Hash, semBio.Hash);
+        Assert.True(off.HashConfere(Marcacao.HashInicial));
+        Assert.Throws<FskJornada.Domain.Comum.DomainException>(() =>
+            Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(true, true, false), false, 10, null));
+    }
+
+    [Fact]
     public void Primeira_marcacao_parte_do_hash_zerado_e_as_seguintes_encadeiam()
     {
         var m1 = Nova(1, null);

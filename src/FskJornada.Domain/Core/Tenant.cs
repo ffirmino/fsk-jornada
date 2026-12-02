@@ -30,6 +30,11 @@ public class Tenant : Entidade
     public string? TemaDestaque { get; private set; }
     public bool Ativo { get; private set; } = true;
 
+    /// <summary>Atestados enviados passam pela leitura da IA (precisa constar na política de privacidade da empresa).</summary>
+    public bool ValidarAtestadoComIa { get; private set; }
+
+    public void ConfigurarAtestados(bool validarComIa) => ValidarAtestadoComIa = validarComIa;
+
     public void ConfigurarApuracao(int diaInicioPeriodo, bool exigeHomologacaoIndividual)
     {
         if (diaInicioPeriodo is < 1 or > 28)

@@ -122,7 +122,9 @@ public class Ajuste : EntidadeDoTenant
     {
         if (!motivo.Ativo) throw new DomainException("Este motivo está inativo.", "motivo_inativo");
         if (!motivo.Permite(tipo)) throw new DomainException($"O motivo \"{motivo.Descricao}\" não serve para este tipo de ajuste.", "motivo_incompativel");
-        if (dataReferencia > hoje) throw new DomainException("Não dá para ajustar um dia que ainda não chegou.", "ajuste_futuro");
+        // Exceção: abono lançado pelo RH (ex.: atestado de afastamento que segue nos próximos dias).
+        if (dataReferencia > hoje && !(lancadoPeloRh && tipo == TipoAjuste.Abonar))
+            throw new DomainException("Não dá para ajustar um dia que ainda não chegou.", "ajuste_futuro");
 
         var a = new Ajuste
         {

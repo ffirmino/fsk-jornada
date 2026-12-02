@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FskJornada.Mobile.ViewModels"
+             x:Class="FskJornada.Mobile.Paginas.ContaPage"
+             x:DataType="vm:ContaViewModel">
+  <ScrollView>
+    <VerticalStackLayout Padding="20,24,20,32" Spacing="16">
+      <Label Text="Conta" Style="{StaticResource Titulo}" />
+
+      <Border Style="{StaticResource Cartao}">
+        <VerticalStackLayout Spacing="4">
+          <Label Text="{Binding Nome}" FontFamily="OpenSansSemibold" FontSize="18" />
+          <Label Text="{Binding Email}" Style="{StaticResource Suave}" />
+          <Label Text="{Binding Empresa}" Style="{StaticResource Suave}" />
+        </VerticalStackLayout>
+      </Border>
+
+      <Border Style="{StaticResource Cartao}">
+        <VerticalStackLayout Spacing="10">
+          <Label Text="Marcações sem internet" Style="{StaticResource Rotulo}" />
+          <Label>
+            <Label.FormattedText>
+              <FormattedString>
+                <Span Text="Aguardando envio: " />
+                <Span Text="{Binding Pendentes}" FontFamily="OpenSansSemibold" />
+              </FormattedString>
+            </Label.FormattedText>
+          </Label>
+          <Button Text="Enviar agora" Style="{StaticResource Secundario}" Command="{Binding EnviarAgoraCommand}" IsEnabled="{Binding Livre}" />
+          <Label Text="{Binding Resultado}" Style="{StaticResource Suave}" IsVisible="{Binding Resultado, Converter={StaticResource TemTexto}}" />
+
+          <VerticalStackLayout IsVisible="{Binding TemRecusadas}" Spacing="6" Margin="0,8,0,0">
+            <Label Text="Recusadas pelo servidor (peça ajuste ao RH)" FontFamily="OpenSansSemibold" TextColor="{StaticResource Perigo}" FontSize="13" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Recusadas}" Spacing="6">
+              <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="vm:ItemRecusada">
+                  <VerticalStackLayout>
+                    <Label Text="{Binding Quando}" FontFamily="OpenSansSemibold" FontSize="13" />
+                    <Label Text="{Binding Motivo}" Style="{StaticResource Suave}" FontSize="12" />
+                  </VerticalStackLayout>
+                </DataTemplate>
+              </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Button Text="Limpar a lista" Style="{StaticResource Secundario}" Command="{Binding LimparRecusadasCommand}" />
+          </VerticalStackLayout>
+        </VerticalStackLayout>
+      </Border>
+
+      <Border Style="{StaticResource Cartao}">
+        <VerticalStackLayout Spacing="4">
+          <Label Text="Servidor" Style="{StaticResource Rotulo}" />
+          <Label Text="{Binding Servidor}" FontSize="13" />
+          <Label Text="{Binding Versao, StringFormat='Versão do app: {0}'}" Style="{StaticResource Suave}" FontSize="12" />
+        </VerticalStackLayout>
+      </Border>
+
+      <Button Text="Sair" BackgroundColor="#FBEBEB" TextColor="{StaticResource Perigo}" Command="{Binding SairCommand}" />
+    </VerticalStackLayout>
+  </ScrollView>
+</ContentPage>

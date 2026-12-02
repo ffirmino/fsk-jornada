@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, firstValueFrom } from 'rxjs';
 import { mensagemDeErro } from '../../core/erro';
 import { AjustesService } from '../../core/ajustes.service';
+import { Aceite, AtestadosService } from '../../core/atestados.service';
 import { DiaApurado, Espelho, MarcacaoApurada, MotivoAjuste, Ocorrencia, Permissao } from '../../core/modelos';
 import { SessaoService } from '../../core/sessao.service';
 import { competenciaAtual, hm, hora, nomeCompetencia, somarMeses } from '../../core/tempo';
@@ -32,6 +33,7 @@ export class EspelhoPagina {
   private readonly rota = inject(ActivatedRoute);
   private readonly sessao = inject(SessaoService);
   private readonly ajustes = inject(AjustesService);
+  private readonly atestados = inject(AtestadosService);
 
   protected readonly hm = hm;
   protected readonly hora = hora;
@@ -60,6 +62,12 @@ export class EspelhoPagina {
   protected readonly motivos = signal<MotivoAjuste[]>([]);
   protected readonly diaAjuste = signal<DiaApurado | null>(null);
   protected readonly aviso = signal<string | null>(null);
+
+  /** Aceite do próprio espelho fechado (null = não se aplica). */
+  protected readonly aceite = signal<Aceite | null>(null);
+  protected readonly contestando = signal(false);
+  protected readonly motivoContestacao = signal('');
+  protected readonly respondendo = signal(false);
 
   protected readonly pendencias = computed(() => {
     const t = this.t();
@@ -108,6 +116,8 @@ export class EspelhoPagina {
     if (m.origem === 'Desconsiderada') partes.push('desconsiderada por ajuste');
     if (m.aguardandoHomologacao) partes.push('aguardando homologação do RH');
     if (m.foraCerca) partes.push('fora da cerca');
+    if (m.offline) partes.push('feita sem internet (hora do celular)');
+    if (m.gpsSimulado) partes.push('localização possivelmente falsa');
     return partes.join(' · ');
   }
 
@@ -117,12 +127,30 @@ export class EspelhoPagina {
     const params: Record<string, string> = { competencia: this.competencia() };
     if (this.colaboradorId()) params['colaboradorId'] = this.colaboradorId()!;
     try {
-      this.espelho.set(await firstValueFrom(this.http.get<Espelho>('/api/v1/espelho', { params })));
+      const e = await firstValueFrom(this.http.get<Espelho>('/api/v1/espelho', { params }));
+      this.espelho.set(e);
+      this.contestando.set(false);
+      const proprio = e.colaborador.colaboradorId === this.sessao.eu()?.colaboradorId;
+      this.aceite.set(proprio && e.periodo.status === 'Fechado' ? await this.atestados.meuAceite(this.competencia()).catch(() => null) : null);
     } catch (e) {
       this.espelho.set(null);
       this.erro.set(mensagemDeErro(e));
     } finally {
       this.carregando.set(false);
+    }
+  }
+
+  protected async responder(situacao: 'Aceito' | 'Contestado'): Promise<void> {
+    this.respondendo.set(true);
+    this.erro.set(null);
+    try {
+      this.aceite.set(await this.atestados.responderAceite(this.competencia(), situacao, situacao === 'Contestado' ? this.motivoContestacao().trim() : null));
+      this.contestando.set(false);
+      this.aviso.set(situacao === 'Aceito' ? 'Obrigado! Seu aceite ficou registrado.' : 'Contestação enviada ao RH.');
+    } catch (e) {
+      this.erro.set(mensagemDeErro(e));
+    } finally {
+      this.respondendo.set(false);
     }
   }
 

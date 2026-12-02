@@ -16,3 +16,8 @@ _to_delete/
 # Produção
 .env
 backups/
+
+# App Android
+publicado/
+*.keystore
+*.jks

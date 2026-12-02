@@ -45,6 +45,8 @@ internal sealed class MarcacaoConfig : IEntityTypeConfiguration<Marcacao>
         b.Property(x => x.Origem).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Ip).HasMaxLength(45);
         b.Property(x => x.Hostname).HasMaxLength(120);
+        b.Property(x => x.Autenticador).HasMaxLength(30);
+        b.Property(x => x.Offline).HasDefaultValue(false);
         b.Property(x => x.UserAgent).HasMaxLength(500);
         b.Property(x => x.Latitude).HasPrecision(9, 6);
         b.Property(x => x.Longitude).HasPrecision(9, 6);
@@ -210,5 +212,49 @@ internal sealed class VerificacaoCadeiaConfig : IEntityTypeConfiguration<Verific
         b.Property(x => x.Falhas).HasColumnType("jsonb").IsRequired();
         b.Ignore(x => x.Integra);
         b.HasIndex(x => new { x.TenantId, x.ExecutadaEm });
+    }
+}
+
+internal sealed class AtestadoConfig : IEntityTypeConfiguration<Atestado>
+{
+    public void Configure(EntityTypeBuilder<Atestado> b)
+    {
+        b.ToTable("atestado", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ResultadoIa).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.MedicoNome).HasMaxLength(150);
+        b.Property(x => x.Crm).HasMaxLength(20);
+        b.Property(x => x.Observacao).HasMaxLength(500);
+        b.Property(x => x.ArquivoNome).HasMaxLength(200).IsRequired();
+        b.Property(x => x.ArquivoTipo).HasMaxLength(100).IsRequired();
+        b.Property(x => x.ArquivoCaminho).HasMaxLength(300).IsRequired();
+        b.Property(x => x.ArquivoHash).HasMaxLength(64).IsRequired();
+        b.Property(x => x.MotivoDecisao).HasMaxLength(500);
+        b.Property(x => x.AnaliseIa).HasColumnType("jsonb");
+        b.Property(x => x.ModeloIa).HasMaxLength(60);
+        b.Ignore(x => x.Dias);
+        b.Ignore(x => x.MinutosComparecimento);
+        b.HasIndex(x => new { x.ColaboradorId, x.Inicio });
+        b.HasIndex(x => new { x.TenantId, x.Status });
+        b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AceiteEspelhoConfig : IEntityTypeConfiguration<AceiteEspelho>
+{
+    public void Configure(EntityTypeBuilder<AceiteEspelho> b)
+    {
+        b.ToTable("aceite_espelho", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Situacao).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.HashEspelho).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Motivo).HasMaxLength(1000);
+        b.Property(x => x.Ip).HasMaxLength(45);
+        b.Property(x => x.Origem).HasMaxLength(20).IsRequired();
+        b.HasIndex(x => new { x.PeriodoId, x.NumeroFechamento, x.ColaboradorId }).IsUnique();
+        b.HasOne<PeriodoApuracao>().WithMany().HasForeignKey(x => x.PeriodoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
     }
 }

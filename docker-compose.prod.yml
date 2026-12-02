@@ -42,6 +42,8 @@ services:
       Proxy__Encaminhado: "true"
       Rotinas__Habilitadas: "true"
       TabelasLegais__FonteUrl: ${TABELAS_FONTE_URL:-}
+      IA__ChaveApi: ${IA_CHAVE_API:-}
+      IA__Modelo: ${IA_MODELO:-claude-sonnet-5-5}
       Email__Host: ${SMTP_HOST:-}
       Email__Porta: ${SMTP_PORTA:-587}
       Email__Usuario: ${SMTP_USUARIO:-}

@@ -89,3 +89,19 @@ public sealed class SemRotinas : IPainelRotinas
     public IReadOnlyList<RotinaDto> Listar() => [];
     public void Executar(string id) => throw new Domain.Comum.DomainException("As rotinas estão desligadas nesta instalação.", "rotinas_desligadas");
 }
+
+/// <summary>Leitura do atestado em segundo plano: o envio responde na hora e a análise chega depois.</summary>
+public sealed class FilaAvaliacaoHangfire(IBackgroundJobClient jobs) : IFilaAvaliacaoAtestado
+{
+    public Task EnfileirarAsync(Guid tenantId, Guid atestadoId, CancellationToken ct)
+    {
+        jobs.Enqueue<Application.Ponto.ExecutorAvaliacaoAtestado>(e => e.ExecutarAsync(tenantId, atestadoId, CancellationToken.None));
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Sem rotinas (testes, instalação mínima): lê o atestado na própria requisição, num escopo separado.</summary>
+public sealed class FilaAvaliacaoImediata(Application.Ponto.ExecutorAvaliacaoAtestado executor) : IFilaAvaliacaoAtestado
+{
+    public Task EnfileirarAsync(Guid tenantId, Guid atestadoId, CancellationToken ct) => executor.ExecutarAsync(tenantId, atestadoId, ct);
+}

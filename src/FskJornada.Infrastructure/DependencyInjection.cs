@@ -39,7 +39,12 @@ public static class DependencyInjection
         services.AddHttpClient("fonte-tabelas", c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddSingleton<IFonteTabelasLegais>(sp =>
             new Externos.FonteTabelasHttp(sp.GetRequiredService<IHttpClientFactory>().CreateClient("fonte-tabelas"), fonteUrl));
-        services.AddSingleton(new Application.Ponto.OpcoesPonto(config.GetValue("Ponto:IntervaloMinimoSegundos", 60)));
+        var ia = config.GetSection("IA").Get<Externos.OpcoesIa>() ?? new Externos.OpcoesIa();
+        services.AddSingleton(ia);
+        services.AddHttpClient("ia", c => c.Timeout = TimeSpan.FromSeconds(Math.Max(10, ia.TimeoutSegundos)));
+        services.AddSingleton<IExtratorAtestado>(sp =>
+            new Externos.ExtratorAtestadoClaude(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ia"), ia));
+        services.AddSingleton(new Application.Ponto.OpcoesPonto(config.GetValue("Ponto:IntervaloMinimoSegundos", 60), config.GetValue("Ponto:OfflineMaxHoras", 72)));
         return services;
     }
 

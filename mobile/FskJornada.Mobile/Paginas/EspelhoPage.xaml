@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FskJornada.Mobile.ViewModels"
+             x:Class="FskJornada.Mobile.Paginas.EspelhoPage"
+             x:DataType="vm:EspelhoViewModel">
+  <!-- CollectionView recicla as linhas: fica leve mesmo com o mês inteiro. -->
+  <RefreshView IsRefreshing="{Binding Ocupado}" Command="{Binding CarregarCommand}" RefreshColor="{StaticResource Destaque}">
+    <CollectionView ItemsSource="{Binding Dias}" SelectionMode="None">
+      <CollectionView.Header>
+        <VerticalStackLayout Padding="20,24,20,8" Spacing="14">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Text="‹" Style="{StaticResource Secundario}" FontSize="22" Padding="0" WidthRequest="44" MinimumHeightRequest="44"
+                    Command="{Binding MesAnteriorCommand}" />
+            <VerticalStackLayout Grid.Column="1" HorizontalOptions="Center">
+              <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="20" HorizontalOptions="Center" />
+              <Label Text="{Binding Periodo}" Style="{StaticResource Suave}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <Button Grid.Column="2" Text="›" Style="{StaticResource Secundario}" FontSize="22" Padding="0" WidthRequest="44" MinimumHeightRequest="44"
+                    Command="{Binding ProximoMesCommand}" IsEnabled="{Binding PodeAvancar}" />
+          </Grid>
+
+          <Border BackgroundColor="{StaticResource Primaria}" Stroke="Transparent" StrokeShape="RoundRectangle 20" Padding="18">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="12">
+              <VerticalStackLayout>
+                <Label Text="Trabalhadas" TextColor="{StaticResource SobrePrimariaSuave}" FontSize="12" />
+                <Label Text="{Binding Trabalhadas}" TextColor="{StaticResource SobrePrimaria}" FontSize="22" FontFamily="OpenSansSemibold" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Column="1">
+                <Label Text="Saldo do mês" TextColor="{StaticResource SobrePrimariaSuave}" FontSize="12" />
+                <Label Text="{Binding Saldo}" TextColor="{StaticResource Destaque}" FontSize="22" FontFamily="OpenSansSemibold" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Row="1">
+                <Label Text="Previstas" TextColor="{StaticResource SobrePrimariaSuave}" FontSize="12" />
+                <Label Text="{Binding Previstas}" TextColor="{StaticResource SobrePrimaria}" FontFamily="OpenSansSemibold" />
+              </VerticalStackLayout>
+              <VerticalStackLayout Grid.Row="1" Grid.Column="1">
+                <Label Text="Horas extras" TextColor="{StaticResource SobrePrimariaSuave}" FontSize="12" />
+                <Label Text="{Binding HorasExtras}" TextColor="{StaticResource SobrePrimaria}" FontFamily="OpenSansSemibold" />
+              </VerticalStackLayout>
+            </Grid>
+          </Border>
+
+          <Border Style="{StaticResource Cartao}" Padding="16" Stroke="{StaticResource Destaque}" StrokeThickness="2"
+                  IsVisible="{Binding AceiteVisivel}">
+            <VerticalStackLayout Spacing="10">
+              <Label Text="{Binding AceiteTitulo}" FontFamily="OpenSansSemibold" FontSize="15" />
+              <Label Text="{Binding AceiteTexto}" FontSize="13" Style="{StaticResource Suave}" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding AceitePodeResponder}">
+                <Button Text="Contestar" Style="{StaticResource Secundario}" Command="{Binding ContestarCommand}"
+                        IsVisible="{Binding AceitePodeContestar}" IsEnabled="{Binding Livre}" />
+                <Button Grid.Column="1" Text="Estou de acordo" Command="{Binding AceitarCommand}" IsEnabled="{Binding Livre}" />
+              </Grid>
+            </VerticalStackLayout>
+          </Border>
+
+          <Border Style="{StaticResource Cartao}" BackgroundColor="{StaticResource Alerta}" Padding="14"
+                  IsVisible="{Binding Pendencias, Converter={StaticResource TemTexto}}">
+            <Label Text="{Binding Pendencias}" FontSize="13" />
+          </Border>
+          <Label Text="{Binding Erro}" TextColor="{StaticResource Perigo}" IsVisible="{Binding Erro, Converter={StaticResource TemTexto}}" />
+        </VerticalStackLayout>
+      </CollectionView.Header>
+
+      <CollectionView.ItemTemplate>
+        <DataTemplate x:DataType="vm:LinhaDia">
+          <Border Margin="20,4" Style="{StaticResource Cartao}" Padding="14,10">
+            <Grid ColumnDefinitions="44,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+              <VerticalStackLayout Grid.RowSpan="2" VerticalOptions="Center">
+                <Label Text="{Binding Dia}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalOptions="Center" />
+                <Label Text="{Binding Semana}" FontSize="11" Style="{StaticResource Suave}" HorizontalOptions="Center" />
+              </VerticalStackLayout>
+              <Label Grid.Column="1" Text="{Binding Marcacoes}" FontFamily="OpenSansSemibold" FontSize="14" />
+              <Label Grid.Column="1" Grid.Row="1" Text="{Binding Observacao}" FontSize="12" Style="{StaticResource Suave}"
+                     IsVisible="{Binding Observacao, Converter={StaticResource TemTexto}}">
+                <Label.Triggers>
+                  <DataTrigger TargetType="Label" Binding="{Binding Alerta}" Value="True">
+                    <Setter Property="TextColor" Value="{StaticResource Perigo}" />
+                  </DataTrigger>
+                </Label.Triggers>
+              </Label>
+              <Label Grid.Column="2" Text="{Binding Trabalhado}" FontSize="13" HorizontalOptions="End" />
+              <Label Grid.Column="2" Grid.Row="1" Text="{Binding Saldo}" FontSize="12" HorizontalOptions="End" TextColor="{StaticResource Sucesso}">
+                <Label.Triggers>
+                  <DataTrigger TargetType="Label" Binding="{Binding SaldoNegativo}" Value="True">
+                    <Setter Property="TextColor" Value="{StaticResource Perigo}" />
+                  </DataTrigger>
+                </Label.Triggers>
+              </Label>
+            </Grid>
+            <Border.Triggers>
+              <DataTrigger TargetType="Border" Binding="{Binding Hoje}" Value="True">
+                <Setter Property="Stroke" Value="{StaticResource Destaque}" />
+                <Setter Property="StrokeThickness" Value="2" />
+              </DataTrigger>
+            </Border.Triggers>
+          </Border>
+        </DataTemplate>
+      </CollectionView.ItemTemplate>
+
+      <CollectionView.Footer>
+        <BoxView HeightRequest="24" Color="Transparent" />
+      </CollectionView.Footer>
+    </CollectionView>
+  </RefreshView>
+</ContentPage>

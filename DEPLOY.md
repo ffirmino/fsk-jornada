@@ -115,7 +115,16 @@ O arquivo segue o formato de `dados/tabelas-legais.json` (`{"versao":1,"tabelas"
 
 Cada instalação recebe a proposta no dia seguinte e o administrador de lá aprova. Se a fonte for comprometida, o pior caso é uma proposta errada esperando conferência; nada é aplicado sozinho.
 
-## 8. Atualizar versão
+## 8. Atestados e leitura por IA
+
+- O colaborador envia o atestado (foto ou PDF, até 5 MB) em **Atestados**; o RH aceita (vira abono homologado em cada dia, com o arquivo anexado) ou recusa com motivo.
+- Coordenador **não** vê atestados (dado de saúde, LGPD art. 11): só o próprio colaborador e o RH.
+- Leitura por IA é opcional. Para ligar: crie uma chave em console.anthropic.com, preencha `IA_CHAVE_API` no `.env`, reinicie a API e, em cada empresa, ligue **Atestados › Ler atestados com IA**.
+- A IA só lê campos administrativos (paciente, datas, médico, CRM, assinatura, sinais de rasura); o prompt e o esquema proíbem CID e diagnóstico. A comparação com o pedido é feita em código e gera alertas para o RH. O colaborador não vê a análise.
+- Custo aproximado: uma chamada por atestado (e por "Ler de novo"). Sem chave, nada é enviado para fora.
+- Avise no aviso de privacidade da empresa que o documento pode ser processado por um operador de IA (Anthropic) quando a leitura estiver ligada.
+
+## 9. Atualizar versão
 
 ```bash
 git pull
@@ -125,11 +134,11 @@ docker image prune -f
 
 As migrations rodam na partida. Faça um backup manual antes de atualizar.
 
-## 9. Extensão do Chrome
+## 10. Extensão do Chrome
 
 Na tela de opções da extensão, preencha **Endereço da API** e **Endereço do portal** com `https://ponto.suaempresa.com.br` (o mesmo domínio). O Chrome pede permissão de acesso ao site na primeira vez. Para distribuir no piloto sem a Chrome Web Store, use "Carregar sem compactação" ou uma política de instalação forçada (Google Admin) com o pacote assinado.
 
-## 10. Checklist do piloto
+## 11. Checklist do piloto
 
 - [ ] DNS resolvendo e HTTPS válido (cadeado sem aviso).
 - [ ] `https://.../health` responde `Healthy`.

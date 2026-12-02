@@ -148,6 +148,34 @@ public sealed class RotinaLembretes(IServiceScopeFactory escopos, ILogger<Rotina
                         """),
                     $"O período {anterior.Competencia} terminou há {dias} dias e não foi fechado."), ct);
         }
+
+        // 3. Espelho fechado sem aceite: lembra o colaborador 3 dias depois do fechamento e depois às segundas.
+        var fechados = await db.Periodos.AsNoTracking().Where(p => p.Status == StatusPeriodo.Fechado && p.FechadoEm != null)
+            .OrderByDescending(p => p.Competencia).Take(3).ToListAsync(ct);
+        foreach (var p in fechados)
+        {
+            var diasFechado = hoje.DayNumber - DateOnly.FromDateTime(p.FechadoEm!.Value.UtcDateTime).DayNumber;
+            if (diasFechado < 3 || (diasFechado != 3 && hoje.DayOfWeek != DayOfWeek.Monday)) continue;
+            var comFoto = await db.EspelhosFechados.AsNoTracking().Where(f => f.PeriodoId == p.Id && f.NumeroFechamento == p.NumeroFechamento)
+                .Select(f => f.ColaboradorId).ToListAsync(ct);
+            var aceitos = await db.AceitesEspelho.AsNoTracking()
+                .Where(a => a.PeriodoId == p.Id && a.NumeroFechamento == p.NumeroFechamento && a.Situacao == SituacaoAceite.Aceito)
+                .Select(a => a.ColaboradorId).ToListAsync(ct);
+            var faltam = comFoto.Except(aceitos).ToList();
+            if (faltam.Count == 0) continue;
+            var faixaP = await espelho.FaixaAsync(p.Competencia.ToString("yyyy-MM"), ct);
+            var vinculos = await db.UsuariosTenants.AsNoTracking()
+                .Where(v => v.Ativo && v.ColaboradorId != null && faltam.Contains(v.ColaboradorId.Value)).Select(v => v.UsuarioId).ToListAsync(ct);
+            foreach (var u in await db.Usuarios.AsNoTracking().Where(u => vinculos.Contains(u.Id) && u.Ativo).ToListAsync(ct))
+                await EnviarAsync(email, new MensagemEmail(u.Email, u.Nome, $"Falta o seu aceite no espelho de {faixaP.Competencia}",
+                    ModeloEmail.Moldura(empresa, $"""
+                        <p>Olá, {ModeloEmail.H(u.Nome)}!</p>
+                        <p>O espelho de ponto de {faixaP.De:dd/MM} a {faixaP.Ate:dd/MM/yyyy} está fechado e ainda espera a sua resposta.
+                        Confira e diga se está de acordo (ou conteste).</p>
+                        {ModeloEmail.Botao(empresa, base_ + "/espelho?competencia=" + faixaP.Competencia, "Conferir e dar o aceite")}
+                        """),
+                    $"O espelho de {faixaP.Competencia} espera o seu aceite: {base_}/espelho?competencia={faixaP.Competencia}"), ct);
+        }
     }, ct);
 }
 

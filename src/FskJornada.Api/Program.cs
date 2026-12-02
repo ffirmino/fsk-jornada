@@ -40,8 +40,16 @@ builder.Services.AddExceptionHandler<TratadorDeErros>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi("v1", o => o.AddDocumentTransformer<OpenApiBearer>());
 var rotinas = builder.Configuration.GetValue("Rotinas:Habilitadas", true);
-if (rotinas) builder.Services.AddRotinasJornada(builder.Configuration);
-else builder.Services.AddSingleton<IPainelRotinas, SemRotinas>();
+if (rotinas)
+{
+    builder.Services.AddRotinasJornada(builder.Configuration);
+    builder.Services.AddSingleton<IFilaAvaliacaoAtestado, FilaAvaliacaoHangfire>();
+}
+else
+{
+    builder.Services.AddSingleton<IPainelRotinas, SemRotinas>();
+    builder.Services.AddSingleton<IFilaAvaliacaoAtestado, FilaAvaliacaoImediata>();
+}
 
 // Atrás do proxy (Caddy): IP real do cliente para rate limit e auditoria, e o esquema https.
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
@@ -112,6 +120,7 @@ api.MapMarcacoes();
 api.MapEspelho();
 api.MapAjustesEPeriodos();
 api.MapCalculadoras();
+api.MapAtestadosEAceites();
 api.MapAdministracao();
 api.MapEstabelecimentos();
 

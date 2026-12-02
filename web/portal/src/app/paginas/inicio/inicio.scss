@@ -50,3 +50,9 @@
 .alerta { color: var(--fj-perigo); font-weight: 700; }
 
 .link-espelho { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; &:hover { color: var(--fj-destaque); } }
+
+.faixa-aceite { display: flex; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 16px; border-radius: var(--raio); text-decoration: none; color: var(--fj-texto);
+  background: var(--fj-superficie); box-shadow: inset 0 0 0 2px var(--fj-destaque), var(--sombra); font-size: 13px;
+  span { flex: 1; min-width: 0; b { display: block; font-size: 14px; } }
+  > fj-icone:first-child { color: var(--fj-destaque-forte); }
+  &:hover { background: var(--fj-superficie-2); } }

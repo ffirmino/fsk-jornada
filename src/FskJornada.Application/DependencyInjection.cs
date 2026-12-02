@@ -25,6 +25,10 @@ public static class DependencyInjection
         services.AddScoped<EspelhoCasosDeUso>();
         services.AddScoped<AjusteCasosDeUso>();
         services.AddScoped<PeriodoCasosDeUso>();
+        services.AddScoped<AtestadoCasosDeUso>();
+        services.AddScoped<AvaliacaoAtestado>();
+        services.AddScoped<AceiteCasosDeUso>();
+        services.AddSingleton<ExecutorAvaliacaoAtestado>();
         services.AddScoped<Calculadoras.CalculadoraCasosDeUso>();
         services.AddScoped<Administracao.TabelasLegaisCasosDeUso>();
         services.AddTransient<Rotinas.RotinaVerificacaoCadeia>();

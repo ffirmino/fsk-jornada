@@ -220,6 +220,18 @@ internal static class SqlSeguranca
         DELETE FROM calculo.tabela_legal WHERE tipo = 'ParametrosTrabalho';
         """;
 
+    public static string AtestadosAceiteUp => $$"""
+        GRANT SELECT, INSERT, UPDATE ON ponto.atestado, ponto.aceite_espelho TO fsk_app;
+        REVOKE DELETE, TRUNCATE ON ponto.atestado, ponto.aceite_espelho FROM fsk_app;
+        {{PoliticaTenant("ponto.atestado")}}
+        {{PoliticaTenant("ponto.aceite_espelho")}}
+        """;
+
+    public static string AtestadosAceiteDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.atestado;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.aceite_espelho;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

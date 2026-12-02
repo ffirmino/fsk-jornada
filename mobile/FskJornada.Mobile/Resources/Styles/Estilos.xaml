@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Estilos "implícitos" (sem x:Key) valem para todo controle daquele tipo; os com x:Key são usados
+  com Style="{StaticResource Titulo}".
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+  <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+    <Setter Property="BackgroundColor" Value="{StaticResource Fundo}" />
+  </Style>
+
+  <Style TargetType="Label">
+    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+    <Setter Property="FontFamily" Value="OpenSansRegular" />
+    <Setter Property="FontSize" Value="15" />
+  </Style>
+
+  <Style x:Key="Titulo" TargetType="Label">
+    <Setter Property="FontFamily" Value="OpenSansSemibold" />
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+  </Style>
+
+  <Style x:Key="Rotulo" TargetType="Label">
+    <Setter Property="FontFamily" Value="OpenSansSemibold" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="CharacterSpacing" Value="1" />
+    <Setter Property="TextTransform" Value="Uppercase" />
+    <Setter Property="TextColor" Value="{StaticResource TextoSuave}" />
+  </Style>
+
+  <Style x:Key="Suave" TargetType="Label">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextColor" Value="{StaticResource TextoSuave}" />
+  </Style>
+
+  <Style TargetType="Entry">
+    <Setter Property="FontFamily" Value="OpenSansRegular" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+    <Setter Property="PlaceholderColor" Value="{StaticResource TextoSuave}" />
+    <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
+    <Setter Property="MinimumHeightRequest" Value="48" />
+  </Style>
+
+  <Style TargetType="Button">
+    <Setter Property="FontFamily" Value="OpenSansSemibold" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="CornerRadius" Value="24" />
+    <Setter Property="MinimumHeightRequest" Value="48" />
+    <Setter Property="Padding" Value="20,10" />
+    <Setter Property="BackgroundColor" Value="{StaticResource Destaque}" />
+    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="Disabled">
+            <VisualState.Setters>
+              <Setter Property="Opacity" Value="0.5" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Secundario" TargetType="Button">
+    <Setter Property="BackgroundColor" Value="{StaticResource Superficie2}" />
+    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+  </Style>
+
+  <Style x:Key="Cartao" TargetType="Border">
+    <Setter Property="BackgroundColor" Value="{StaticResource Superficie}" />
+    <Setter Property="Stroke" Value="Transparent" />
+    <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+    <Setter Property="Padding" Value="18" />
+  </Style>
+
+  <Style TargetType="ActivityIndicator">
+    <Setter Property="Color" Value="{StaticResource Destaque}" />
+  </Style>
+
+  <Style TargetType="Shell" ApplyToDerivedTypes="True">
+    <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource Superficie}" />
+    <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Primaria}" />
+    <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource Primaria}" />
+    <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource TextoSuave}" />
+  </Style>
+</ResourceDictionary>

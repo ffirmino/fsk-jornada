@@ -151,6 +151,10 @@ Tabelas novas com `tenant_id` precisam de policy de RLS: siga o padrão de
 - [ ] Bloco 6 — Calculadora PJ
 - [ ] Bloco 7 — Endurecimento e piloto
 
+## App Android
+
+App .NET MAUI em `mobile/` (solução própria `mobile/FskJornada.Mobile.slnx`): bater ponto com biometria e GPS, fila offline e espelho do mês. Instalação, emulador e APK: veja [MOBILE.md](MOBILE.md).
+
 ## Produção
 
 Servidor com Docker, HTTPS automático e backup diário: veja [DEPLOY.md](DEPLOY.md) (`docker-compose.prod.yml` + `.env.example`).

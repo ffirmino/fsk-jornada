@@ -10,26 +10,31 @@ public sealed record RegistrarDispositivo(string Nome, TipoDispositivo Tipo);
 public sealed record DispositivoRegistrado(Guid Id, string Token);
 public sealed record DispositivoDto(Guid Id, string Nome, TipoDispositivo Tipo, DateTimeOffset CriadoEm, DateTimeOffset? UltimoUsoEm, bool Ativo);
 
-public sealed record RegistrarMarcacao(decimal? Latitude, decimal? Longitude, int? PrecisaoM, string? Hostname, DateTimeOffset? HoraDispositivo);
+/// <summary>Offline (só app Android): a marcação foi feita sem rede; vale <paramref name="HoraDispositivo"/>, dentro dos limites.</summary>
+public sealed record RegistrarMarcacao(decimal? Latitude, decimal? Longitude, int? PrecisaoM, string? Hostname, DateTimeOffset? HoraDispositivo,
+                                       bool Offline = false, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null);
 
 public sealed record Comprovante(
     Guid Id, long Nsr, DateTime DataHora, string Fuso, string Tipo, string Hash, TipoDispositivo Origem,
     bool? ForaCerca, int? DistanciaM, string? Estabelecimento, string Empresa, string Colaborador);
 
-public sealed record MarcacaoDoDia(Guid Id, long Nsr, string Hora, string Tipo, TipoDispositivo Origem, bool? ForaCerca, int? DistanciaM);
+public sealed record MarcacaoDoDia(Guid Id, long Nsr, string Hora, string Tipo, TipoDispositivo Origem, bool? ForaCerca, int? DistanciaM,
+                                   bool Offline = false, bool? GpsSimulado = null);
 
 public sealed record MarcacoesDeHoje(
     DateOnly Data, string? Jornada, string? HorarioPrevisto, int MinutosPrevistos, IReadOnlyList<MarcacaoDoDia> Marcacoes,
     string ProximoTipo, bool TemColaborador);
 
 public sealed record MarcacaoDto(Guid Id, long Nsr, DateTime DataHora, TipoDispositivo Origem, string? Dispositivo, string? Ip,
-                                 string? Hostname, decimal? Latitude, decimal? Longitude, int? PrecisaoM, bool? ForaCerca, int? DistanciaM, string Hash);
+                                 string? Hostname, decimal? Latitude, decimal? Longitude, int? PrecisaoM, bool? ForaCerca, int? DistanciaM, string Hash,
+                                 bool Offline = false, DateTime? RecebidaEm = null, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null);
 
 public sealed record ResultadoCadeia(Guid ColaboradorId, int Total, bool Integra, long? PrimeiroNsrInvalido, string? Motivo);
 
 /// <summary>Intervalo mínimo entre duas marcações do mesmo colaborador (padrão 60 s): evita duplo
 /// clique e repetição acidental. Configurável em Ponto:IntervaloMinimoSegundos.</summary>
-public sealed record OpcoesPonto(int IntervaloMinimoSegundos = 60);
+/// <summary>OfflineMaxHoras: marcação offline mais velha que isso é recusada (vira ajuste).</summary>
+public sealed record OpcoesPonto(int IntervaloMinimoSegundos = 60, int OfflineMaxHoras = 72);
 
 public sealed class MarcacaoCasosDeUso(
     IJornadaDbContext db, IContextoExecucao contexto, IEmissorTokens tokens, IRegistradorMarcacao registrador, IRelogio relogio,
@@ -94,10 +99,35 @@ public sealed class MarcacaoCasosDeUso(
         var tenant = await db.Tenants.AsNoTracking().FirstAsync(t => t.Id == tenantId, ct);
 
         var agora = relogio.Agora;
-        var ultima = await db.Marcacoes.AsNoTracking().Where(m => m.ColaboradorId == colaboradorId)
-            .OrderByDescending(m => m.Nsr).Select(m => (DateTimeOffset?)m.DataHoraUtc).FirstOrDefaultAsync(ct);
-        if (ultima is { } u && agora - u < TimeSpan.FromSeconds(opcoes.IntervaloMinimoSegundos))
-            throw new DomainException("Você acabou de registrar o ponto. Aguarde um minuto para marcar de novo.", "marcacao_repetida");
+        var quando = agora;
+        if (cmd.Offline)
+        {
+            // Sem rede: vale a hora do aparelho, com limites. Só o app marca offline (portal e extensão precisam de rede).
+            if (dispositivo.Tipo != TipoDispositivo.Android)
+                throw new DomainException("Só o app do celular registra marcações offline.", "offline_nao_permitido");
+            // O celular manda com o fuso dele (-03:00); o banco só aceita UTC.
+            quando = (cmd.HoraDispositivo ?? throw new DomainException("Marcação offline sem a hora do aparelho.", "offline_sem_hora")).ToUniversalTime();
+            if (quando > agora.AddMinutes(2))
+                throw new DomainException("A hora do celular está adiantada. Acerte o relógio do aparelho.", "offline_hora_futura");
+            if (agora - quando > TimeSpan.FromHours(opcoes.OfflineMaxHoras))
+                throw new DomainException($"Marcação offline com mais de {opcoes.OfflineMaxHoras} horas. Peça um ajuste de ponto.", "offline_antiga");
+            var fusoTenant = TimeZoneInfo.FindSystemTimeZoneById(tenant.FusoHorario);
+            var dataLocal = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(quando.UtcDateTime, fusoTenant));
+            var comp = PeriodoApuracao.CompetenciaDe(dataLocal, tenant.DiaInicioPeriodo);
+            var periodo = await db.Periodos.AsNoTracking().FirstOrDefaultAsync(p => p.Competencia == comp, ct);
+            if (periodo is { Status: StatusPeriodo.Fechado })
+                throw new DomainException("O período dessa marcação já foi fechado. Peça um ajuste de ponto.", "periodo_fechado");
+            var janela = TimeSpan.FromSeconds(Math.Max(opcoes.IntervaloMinimoSegundos, 60));
+            if (await db.Marcacoes.AnyAsync(m => m.ColaboradorId == colaboradorId && m.DataHoraUtc > quando - janela && m.DataHoraUtc < quando + janela, ct))
+                throw new DomainException("Já existe uma marcação nesse horário.", "marcacao_repetida");
+        }
+        else
+        {
+            var ultima = await db.Marcacoes.AsNoTracking().Where(m => m.ColaboradorId == colaboradorId)
+                .OrderByDescending(m => m.DataHoraUtc).Select(m => (DateTimeOffset?)m.DataHoraUtc).FirstOrDefaultAsync(ct);
+            if (ultima is { } u && (agora - u).Duration() < TimeSpan.FromSeconds(opcoes.IntervaloMinimoSegundos))
+                throw new DomainException("Você acabou de registrar o ponto. Aguarde um minuto para marcar de novo.", "marcacao_repetida");
+        }
 
         // Cerca: não bloqueia, só registra a distância e o alerta (o coordenador vê no espelho).
         var estab = await db.Estabelecimentos.AsNoTracking().FirstAsync(e => e.Id == colaborador.EstabelecimentoId, ct);
@@ -110,10 +140,14 @@ public sealed class MarcacaoCasosDeUso(
             fora = dist - Math.Min(cmd.PrecisaoM ?? 0, 500) > estab.RaioMetros;
         }
 
+        // Biometria e GPS simulado só valem vindos do app; o portal e a extensão não sabem disso.
+        var doApp = dispositivo.Tipo == TipoDispositivo.Android;
         var coleta = new ColetaMarcacao(dispositivo.Tipo, dispositivo.Id, contexto.Ip, cmd.Hostname, contexto.UserAgent,
-            cmd.Latitude, cmd.Longitude, cmd.PrecisaoM, cmd.HoraDispositivo, chaveIdempotencia);
+            cmd.Latitude, cmd.Longitude, cmd.PrecisaoM, cmd.HoraDispositivo, chaveIdempotencia,
+            cmd.Offline, doApp ? cmd.BiometriaOk : null, doApp ? cmd.Autenticador : null, doApp ? cmd.GpsSimulado : null);
         var marcacao = await registrador.RegistrarAsync(tenantId, colaboradorId,
-            (nsr, anterior) => Marcacao.Registrar(tenantId, colaboradorId, nsr, agora, tenant.FusoHorario, coleta, fora, distancia, anterior), ct);
+            (nsr, anterior) => Marcacao.Registrar(tenantId, colaboradorId, nsr, quando, tenant.FusoHorario, coleta, fora, distancia, anterior,
+                cmd.Offline ? agora : null), ct);
 
         var disp = await db.Dispositivos.FirstAsync(d => d.Id == dispositivo.Id, ct);
         disp.RegistrarUso(agora);
@@ -134,7 +168,7 @@ public sealed class MarcacaoCasosDeUso(
         var (inicio, fim) = DiaEmUtc(hoje, fuso);
         var marcacoes = await db.Marcacoes.AsNoTracking()
             .Where(m => m.ColaboradorId == colaboradorId && m.DataHoraUtc >= inicio && m.DataHoraUtc < fim)
-            .OrderBy(m => m.Nsr).ToListAsync(ct);
+            .OrderBy(m => m.DataHoraUtc).ThenBy(m => m.Nsr).ToListAsync(ct);
 
         var colaborador = await db.Colaboradores.AsNoTracking().FirstAsync(c => c.Id == colaboradorId, ct);
         var jornada = colaborador.JornadaId is { } jid ? await db.Jornadas.AsNoTracking().FirstOrDefaultAsync(j => j.Id == jid, ct) : null;
@@ -142,7 +176,7 @@ public sealed class MarcacaoCasosDeUso(
         var nomes = NomesDoDia(dia);
 
         return new MarcacoesDeHoje(hoje, jornada?.Nome, Horario(dia), dia?.MinutosPrevistos ?? 0,
-            marcacoes.Select((m, i) => new MarcacaoDoDia(m.Id, m.Nsr, m.DataHoraLocal.ToString("HH:mm"), Tipo(nomes, i), m.Origem, m.ForaCerca, m.DistanciaM)).ToList(),
+            marcacoes.Select((m, i) => new MarcacaoDoDia(m.Id, m.Nsr, m.DataHoraLocal.ToString("HH:mm"), Tipo(nomes, i), m.Origem, m.ForaCerca, m.DistanciaM, m.Offline, m.GpsSimulado)).ToList(),
             Tipo(nomes, marcacoes.Count), true);
     }
 
@@ -160,7 +194,9 @@ public sealed class MarcacaoCasosDeUso(
             .Where(m => m.ColaboradorId == colaboradorId && m.DataHoraUtc >= inicio && m.DataHoraUtc < fim)
             .OrderBy(m => m.Nsr).ToListAsync(ct);
         return lista.Select(m => new MarcacaoDto(m.Id, m.Nsr, m.DataHoraLocal, m.Origem, nomesDisp.GetValueOrDefault(m.DispositivoId),
-            m.Ip, m.Hostname, m.Latitude, m.Longitude, m.PrecisaoM, m.ForaCerca, m.DistanciaM, HashCurto(m.Hash))).ToList();
+            m.Ip, m.Hostname, m.Latitude, m.Longitude, m.PrecisaoM, m.ForaCerca, m.DistanciaM, HashCurto(m.Hash),
+            m.Offline, m.RecebidaEm is { } r ? TimeZoneInfo.ConvertTimeFromUtc(r.UtcDateTime, TimeZoneInfo.FindSystemTimeZoneById(m.Fuso)) : null,
+            m.BiometriaOk, m.Autenticador, m.GpsSimulado)).ToList();
     }
 
     /// <summary>Recalcula a cadeia inteira do colaborador e aponta o primeiro elo que não confere.</summary>
@@ -190,7 +226,8 @@ public sealed class MarcacaoCasosDeUso(
 
         var local = m.DataHoraLocal;
         var (inicio, _) = DiaEmUtc(DateOnly.FromDateTime(local), TimeZoneInfo.FindSystemTimeZoneById(m.Fuso));
-        var posicao = await db.Marcacoes.CountAsync(x => x.ColaboradorId == m.ColaboradorId && x.DataHoraUtc >= inicio && x.Nsr < m.Nsr, ct);
+        var posicao = await db.Marcacoes.CountAsync(x => x.ColaboradorId == m.ColaboradorId && x.DataHoraUtc >= inicio
+            && (x.DataHoraUtc < m.DataHoraUtc || (x.DataHoraUtc == m.DataHoraUtc && x.Nsr < m.Nsr)), ct);
         var tipo = Tipo(NomesDoDia(jornada?.Dia(local.DayOfWeek)), posicao);
 
         return new Comprovante(m.Id, m.Nsr, local, m.Fuso, tipo, HashCurto(m.Hash), m.Origem, m.ForaCerca, m.DistanciaM,

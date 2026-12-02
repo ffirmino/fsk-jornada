@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CLASSE_STATUS, ROTULO_STATUS } from '../../core/ajustes.service';
 import { mensagemDeErro } from '../../core/erro';
+import { AceitesPeriodo, AtestadosService } from '../../core/atestados.service';
 import { ConfiguracaoApuracao, Integridade, PendenciasPeriodo, Periodo, StatusPeriodo } from '../../core/modelos';
 import { nomeCompetencia } from '../../core/tempo';
 import { Icone } from '../../layout/icone';
@@ -36,6 +37,8 @@ export class Fechamento {
   protected readonly ocupado = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly aceites = signal<AceitesPeriodo | null>(null);
+  private readonly atestados = inject(AtestadosService);
 
   constructor() { void this.carregar(); }
 
@@ -67,8 +70,11 @@ export class Fechamento {
     if (this.aberto() === competencia && !manter) { this.aberto.set(null); return; }
     this.aberto.set(competencia);
     this.pendencias.set(null);
+    this.aceites.set(null);
     try {
       this.pendencias.set(await firstValueFrom(this.http.get<PendenciasPeriodo>(`${this.base}/${competencia}/pendencias`)));
+      if (this.periodos()?.find(p => p.competencia === competencia)?.status === 'Fechado')
+        this.aceites.set(await this.atestados.aceitesDoPeriodo(competencia));
     } catch (e) {
       this.erro.set(mensagemDeErro(e));
     }

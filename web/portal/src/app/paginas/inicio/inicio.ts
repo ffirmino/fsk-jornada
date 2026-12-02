@@ -4,8 +4,9 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { mensagemDeErro } from '../../core/erro';
 import { Colaborador, Comprovante, Equipe, Espelho, Estabelecimento, MarcacoesDeHoje, Permissao, TotaisApuracao } from '../../core/modelos';
-import { hm } from '../../core/tempo';
+import { hm, nomeCompetencia } from '../../core/tempo';
 import { PontoService } from '../../core/ponto.service';
+import { Aceite, AtestadosService } from '../../core/atestados.service';
 import { SessaoService } from '../../core/sessao.service';
 import { Icone } from '../../layout/icone';
 
@@ -33,6 +34,10 @@ export class Inicio {
   /** Totais do mês corrente (espelho calculado na hora). */
   protected readonly mes = signal<TotaisApuracao | null>(null);
   protected readonly hm = hm;
+  protected readonly nomeCompetencia = nomeCompetencia;
+  /** Espelhos fechados esperando o meu aceite. */
+  protected readonly aceites = signal<Aceite[]>([]);
+  private readonly atestados = inject(AtestadosService);
 
   protected readonly podeMarcar = this.sessao.pode(Permissao.PontoRegistrar);
   protected readonly primeiroNome = computed(() => this.sessao.eu()?.nome.split(' ')[0] ?? '');
@@ -57,7 +62,10 @@ export class Inicio {
     const id = setInterval(() => this.agora.set(new Date()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(id));
     if (this.podeMarcar) void this.carregarHoje();
-    if (this.sessao.pode(Permissao.EspelhoProprio)) void this.carregarMes();
+    if (this.sessao.pode(Permissao.EspelhoProprio)) {
+      void this.carregarMes();
+      this.atestados.aceitesPendentes().then(a => this.aceites.set(a)).catch(() => undefined);
+    }
 
     if (this.sessao.pode(Permissao.CadastrosLer)) {
       forkJoin({

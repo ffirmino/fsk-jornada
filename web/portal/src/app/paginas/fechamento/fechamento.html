@@ -75,6 +75,28 @@
               }
               @if (p.status === 'Fechado') {
                 <p class="ok"><fj-icone nome="cadeado" [tamanho]="14" /> Período fechado: o espelho de cada pessoa está congelado. Para corrigir algo, reabra com motivo.</p>
+                @if (aceites(); as ac) {
+                  <h4>Aceite dos colaboradores</h4>
+                  <div class="placar">
+                    <span class="chip ok">{{ ac.aceitos }} de acordo</span>
+                    <span class="chip" [class.off]="ac.contestados > 0">{{ ac.contestados }} {{ ac.contestados === 1 ? 'contestou' : 'contestaram' }}</span>
+                    <span class="chip destaque">{{ ac.pendentes }} sem resposta</span>
+                  </div>
+                  <ul class="itens aceites">
+                    @for (i of ac.itens; track i.colaboradorId) {
+                      <li [class.contestado]="i.situacao === 'Contestado'">
+                        <a [routerLink]="['/espelho', i.colaboradorId]" [queryParams]="{ competencia: p.competencia }"><b>{{ i.colaborador }}</b></a>
+                        <small>{{ i.equipe ?? 'Sem equipe' }}</small>
+                        @switch (i.situacao) {
+                          @case ('Aceito') { <span class="chip ok">De acordo · {{ quando(i.respondidoEm!) }}</span> }
+                          @case ('Contestado') { <span class="chip off">Contestou</span> <i>“{{ i.motivo }}”</i> }
+                          @default { <span class="chip">Sem resposta</span> }
+                        }
+                      </li>
+                    }
+                  </ul>
+                  @if (ac.contestados) { <p class="dica">Fale com quem contestou. Se for preciso corrigir, reabra o período com motivo: no novo fechamento todos dão o aceite de novo.</p> }
+                }
               } @else if (pd.bloqueios.length) {
                 <ul class="bloqueios">@for (b of pd.bloqueios; track b) { <li><fj-icone nome="alerta" [tamanho]="14" /> {{ b }}</li> }</ul>
               } @else {

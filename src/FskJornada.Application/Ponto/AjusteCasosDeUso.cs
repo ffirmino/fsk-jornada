@@ -265,7 +265,7 @@ public sealed class AjusteCasosDeUso(
     }
 
     /// <summary>Empresa sem nenhum motivo (criada depois da migration) ganha os padrões na primeira consulta.</summary>
-    private async Task GarantirMotivosPadraoAsync(CancellationToken ct)
+    internal async Task GarantirMotivosPadraoAsync(CancellationToken ct)
     {
         if (await db.MotivosAjuste.AnyAsync(ct)) return;
         db.MotivosAjuste.AddRange(MotivoAjuste.Padrao());
@@ -374,7 +374,7 @@ public sealed class AjusteCasosDeUso(
     }
 
     /// <summary>Reconhece o arquivo pelos primeiros bytes, não pela extensão.</summary>
-    private static (string Tipo, string Extensao)? TipoDoArquivo(byte[] b) =>
+    internal static (string Tipo, string Extensao)? TipoDoArquivo(byte[] b) =>
         b.Length > 4 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46 ? ("application/pdf", ".pdf")
         : b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF ? ("image/jpeg", ".jpg")
         : b.Length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 ? ("image/png", ".png")

@@ -196,7 +196,8 @@ public sealed class EspelhoCasosDeUso(IJornadaDbContext db, IContextoExecucao co
             .GroupBy(a => a.MarcacaoId!.Value).ToDictionary(g => g.Key, g => g.First());
         var marcacoes = originais.Select(m =>
         {
-            var apurada = new MarcacaoApurada(m.DataHoraLocal, m.Nsr, m.ForaCerca, m.DistanciaM, OrigemMarcacao.Original, m.Id);
+            var apurada = new MarcacaoApurada(m.DataHoraLocal, m.Nsr, m.ForaCerca, m.DistanciaM, OrigemMarcacao.Original, m.Id,
+                Offline: m.Offline, GpsSimulado: m.GpsSimulado);
             return desconsideradas.TryGetValue(m.Id, out var a)
                 ? apurada with { Origem = OrigemMarcacao.Desconsiderada, AjusteId = a.Id, AguardandoHomologacao = a.Status == StatusAjuste.Aprovado }
                 : apurada;

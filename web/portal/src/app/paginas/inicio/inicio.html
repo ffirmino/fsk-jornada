@@ -1,3 +1,11 @@
+@for (a of aceites(); track a.periodoId) {
+  <a class="faixa-aceite" routerLink="/espelho" [queryParams]="{ competencia: a.competencia }">
+    <fj-icone [nome]="a.situacao === 'Contestado' ? 'alerta' : 'espelho'" [tamanho]="20" />
+    <span><b>{{ a.situacao === 'Contestado' ? 'Sua contestação de ' + nomeCompetencia(a.competencia) + ' está com o RH' : 'Seu espelho de ' + nomeCompetencia(a.competencia) + ' foi fechado' }}</b>
+      {{ a.situacao === 'Contestado' ? 'Quando estiver tudo certo, dê o aceite.' : 'Confira e dê o seu aceite.' }}</span>
+    <fj-icone nome="seta" [tamanho]="18" />
+  </a>
+}
 <div class="grade">
   <section class="card registrar">
     <div>
@@ -70,6 +78,7 @@
               @if (l.marcacao; as m) {
                 NSR {{ m.nsr }} · {{ m.origem === 'Portal' ? 'portal' : m.origem === 'Extensao' ? 'extensão' : 'app' }}
                 @if (m.foraCerca) { · <span class="alerta">fora da cerca ({{ m.distanciaM }} m)</span> }
+                @if (m.offline) { · <span>sem internet</span> }
               } @else { aguardando marcação }
             </div>
           </div>

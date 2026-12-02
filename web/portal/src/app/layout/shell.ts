@@ -13,6 +13,7 @@ const MENU: ItemMenu[] = [
   { rota: '/espelho', rotulo: 'Meu espelho', icone: 'espelho', permissao: Permissao.EspelhoProprio, exato: true },
   { rota: '/espelhos', rotulo: 'Espelhos da equipe', icone: 'painel', permissao: Permissao.EspelhoEquipe },
   { rota: '/ajustes', rotulo: 'Ajustes', icone: 'caixa', permissao: Permissao.AjusteSolicitar },
+  { rota: '/atestados', rotulo: 'Atestados', icone: 'atestado', permissao: Permissao.AjusteSolicitar },
   { rota: '/fechamento', rotulo: 'Fechamento', icone: 'cadeado', permissao: Permissao.PeriodoFechar },
   { rota: '/calculadora', rotulo: 'Calculadoras', icone: 'calculadora', permissao: Permissao.Calculadoras },
   { rota: '/administracao', rotulo: 'Administração', icone: 'engrenagem', permissao: Permissao.SistemaAdministrar },
