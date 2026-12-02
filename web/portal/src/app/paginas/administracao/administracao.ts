@@ -6,7 +6,7 @@ import { CasoConferencia, PainelTabelas, PropostaTabela, Rotina, TabelaLegal, Ti
 import { Icone } from '../../layout/icone';
 
 const NOMES: Record<TipoTabelaLegal, string> = {
-  Inss: 'INSS e salário mínimo', Irrf: 'IRRF mensal', SimplesAnexoIII: 'Simples — Anexo III', SimplesAnexoV: 'Simples — Anexo V', ParametrosPj: 'Parâmetros PJ',
+  Inss: 'INSS e salário mínimo', Irrf: 'IRRF mensal', SimplesAnexoIII: 'Simples — Anexo III', SimplesAnexoV: 'Simples — Anexo V', ParametrosPj: 'Parâmetros PJ', ParametrosTrabalho: 'Encargos do trabalho (CLT e cooperado)',
 };
 const AGENDA: Record<string, string> = { '0 3 * * *': 'todo dia às 3h', '0 6 * * *': 'todo dia às 6h', '0 8 * * 1-5': 'dias úteis às 8h' };
 

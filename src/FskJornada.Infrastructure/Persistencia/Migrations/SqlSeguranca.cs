@@ -198,6 +198,28 @@ internal static class SqlSeguranca
         REVOKE INSERT, UPDATE ON calculo.tabela_legal FROM fsk_app;
         """;
 
+    /// <summary>Bloco 8: parâmetros do trabalho (CLT e cooperado) e simulações salvas (por empresa; o filtro por
+    /// pessoa fica na aplicação).</summary>
+    public static string CalculadorasTrabalhoUp
+    {
+        get
+        {
+            var dados = Calculo.Tributario.JsonTabelas.Serializar(Calculo.Tributario.Tabelas2026.Trabalho).Replace("'", "''");
+            return $$"""
+                INSERT INTO calculo.tabela_legal (id, tipo, vigencia_inicio, dados, fonte, criado_em) VALUES
+                (gen_random_uuid(), 'ParametrosTrabalho', DATE '2026-01-01', '{{dados}}'::jsonb,
+                 'Lei nº 8.036/1990 (FGTS); Lei nº 8.212/1991, art. 22 (patronal e RAT); Decreto nº 3.048/1999, art. 202-A (FAP); Lei nº 10.666/2003, art. 4º e ADI RFB nº 5/2015 (cooperado); Lei nº 7.418/1985 (VT); CLT, art. 73', now());
+                GRANT SELECT, INSERT, UPDATE, DELETE ON calculo.simulacao TO fsk_app;
+                {{PoliticaTenant("calculo.simulacao")}}
+                """;
+        }
+    }
+
+    public static string CalculadorasTrabalhoDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON calculo.simulacao;
+        DELETE FROM calculo.tabela_legal WHERE tipo = 'ParametrosTrabalho';
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

@@ -1,0 +1,31 @@
+.secao { margin-top: 22px; padding-top: 18px; border-top: 1.5px dashed var(--fj-borda); }
+.marcar { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 12px; cursor: pointer; }
+
+.colunas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.coluna { padding: 18px 18px; display: flex; flex-direction: column; min-width: 0;
+  &.vencedora { outline: 2px solid var(--fj-destaque); }
+  h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; .chip { font-size: 10px; } }
+  .valor-base { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 10px; small { font-weight: 400; color: var(--fj-texto-suave); } }
+  dl { margin: 0; div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--fj-borda); font-size: 12.5px;
+    &.total { font-weight: 700; font-size: 13.5px; border-bottom: 1.5px solid var(--fj-borda); } }
+    dt { min-width: 0; }
+    dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } }
+  .obs { font-size: 11px; color: var(--fj-texto-suave); margin: 10px 0 0; } }
+
+.destino .linhas { display: grid; gap: 12px; margin-bottom: 16px;
+  .linha { display: grid; grid-template-columns: 80px 1fr 96px; align-items: center; gap: 12px; font-size: 13px; }
+  .nome { font-weight: 700; }
+  .trilho { min-width: 0; }
+  .barra { margin: 0; height: 22px; }
+  .total-linha { text-align: right; font-variant-numeric: tabular-nums; } }
+.destino .legenda { grid-template-columns: repeat(3, auto); justify-content: start; li { grid-template-columns: 12px auto; } }
+
+.equivalentes { padding: 20px 22px;
+  .eq { display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    div { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--raio-p); background: var(--fj-superficie-2);
+      span { font-size: 12px; color: var(--fj-texto-suave); flex-basis: 100%; }
+      b { font-size: 20px; font-variant-numeric: tabular-nums; small { font-size: 12px; font-weight: 400; color: var(--fj-texto-suave); } }
+      button { margin-left: auto; } } } }
+
+@media (max-width: 1250px) { .colunas { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .equivalentes .eq { grid-template-columns: 1fr; } .destino .legenda { grid-template-columns: 1fr; } }

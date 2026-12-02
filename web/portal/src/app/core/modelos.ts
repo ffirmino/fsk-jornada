@@ -213,9 +213,55 @@ export interface SimulacaoPj {
   tabelas: { referencia: string; tabelas: { tipo: string; vigenciaInicio: string; fonte: string }[] };
 }
 
+// ---------- Calculadoras CLT, Cooperado e Comparativo ----------
+
+export interface TabelasUsadas { referencia: string; tabelas: { tipo: string; vigenciaInicio: string; fonte: string }[] }
+export type RegimeEmpregador = 'Simples' | 'SimplesAnexoIV' | 'LucroPresumidoOuReal';
+export interface EntradaClt {
+  salario: number; dependentes: number; horasExtras50: number; horasExtras100: number; horasNoturnas: number;
+  divisorHoras: number; diasUteis: number; diasDescanso: number; valeTransporteCusto: number; beneficiosEmpresa: number;
+  outrosDescontos: number; regime: RegimeEmpregador; rat: number | null; fap: number | null; terceiros: number | null;
+}
+export interface MensalClt {
+  salario: number; horasExtras: number; adicionalNoturno: number; dsr: number; bruto: number; inss: number; irrf: number; redutorIrrf: number;
+  descontoValeTransporte: number; outrosDescontos: number; liquido: number; fgts: number; aliquotaPatronal: number; encargosPatronais: number;
+  provisao13: number; provisaoFerias: number; encargosProvisoes: number; valeTransporteEmpresa: number; beneficios: number; custoEmpresa: number;
+}
+export interface AnualClt {
+  salarios: number; liquidoSalarios: number; feriasBruto: number; feriasInss: number; feriasIrrf: number; feriasLiquido: number;
+  decimoBruto: number; decimoInss: number; decimoIrrf: number; decimoLiquido: number; fgts: number; beneficios: number;
+  liquidoTotal: number; pacoteTotal: number; impostosEmpregado: number; custoEmpresa: number; encargosEmpresa: number;
+}
+export interface ResultadoClt { mensal: MensalClt; anual: AnualClt; memoria: LinhaMemoria[]; avisos: string[] }
+export interface SimulacaoClt { resultado: ResultadoClt; tabelas: TabelasUsadas }
+
+export interface EntradaCooperado { producao: number; taxaAdministrativa: number; fundos: number; dependentes: number; outrosDescontos: number; mesesNoAno: number }
+export interface ResultadoCooperado {
+  producao: number; taxaAdministrativa: number; fundos: number; remuneracao: number; inss: number; irrf: number; redutorIrrf: number;
+  outrosDescontos: number; liquido: number; liquidoAnual: number; custoAnualContratante: number; impostosAnuais: number; cargaTotal: number;
+  memoria: LinhaMemoria[]; avisos: string[];
+}
+export interface SimulacaoCooperado { resultado: ResultadoCooperado; tabelas: TabelasUsadas }
+
+export interface EntradaComparativo {
+  clt: EntradaClt; faturamentoPj: number | null; modoPj: ModoAnexo; despesasPj: number; mesesPj: number;
+  producaoCooperado: number | null; taxaCooperativa: number; mesesCooperado: number;
+}
+export interface ColunaComparativo {
+  modalidade: 'CLT' | 'PJ' | 'Cooperado'; valorMensal: number; rotuloValor: string; custoAnualContratante: number; liquidoAnual: number;
+  fgts: number; beneficios: number; totalAnual: number; mediaMensal: number; impostos: number; outrosCustos: number; carga: number; observacao: string;
+}
+export interface SimulacaoComparativo {
+  resultado: { colunas: ColunaComparativo[]; pjEquivalente: number; cooperadoEquivalente: number; avisos: string[] };
+  tabelas: TabelasUsadas;
+}
+
+export type TipoSimulacao = 'Pj' | 'Clt' | 'Cooperado' | 'Comparativo';
+export interface SimulacaoSalva { id: string; tipo: TipoSimulacao; nome: string; entrada: unknown; criadoEm: string; atualizadoEm: string | null }
+
 // ---------- Administração do sistema ----------
 
-export type TipoTabelaLegal = 'Inss' | 'Irrf' | 'SimplesAnexoIII' | 'SimplesAnexoV' | 'ParametrosPj';
+export type TipoTabelaLegal = 'Inss' | 'Irrf' | 'SimplesAnexoIII' | 'SimplesAnexoV' | 'ParametrosPj' | 'ParametrosTrabalho';
 export interface TabelaLegal { id: string; tipo: TipoTabelaLegal; vigenciaInicio: string; fonte: string; dados: unknown; criadoEm: string; }
 export interface PropostaTabela {
   id: string; tipo: TipoTabelaLegal; vigenciaInicio: string; fonte: string; origem: string; diferencas: string | null;

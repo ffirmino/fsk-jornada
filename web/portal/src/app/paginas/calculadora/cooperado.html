@@ -1,0 +1,79 @@
+<fj-simulacoes-salvas tipo="Cooperado" [entrada]="entrada()" [sugestaoNome]="nomeSugerido()" (abrir)="carregar($event)" />
+
+<div class="grade">
+  <form class="card entrada" (submit)="$event.preventDefault()">
+    <h3>Cooperativa de trabalho</h3>
+    <div class="campo"><label for="prod">Produção mensal faturada (R$)</label>
+      <input id="prod" type="number" min="0" step="100" [value]="entrada().producao" (input)="alterar('producao', numero($any($event.target).value))" />
+      <span class="dica">O que a cooperativa cobra do contratante pelo seu trabalho no mês.</span>
+    </div>
+    <div class="linha-campos">
+      <div class="campo"><label for="taxa">Taxa da cooperativa (%)</label>
+        <input id="taxa" type="number" min="0" max="99" step="0.5" [value]="entrada().taxaAdministrativa * 100" (input)="alterar('taxaAdministrativa', numero($any($event.target).value) / 100)" /></div>
+      <div class="campo"><label for="fun">Fundos e reservas (%)</label>
+        <input id="fun" type="number" min="0" max="99" step="0.5" [value]="entrada().fundos * 100" (input)="alterar('fundos', numero($any($event.target).value) / 100)" /></div>
+    </div>
+    <div class="linha-campos">
+      <div class="campo"><label for="dep">Dependentes (IR)</label>
+        <input id="dep" type="number" min="0" max="20" step="1" [value]="entrada().dependentes" (input)="alterar('dependentes', numero($any($event.target).value))" /></div>
+      <div class="campo"><label for="meses">Meses com produção no ano</label>
+        <input id="meses" type="number" min="1" max="12" step="1" [value]="entrada().mesesNoAno" (input)="alterar('mesesNoAno', numero($any($event.target).value))" /></div>
+    </div>
+    <div class="campo"><label for="out">Outros descontos (R$/mês)</label>
+      <input id="out" type="number" min="0" step="10" [value]="entrada().outrosDescontos" (input)="alterar('outrosDescontos', numero($any($event.target).value))" /></div>
+  </form>
+
+  <section class="saida">
+    @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+    @if (r(); as r) {
+      <div class="hero card-escuro" [class.calculando]="calculando()">
+        <div>
+          <span class="rotulo">No bolso por mês</span>
+          <b class="grande">{{ moeda(r.liquido) }}</b>
+          <small>{{ moeda(r.liquidoAnual) }} no ano · descontos {{ pct(r.cargaTotal) }} da produção</small>
+        </div>
+        <div class="resumo">
+          <div><span>Remuneração</span><b>{{ moeda(r.remuneracao) }}</b></div>
+          <div><span>INSS + IRRF</span><b>{{ moeda(r.inss + r.irrf) }}</b></div>
+          <div><span>Custo anual do contratante</span><b>{{ moeda(r.custoAnualContratante) }}</b></div>
+        </div>
+      </div>
+
+      <div class="card destino">
+        <h3>Para onde vai a produção</h3>
+        <div class="barra" role="img" [attr.aria-label]="'Distribuição de ' + moeda(r.producao)">
+          @for (f of fatias(); track f.chave) {
+            @if (f.valor > 0) { <span class="seg" [class]="'seg s-' + f.cor" [style.flex-grow]="f.valor" [attr.title]="f.rotulo + ': ' + moeda(f.valor) + ' (' + f.pct.toFixed(1) + '%)'"></span> }
+          }
+        </div>
+        <ul class="legenda">
+          @for (f of fatias(); track f.chave) {
+            <li [class.zero]="f.valor <= 0"><i [class]="'s-' + f.cor"></i><span>{{ f.rotulo }}</span><b>{{ moeda(f.valor) }}</b><small>{{ f.pct.toFixed(1) }}%</small></li>
+          }
+        </ul>
+      </div>
+
+      @if (r.avisos.length) {
+        <ul class="avisos">@for (a of r.avisos; track a) { <li><fj-icone nome="alerta" [tamanho]="14" /> {{ a }}</li> }</ul>
+      }
+
+      <div class="card memoria">
+        <button class="cabeca" type="button" (click)="memoriaAberta.set(!memoriaAberta())" [attr.aria-expanded]="memoriaAberta()">
+          <h3>Memória de cálculo</h3><span>{{ memoriaAberta() ? 'Ocultar' : 'Ver passo a passo' }}</span>
+        </button>
+        @if (memoriaAberta()) {
+          @for (g of memoria(); track g.grupo) {
+            <h4>{{ g.grupo }}</h4>
+            <dl>@for (l of g.linhas; track $index) { <div><dt>{{ l.descricao }}<small>{{ l.conta }}</small></dt><dd>{{ moeda(l.valor) }}</dd></div> }</dl>
+          }
+        }
+      </div>
+
+      <p class="fontes">Tabelas vigentes em {{ data(simulacao()!.tabelas.referencia) }}:
+        @for (t of simulacao()!.tabelas.tabelas; track t.tipo) { @if (t.tipo === 'Inss' || t.tipo === 'Irrf' || t.tipo === 'ParametrosTrabalho') { <span>{{ t.fonte }}</span> } }
+        · Taxa e fundos variam por cooperativa; confirme no estatuto e com a sua contabilidade.</p>
+    } @else if (!erro()) {
+      <div class="carregando">Calculando…</div>
+    }
+  </section>
+</div>

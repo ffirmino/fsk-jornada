@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { mensagemDeErro } from '../../core/erro';
 import { CenarioPj, EntradaPj, LinhaMemoria, ModoAnexo, SimulacaoPj } from '../../core/modelos';
 import { Icone } from '../../layout/icone';
+import { SimulacoesSalvas } from './simulacoes-salvas';
 
 interface Fatia { chave: string; rotulo: string; valor: number; pct: number; }
 
@@ -12,7 +13,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 /** Calculadora PJ: quanto fica no bolso no Simples (III/V com Fator R) e qual pró-labore rende mais. */
 @Component({
   selector: 'fj-calculadora',
-  imports: [Icone],
+  imports: [Icone, SimulacoesSalvas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calculadora.html',
   styleUrl: './calculadora.scss',
@@ -63,6 +64,21 @@ export class Calculadora {
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
     void this.simular();
+  }
+
+  /** O que vai para "salvar": pró-labore nulo = ideal; receita de 12 meses só nas opções avançadas. */
+  protected readonly entradaParaSalvar = computed(() => {
+    const e = this.entrada();
+    return { ...e, proLabore: this.calcularIdeal() ? null : e.proLabore, rbt12: this.avancado() ? e.rbt12 : null };
+  });
+  protected readonly nomeSugerido = computed(() => `PJ ${brl.format(this.entrada().faturamentoMensal)}/mês`);
+
+  protected carregar(salva: unknown): void {
+    const e = { ...this.entrada(), ...(salva as Partial<EntradaPj>) };
+    this.entrada.set(e);
+    this.calcularIdeal.set(e.proLabore === null || e.proLabore === undefined);
+    this.avancado.set(!!e.rbt12 || e.folhaFuncionariosMensal > 0);
+    this.agendar(0);
   }
 
   protected alterar<K extends keyof EntradaPj>(campo: K, valor: EntradaPj[K]): void {

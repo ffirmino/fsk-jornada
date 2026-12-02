@@ -82,13 +82,20 @@ public sealed class TabelasLegaisCasosDeUso(IJornadaDbContext db, IContextoExecu
             case TipoTabelaLegal.Inss:
                 Caso("Salário mínimo", t => t.Inss.SalarioMinimo);
                 Caso("Teto", t => t.Inss.Teto);
-                Caso("INSS de empregado com R$ 3.000", t => InssEmpregado(3000, t.Inss));
-                Caso("INSS de empregado no teto", t => InssEmpregado(t.Inss.Teto, t.Inss));
+                Caso("INSS de empregado com R$ 3.000", t => Previdencia.InssEmpregado(3000, t.Inss));
+                Caso("INSS de empregado no teto", t => Previdencia.InssEmpregado(t.Inss.Teto, t.Inss));
                 Caso("INSS do sócio com pró-labore de R$ 10.000", t => Math.Round(Math.Min(10000, t.Inss.Teto) * t.Inss.AliquotaContribuinteIndividual, 2));
                 break;
             case TipoTabelaLegal.Irrf:
                 foreach (var r in new[] { 3000m, 5000m, 6000m, 7350m, 10000m })
                     Caso($"IRRF de R$ {r:N0} (desconto simplificado)", t => CalculadoraPj.Irrf(r, 0, 0, t.Irrf).Imposto);
+                break;
+            case TipoTabelaLegal.ParametrosTrabalho:
+                Caso("Custo anual de CLT com R$ 5.000 no Simples", t => CalculadoraClt.Calcular(new EntradaClt(5000), t).Anual.CustoEmpresa);
+                Caso("Custo anual de CLT com R$ 5.000 no Lucro Presumido",
+                    t => CalculadoraClt.Calcular(new EntradaClt(5000, Regime: RegimeEmpregador.LucroPresumidoOuReal), t).Anual.CustoEmpresa);
+                Caso("FGTS anual de CLT com R$ 5.000", t => CalculadoraClt.Calcular(new EntradaClt(5000), t).Anual.Fgts);
+                Caso("Líquido de cooperado com produção de R$ 10.000", t => CalculadoraCooperado.Calcular(new EntradaCooperado(10000), t).Liquido);
                 break;
             default:
                 foreach (var f in new[] { 10000m, 20000m, 60000m, 150000m })
@@ -198,6 +205,13 @@ public sealed class TabelasLegaisCasosDeUso(IJornadaDbContext db, IContextoExecu
                     Exigir(s.Anexo == (tipo == TipoTabelaLegal.SimplesAnexoIII ? "III" : "V"), "O campo \"anexo\" não confere com o tipo.");
                     Faixas(s.Faixas, ultimaSemLimite: false, $"Anexo {s.Anexo}");
                     return JsonTabelas.Serializar(s);
+                case TipoTabelaLegal.ParametrosTrabalho:
+                    var w = JsonTabelas.Ler<ParametrosTrabalho>(dados);
+                    decimal[] pcts = [w.Fgts, w.InssPatronal, w.RatPadrao, w.TerceirosPadrao, w.AliquotaCooperado, w.LimiteDescontoValeTransporte, w.AdicionalNoturno];
+                    Exigir(pcts.All(x => x is >= 0 and < 1), "Percentuais do trabalho fora de 0–100% (use 0,08 para 8%).");
+                    Exigir(w.FapPadrao is >= 0.5m and <= 2m, "FAP fora de 0,5 a 2,0.");
+                    Exigir(w.Fgts > 0 && w.InssPatronal > 0 && w.AliquotaCooperado > 0, "FGTS, INSS patronal e alíquota do cooperado precisam ser positivos.");
+                    return JsonTabelas.Serializar(w);
                 default:
                     var p = JsonTabelas.Ler<ParametrosPj>(dados);
                     Exigir(p.FatorRMinimo is > 0 and < 1 && p.DividendosAliquota is >= 0 and < 1, "Percentuais fora de 0–100%.");
@@ -238,10 +252,10 @@ public sealed class TabelasLegaisCasosDeUso(IJornadaDbContext db, IContextoExecu
     {
         var todas = await db.TabelasLegais.AsNoTracking().Where(t => t.VigenciaInicio <= data).ToListAsync(ct);
         var v = todas.GroupBy(t => t.Tipo).ToDictionary(g => g.Key, g => g.OrderByDescending(t => t.VigenciaInicio).First().Dados);
-        if (v.Count < 5) return null;
+        if (v.Count < 6) return null;
         return new TabelasVigentes(JsonTabelas.Ler<TabelaInss>(v[TipoTabelaLegal.Inss]), JsonTabelas.Ler<TabelaIrrf>(v[TipoTabelaLegal.Irrf]),
             JsonTabelas.Ler<TabelaSimples>(v[TipoTabelaLegal.SimplesAnexoIII]), JsonTabelas.Ler<TabelaSimples>(v[TipoTabelaLegal.SimplesAnexoV]),
-            JsonTabelas.Ler<ParametrosPj>(v[TipoTabelaLegal.ParametrosPj]), []);
+            JsonTabelas.Ler<ParametrosPj>(v[TipoTabelaLegal.ParametrosPj]), JsonTabelas.Ler<ParametrosTrabalho>(v[TipoTabelaLegal.ParametrosTrabalho]), []);
     }
 
     private static TabelasVigentes Substituir(TabelasVigentes? t, TipoTabelaLegal tipo, string dados)
@@ -253,23 +267,11 @@ public sealed class TabelasLegaisCasosDeUso(IJornadaDbContext db, IContextoExecu
             TipoTabelaLegal.Irrf => b with { Irrf = JsonTabelas.Ler<TabelaIrrf>(dados) },
             TipoTabelaLegal.SimplesAnexoIII => b with { AnexoIII = JsonTabelas.Ler<TabelaSimples>(dados) },
             TipoTabelaLegal.SimplesAnexoV => b with { AnexoV = JsonTabelas.Ler<TabelaSimples>(dados) },
+            TipoTabelaLegal.ParametrosTrabalho => b with { Trabalho = JsonTabelas.Ler<ParametrosTrabalho>(dados) },
             _ => b with { Parametros = JsonTabelas.Ler<ParametrosPj>(dados) },
         };
     }
 
-    /// <summary>INSS progressivo do empregado (soma por faixa).</summary>
-    public static decimal InssEmpregado(decimal salario, TabelaInss t)
-    {
-        decimal total = 0, piso = 0;
-        foreach (var f in t.FaixasEmpregado)
-        {
-            var teto = Math.Min(salario, f.Ate ?? salario);
-            if (teto > piso) total += Math.Round((teto - piso) * f.Aliquota, 2, MidpointRounding.AwayFromZero);
-            piso = f.Ate ?? piso;
-            if (salario <= piso) break;
-        }
-        return total;
-    }
 
     /// <summary>Lista campo a campo o que mudou (no máximo 30 linhas).</summary>
     public static string Diferencas(string antes, string depois)

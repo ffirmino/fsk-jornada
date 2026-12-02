@@ -33,7 +33,17 @@ public static class Tabelas2026
     public static readonly ParametrosPj Parametros = new(FatorRMinimo: 0.28m, DividendosLimiteMensal: 50000m, DividendosAliquota: 0.10m,
         IrpfmLimiteAnual: 600000m, LimiteSimples: 4800000m);
 
-    public static TabelasVigentes Todas() => new(Inss, Irrf, AnexoIII, AnexoV, Parametros,
+    /// <summary>
+    /// FGTS: Lei 8.036/1990, art. 15. INSS patronal e RAT: Lei 8.212/1991, art. 22, I e II. FAP: Decreto 3.048/1999, art. 202-A.
+    /// Terceiros: 5,8% (salário-educação 2,5% + INCRA 0,2% + Sistema S 2,5% + Sebrae 0,6%), comércio e serviços.
+    /// Cooperado: 20% como contribuinte individual (Lei 10.666/2003, art. 4º; ADI RFB nº 5/2015).
+    /// Vale-transporte: desconto até 6% do salário-base (Lei 7.418/1985, art. 4º). Adicional noturno: 20% (CLT, art. 73).
+    /// </summary>
+    public static readonly ParametrosTrabalho Trabalho = new(Fgts: 0.08m, InssPatronal: 0.20m, RatPadrao: 0.02m, FapPadrao: 1.0m,
+        TerceirosPadrao: 0.058m, AliquotaCooperado: 0.20m, LimiteDescontoValeTransporte: 0.06m, AdicionalNoturno: 0.20m);
+
+    public static TabelasVigentes Todas() => new(Inss, Irrf, AnexoIII, AnexoV, Parametros, Trabalho,
         ["INSS: Portaria Interministerial MPS/MF nº 13/2026", "IRRF: Lei 15.191/2025 e redução da Lei 15.270/2025",
-         "Simples Nacional: LC 123/2006, anexos III e V", "Dividendos e IRPFM: Lei 15.270/2025"]);
+         "Simples Nacional: LC 123/2006, anexos III e V", "Dividendos e IRPFM: Lei 15.270/2025",
+         "Encargos: Leis 8.036/1990, 8.212/1991, 10.666/2003 e 7.418/1985"]);
 }

@@ -41,8 +41,14 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/fechamento/fechamento').then(m => m.Fechamento),
       },
       {
-        path: 'calculadora', title: 'Calculadora PJ · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.Calculadoras },
-        loadComponent: () => import('./paginas/calculadora/calculadora').then(m => m.Calculadora),
+        path: 'calculadora', canActivate: [exigePermissao], data: { permissao: Permissao.Calculadoras },
+        loadComponent: () => import('./paginas/calculadora/calculadoras').then(m => m.Calculadoras),
+        children: [
+          { path: '', title: 'Calculadora PJ · FSK Jornada', loadComponent: () => import('./paginas/calculadora/calculadora').then(m => m.Calculadora) },
+          { path: 'clt', title: 'Calculadora CLT · FSK Jornada', loadComponent: () => import('./paginas/calculadora/clt').then(m => m.CalculadoraCltPagina) },
+          { path: 'cooperado', title: 'Calculadora do cooperado · FSK Jornada', loadComponent: () => import('./paginas/calculadora/cooperado').then(m => m.CalculadoraCooperadoPagina) },
+          { path: 'comparativo', title: 'CLT × PJ × Cooperado · FSK Jornada', loadComponent: () => import('./paginas/calculadora/comparativo').then(m => m.ComparativoPagina) },
+        ],
       },
       {
         path: 'administracao', title: 'Administração · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.SistemaAdministrar },

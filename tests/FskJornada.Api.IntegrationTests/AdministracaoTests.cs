@@ -37,6 +37,33 @@ public sealed class AdministracaoTests(BancoFixture banco)
     }
 
     [Fact]
+    public async Task Parametros_do_trabalho_tem_validacao_e_conferencia_propria()
+    {
+        var sa = await banco.ClienteDeAsync(BancoFixture.SuperAdmin);
+        object Dados(decimal fgts, decimal fap = 1.0m) => new
+        {
+            fgts, inssPatronal = 0.20m, ratPadrao = 0.02m, fapPadrao = fap, terceirosPadrao = 0.058m,
+            aliquotaCooperado = 0.20m, limiteDescontoValeTransporte = 0.06m, adicionalNoturno = 0.20m,
+        };
+
+        var ruim = await sa.PostAsJsonAsync("/api/v1/admin/tabelas/propostas",
+            new { tipo = "ParametrosTrabalho", vigenciaInicio = "2027-03-01", fonte = "Teste", dados = Dados(0.09m, fap: 3) });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, ruim.StatusCode);
+
+        var r = await sa.PostAsJsonAsync("/api/v1/admin/tabelas/propostas",
+            new { tipo = "ParametrosTrabalho", vigenciaInicio = "2027-03-01", fonte = "Lei de teste do FGTS", dados = Dados(0.09m) });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var id = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var casos = await sa.GetFromJsonAsync<JsonElement>($"/api/v1/admin/tabelas/propostas/{id}/conferencia");
+        var fgts = casos.EnumerateArray().Single(c => c.GetProperty("caso").GetString()!.StartsWith("FGTS anual"));
+        Assert.Equal(5333.33m, fgts.GetProperty("atual").GetDecimal());
+        Assert.Equal(6000m, fgts.GetProperty("proposto").GetDecimal());
+
+        Assert.Equal(HttpStatusCode.OK, (await sa.PostAsJsonAsync($"/api/v1/admin/tabelas/propostas/{id}/descartar", new { motivo = "teste" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Proposta_manual_conferida_e_aplicada_vale_a_partir_da_vigencia()
     {
         var sa = await banco.ClienteDeAsync(BancoFixture.SuperAdmin);

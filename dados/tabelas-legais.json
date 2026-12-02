@@ -165,6 +165,21 @@
           }
         ]
       }
+    },
+    {
+      "tipo": "ParametrosTrabalho",
+      "vigenciaInicio": "2026-01-01",
+      "fonte": "Lei nº 8.036/1990 (FGTS); Lei nº 8.212/1991, art. 22 (patronal e RAT); Decreto nº 3.048/1999, art. 202-A (FAP); Lei nº 10.666/2003, art. 4º e ADI RFB nº 5/2015 (cooperado); Lei nº 7.418/1985 (VT); CLT, art. 73",
+      "dados": {
+        "fgts": 0.08,
+        "inssPatronal": 0.2,
+        "ratPadrao": 0.02,
+        "fapPadrao": 1.0,
+        "terceirosPadrao": 0.058,
+        "aliquotaCooperado": 0.2,
+        "limiteDescontoValeTransporte": 0.06,
+        "adicionalNoturno": 0.2
+      }
     }
   ]
 }

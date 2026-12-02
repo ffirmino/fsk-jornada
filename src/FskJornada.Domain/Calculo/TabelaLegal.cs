@@ -2,7 +2,7 @@ using FskJornada.Domain.Comum;
 
 namespace FskJornada.Domain.Calculo;
 
-public enum TipoTabelaLegal { Inss = 1, Irrf = 2, SimplesAnexoIII = 3, SimplesAnexoV = 4, ParametrosPj = 5 }
+public enum TipoTabelaLegal { Inss = 1, Irrf = 2, SimplesAnexoIII = 3, SimplesAnexoV = 4, ParametrosPj = 5, ParametrosTrabalho = 6 }
 
 /// <summary>
 /// Tabela legal com vigência (INSS, IRRF, anexos do Simples, parâmetros). Global: vale para todas as empresas.

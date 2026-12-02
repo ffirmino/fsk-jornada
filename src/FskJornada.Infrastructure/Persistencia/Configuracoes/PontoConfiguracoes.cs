@@ -188,6 +188,19 @@ internal sealed class PropostaTabelaLegalConfig : IEntityTypeConfiguration<Domai
     }
 }
 
+internal sealed class SimulacaoConfig : IEntityTypeConfiguration<Domain.Calculo.Simulacao>
+{
+    public void Configure(EntityTypeBuilder<Domain.Calculo.Simulacao> b)
+    {
+        b.ToTable("simulacao", Schemas.Calculo);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Nome).HasMaxLength(120).IsRequired();
+        b.Property(x => x.Entrada).HasColumnType("jsonb").IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.UsuarioId, x.Tipo });
+    }
+}
+
 internal sealed class VerificacaoCadeiaConfig : IEntityTypeConfiguration<VerificacaoCadeia>
 {
     public void Configure(EntityTypeBuilder<VerificacaoCadeia> b)

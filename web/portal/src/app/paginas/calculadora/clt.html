@@ -1,0 +1,142 @@
+<fj-simulacoes-salvas tipo="Clt" [entrada]="entrada()" [sugestaoNome]="nomeSugerido()" (abrir)="carregar($event)" />
+
+<div class="grade">
+  <form class="card entrada" (submit)="$event.preventDefault()">
+    <h3>Contrato CLT</h3>
+    <div class="campo"><label for="sal">Salário mensal (R$)</label>
+      <input id="sal" type="number" min="0" step="100" [value]="entrada().salario" (input)="alterar('salario', numero($any($event.target).value))" />
+    </div>
+    <div class="campo"><label for="reg">Regime da empresa</label>
+      <select id="reg" [value]="entrada().regime" (change)="alterar('regime', $any($event.target).value)">
+        @for (x of regimes; track x.valor) { <option [value]="x.valor">{{ x.rotulo }}</option> }
+      </select>
+      <span class="dica">Define o INSS patronal: no Simples (exceto anexo IV) ele já está no DAS.</span>
+    </div>
+    <div class="campo"><label for="dep">Dependentes (IR)</label>
+      <input id="dep" type="number" min="0" max="20" step="1" [value]="entrada().dependentes" (input)="alterar('dependentes', numero($any($event.target).value))" />
+    </div>
+
+    <button class="link" type="button" (click)="avancado.set(!avancado())">{{ avancado() ? 'Menos opções' : 'Mais opções (horas extras, benefícios, encargos)' }}</button>
+    @if (avancado()) {
+      <div class="linha-campos">
+        <div class="campo"><label for="he50">Horas extras 50% (h/mês)</label>
+          <input id="he50" type="number" min="0" step="1" [value]="entrada().horasExtras50" (input)="alterar('horasExtras50', numero($any($event.target).value))" /></div>
+        <div class="campo"><label for="he100">Horas extras 100%</label>
+          <input id="he100" type="number" min="0" step="1" [value]="entrada().horasExtras100" (input)="alterar('horasExtras100', numero($any($event.target).value))" /></div>
+      </div>
+      <div class="linha-campos">
+        <div class="campo"><label for="not">Horas noturnas (h/mês)</label>
+          <input id="not" type="number" min="0" step="1" [value]="entrada().horasNoturnas" (input)="alterar('horasNoturnas', numero($any($event.target).value))" /></div>
+        <div class="campo"><label for="div">Divisor de horas</label>
+          <input id="div" type="number" min="100" max="240" step="1" [value]="entrada().divisorHoras" (input)="alterar('divisorHoras', numero($any($event.target).value))" /></div>
+      </div>
+      <div class="linha-campos">
+        <div class="campo"><label for="du">Dias úteis no mês</label>
+          <input id="du" type="number" min="1" max="31" [value]="entrada().diasUteis" (input)="alterar('diasUteis', numero($any($event.target).value))" /></div>
+        <div class="campo"><label for="dd">Domingos e feriados</label>
+          <input id="dd" type="number" min="0" max="15" [value]="entrada().diasDescanso" (input)="alterar('diasDescanso', numero($any($event.target).value))" /></div>
+      </div>
+      <div class="linha-campos">
+        <div class="campo"><label for="vt">Vale-transporte (custo/mês)</label>
+          <input id="vt" type="number" min="0" step="10" [value]="entrada().valeTransporteCusto" (input)="alterar('valeTransporteCusto', numero($any($event.target).value))" /></div>
+        <div class="campo"><label for="ben">Benefícios (VR, VA, saúde)</label>
+          <input id="ben" type="number" min="0" step="50" [value]="entrada().beneficiosEmpresa" (input)="alterar('beneficiosEmpresa', numero($any($event.target).value))" /></div>
+      </div>
+      <div class="campo"><label for="out">Outros descontos do empregado (R$/mês)</label>
+        <input id="out" type="number" min="0" step="10" [value]="entrada().outrosDescontos" (input)="alterar('outrosDescontos', numero($any($event.target).value))" /></div>
+      @if (entrada().regime !== 'Simples') {
+        <div class="linha-campos tres">
+          <div class="campo"><label for="rat">RAT (%)</label>
+            <input id="rat" type="number" min="0" max="3" step="1" placeholder="2" [value]="entrada().rat === null ? '' : entrada().rat! * 100" (input)="alterar('rat', opcional($any($event.target).value, 100))" /></div>
+          <div class="campo"><label for="fap">FAP</label>
+            <input id="fap" type="number" min="0.5" max="2" step="0.1" placeholder="1,0" [value]="entrada().fap ?? ''" (input)="alterar('fap', opcional($any($event.target).value))" /></div>
+          @if (entrada().regime === 'LucroPresumidoOuReal') {
+            <div class="campo"><label for="ter">Terceiros (%)</label>
+              <input id="ter" type="number" min="0" max="20" step="0.1" placeholder="5,8" [value]="entrada().terceiros === null ? '' : entrada().terceiros! * 100" (input)="alterar('terceiros', opcional($any($event.target).value, 100))" /></div>
+          }
+        </div>
+        <span class="dica">Vazio = padrão (RAT 2%, FAP 1,0, terceiros 5,8%). Os da sua empresa estão na GFIP/eSocial.</span>
+      }
+    }
+  </form>
+
+  <section class="saida">
+    @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+    @if (r(); as r) {
+      <div class="hero card-escuro" [class.calculando]="calculando()">
+        <div>
+          <span class="rotulo">Líquido por mês</span>
+          <b class="grande">{{ moeda(r.mensal.liquido) }}</b>
+          <small>bruto {{ moeda(r.mensal.bruto) }} · INSS {{ moeda(r.mensal.inss) }} · IRRF {{ moeda(r.mensal.irrf) }}</small>
+        </div>
+        <div class="resumo">
+          <div><span>Pacote no ano</span><b>{{ moeda(r.anual.pacoteTotal) }}</b></div>
+          <div><span>Custo mensal da empresa</span><b>{{ moeda(r.mensal.custoEmpresa) }}</b></div>
+          <div><span>Custo ÷ salário</span><b>{{ (r.mensal.custoEmpresa / entrada().salario).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) }}×</b></div>
+        </div>
+      </div>
+
+      <div class="duas">
+        <div class="card bloco-num">
+          <h3>O ano do empregado</h3>
+          <dl>
+            <div><dt>11 salários líquidos</dt><dd>{{ moeda(r.anual.liquidoSalarios) }}</dd></div>
+            <div><dt>Férias + 1/3 <small>{{ moeda(r.anual.feriasBruto) }} brutos</small></dt><dd>{{ moeda(r.anual.feriasLiquido) }}</dd></div>
+            <div><dt>13º salário <small>tributação exclusiva</small></dt><dd>{{ moeda(r.anual.decimoLiquido) }}</dd></div>
+            <div><dt>FGTS depositado <small>8% × 13⅓ salários</small></dt><dd>{{ moeda(r.anual.fgts) }}</dd></div>
+            @if (r.anual.beneficios > 0) { <div><dt>Benefícios</dt><dd>{{ moeda(r.anual.beneficios) }}</dd></div> }
+            <div class="total"><dt>Pacote anual</dt><dd>{{ moeda(r.anual.pacoteTotal) }}</dd></div>
+          </dl>
+        </div>
+        <div class="card bloco-num">
+          <h3>O ano da empresa</h3>
+          <dl>
+            <div><dt>Salários, 13º e 1/3 de férias</dt><dd>{{ moeda(r.anual.salarios + r.anual.decimoBruto + r.anual.feriasBruto - r.mensal.bruto) }}</dd></div>
+            <div><dt>FGTS</dt><dd>{{ moeda(r.anual.fgts) }}</dd></div>
+            <div><dt>INSS patronal <small>{{ entrada().regime === 'Simples' ? 'já no DAS do Simples' : pct(r.mensal.aliquotaPatronal, 3) }}</small></dt><dd>{{ moeda(r.anual.encargosEmpresa - r.anual.fgts) }}</dd></div>
+            @if (r.mensal.valeTransporteEmpresa + r.anual.beneficios > 0) {
+              <div><dt>Vale-transporte e benefícios</dt><dd>{{ moeda(11 * r.mensal.valeTransporteEmpresa + r.anual.beneficios) }}</dd></div>
+            }
+            <div class="total"><dt>Custo anual</dt><dd>{{ moeda(r.anual.custoEmpresa) }}</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card destino">
+        <h3>Para onde vai o custo mensal da empresa</h3>
+        <div class="barra" role="img" [attr.aria-label]="'Composição de ' + moeda(r.mensal.custoEmpresa)">
+          @for (f of custo(); track f.chave) {
+            @if (f.valor > 0) { <span class="seg" [class]="'seg s-' + f.cor" [style.flex-grow]="f.valor" [attr.title]="f.rotulo + ': ' + moeda(f.valor) + ' (' + f.pct.toFixed(1) + '%)'"></span> }
+          }
+        </div>
+        <ul class="legenda">
+          @for (f of custo(); track f.chave) {
+            <li [class.zero]="f.valor <= 0"><i [class]="'s-' + f.cor"></i><span>{{ f.rotulo }}</span><b>{{ moeda(f.valor) }}</b><small>{{ f.pct.toFixed(1) }}%</small></li>
+          }
+        </ul>
+      </div>
+
+      @if (r.avisos.length) {
+        <ul class="avisos">@for (a of r.avisos; track a) { <li><fj-icone nome="alerta" [tamanho]="14" /> {{ a }}</li> }</ul>
+      }
+
+      <div class="card memoria">
+        <button class="cabeca" type="button" (click)="memoriaAberta.set(!memoriaAberta())" [attr.aria-expanded]="memoriaAberta()">
+          <h3>Memória de cálculo</h3><span>{{ memoriaAberta() ? 'Ocultar' : 'Ver passo a passo' }}</span>
+        </button>
+        @if (memoriaAberta()) {
+          @for (g of memoria(); track g.grupo) {
+            <h4>{{ g.grupo }}</h4>
+            <dl>@for (l of g.linhas; track $index) { <div><dt>{{ l.descricao }}<small>{{ l.conta }}</small></dt><dd>{{ moeda(l.valor) }}</dd></div> }</dl>
+          }
+        }
+      </div>
+
+      <p class="fontes">Tabelas vigentes em {{ data(simulacao()!.tabelas.referencia) }}:
+        @for (t of simulacao()!.tabelas.tabelas; track t.tipo) { @if (t.tipo === 'Inss' || t.tipo === 'Irrf' || t.tipo === 'ParametrosTrabalho') { <span>{{ t.fonte }}</span> } }
+        · Simulação para planejamento; confirme com a sua contabilidade.</p>
+    } @else if (!erro()) {
+      <div class="carregando">Calculando…</div>
+    }
+  </section>
+</div>

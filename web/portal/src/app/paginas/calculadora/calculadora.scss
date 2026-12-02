@@ -59,3 +59,13 @@ h3 { font-size: 15px; margin: 0 0 14px; }
 .fontes { font-size: 11px; color: var(--fj-texto-suave); margin: 0; span + span::before { content: ' · '; } }
 
 @media (max-width: 1100px) { .grade { grid-template-columns: 1fr; } .entrada { position: static; } .destino .legenda { grid-template-columns: 1fr 1fr; } }
+
+/* Compartilhado pelas abas CLT, Cooperado e Comparativo */
+.linha-campos.tres { grid-template-columns: repeat(3, 1fr); }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.bloco-num { padding: 20px 22px;
+  dl { margin: 0; div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px dashed var(--fj-borda); font-size: 13px;
+    &.total { border-bottom: 0; border-top: 1.5px solid var(--fj-borda); margin-top: 4px; padding-top: 10px; font-weight: 700; } }
+    dt small { display: block; font-size: 11px; color: var(--fj-texto-suave); font-weight: 400; }
+    dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } } }
+@media (max-width: 1100px) { .duas { grid-template-columns: 1fr; } }

@@ -1,0 +1,124 @@
+<fj-simulacoes-salvas tipo="Comparativo" [entrada]="entrada()" [sugestaoNome]="nomeSugerido()" (abrir)="carregar($event)" />
+
+<div class="grade">
+  <form class="card entrada" (submit)="$event.preventDefault()">
+    <h3>CLT</h3>
+    <div class="campo"><label for="sal">Salário mensal (R$)</label>
+      <input id="sal" type="number" min="0" step="100" [value]="entrada().clt.salario" (input)="alterarClt('salario', numero($any($event.target).value))" /></div>
+    <div class="campo"><label for="reg">Regime da empresa</label>
+      <select id="reg" [value]="entrada().clt.regime" (change)="alterarClt('regime', $any($event.target).value)">
+        @for (x of regimes; track x.valor) { <option [value]="x.valor">{{ x.rotulo }}</option> }
+      </select></div>
+    <div class="linha-campos">
+      <div class="campo"><label for="ben">Benefícios (R$/mês)</label>
+        <input id="ben" type="number" min="0" step="50" [value]="entrada().clt.beneficiosEmpresa" (input)="alterarClt('beneficiosEmpresa', numero($any($event.target).value))" /></div>
+      <div class="campo"><label for="dep">Dependentes (IR)</label>
+        <input id="dep" type="number" min="0" max="20" [value]="entrada().clt.dependentes" (input)="alterarClt('dependentes', numero($any($event.target).value))" /></div>
+    </div>
+    <span class="dica">VR, VA e plano de saúde pagos pela empresa: entram no pacote e no custo do CLT.</span>
+
+    <h3 class="secao">PJ</h3>
+    <label class="marcar"><input type="checkbox" [checked]="entrada().faturamentoPj === null" (change)="mesmoCusto('faturamentoPj', $any($event.target).checked)" /> Mesmo custo anual do CLT</label>
+    @if (entrada().faturamentoPj !== null) {
+      <div class="campo"><label for="fat">Faturamento mensal (R$)</label>
+        <input id="fat" type="number" min="0" step="100" [value]="entrada().faturamentoPj" (input)="alterar('faturamentoPj', numero($any($event.target).value))" /></div>
+    }
+    <div class="linha-campos">
+      <div class="campo"><label for="mpj">Meses faturados no ano</label>
+        <input id="mpj" type="number" min="1" max="12" [value]="entrada().mesesPj" (input)="alterar('mesesPj', numero($any($event.target).value))" /></div>
+      <div class="campo"><label for="desp">Despesas (R$/mês)</label>
+        <input id="desp" type="number" min="0" step="50" [value]="entrada().despesasPj" (input)="alterar('despesasPj', numero($any($event.target).value))" /></div>
+    </div>
+    <span class="dica">Um mês sem faturar faz o papel das férias que o PJ não recebe.</span>
+
+    <h3 class="secao">Cooperado</h3>
+    <label class="marcar"><input type="checkbox" [checked]="entrada().producaoCooperado === null" (change)="mesmoCusto('producaoCooperado', $any($event.target).checked)" /> Mesmo custo anual do CLT</label>
+    @if (entrada().producaoCooperado !== null) {
+      <div class="campo"><label for="prod">Produção mensal (R$)</label>
+        <input id="prod" type="number" min="0" step="100" [value]="entrada().producaoCooperado" (input)="alterar('producaoCooperado', numero($any($event.target).value))" /></div>
+    }
+    <div class="linha-campos">
+      <div class="campo"><label for="taxa">Taxa da cooperativa (%)</label>
+        <input id="taxa" type="number" min="0" max="99" step="0.5" [value]="entrada().taxaCooperativa * 100" (input)="alterar('taxaCooperativa', numero($any($event.target).value) / 100)" /></div>
+      <div class="campo"><label for="mco">Meses com produção</label>
+        <input id="mco" type="number" min="1" max="12" [value]="entrada().mesesCooperado" (input)="alterar('mesesCooperado', numero($any($event.target).value))" /></div>
+    </div>
+  </form>
+
+  <section class="saida">
+    @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+    @if (r(); as r) {
+      @if (melhor(); as m) {
+        <div class="hero card-escuro" [class.calculando]="calculando()">
+          <div>
+            <span class="rotulo">Mais vantajoso para o profissional</span>
+            <b class="grande">{{ m.modalidade }}</b>
+            <small>{{ moeda(m.totalAnual) }} no ano · {{ moeda(m.mediaMensal) }} por mês em média
+              @if (segundo(); as s) { · {{ moeda(m.totalAnual - s.totalAnual) }} a mais que {{ s.modalidade }} }</small>
+          </div>
+        </div>
+      }
+
+      <div class="colunas">
+        @for (c of r.colunas; track c.modalidade) {
+          <div class="card coluna" [class.vencedora]="c === melhor()">
+            <h3>{{ c.modalidade }} @if (c === melhor()) { <span class="chip ok">melhor</span> }</h3>
+            <span class="valor-base">{{ moeda(c.valorMensal) }} <small>de {{ c.rotuloValor }}/mês</small></span>
+            <dl>
+              <div><dt>Líquido no ano</dt><dd>{{ moeda(c.liquidoAnual) }}</dd></div>
+              @if (c.fgts > 0) { <div><dt>FGTS</dt><dd>{{ moeda(c.fgts) }}</dd></div> }
+              @if (c.beneficios > 0) { <div><dt>Benefícios</dt><dd>{{ moeda(c.beneficios) }}</dd></div> }
+              <div class="total"><dt>Total no ano</dt><dd>{{ moeda(c.totalAnual) }}</dd></div>
+              <div><dt>Média por mês</dt><dd>{{ moeda(c.mediaMensal) }}</dd></div>
+              <div><dt>Custo do contratante</dt><dd>{{ moeda(c.custoAnualContratante) }}</dd></div>
+              <div><dt>Impostos, encargos e taxas</dt><dd>{{ pct(c.carga) }}</dd></div>
+            </dl>
+            <p class="obs">{{ c.observacao }}</p>
+          </div>
+        }
+      </div>
+
+      <div class="card destino">
+        <h3>Do que o contratante paga no ano</h3>
+        <div class="linhas">
+          @for (l of linhas(); track l.coluna.modalidade) {
+            <div class="linha">
+              <span class="nome">{{ l.coluna.modalidade }}</span>
+              <div class="trilho">
+                <div class="barra" [style.width.%]="l.largura" role="img"
+                     [attr.aria-label]="l.coluna.modalidade + ': ' + moeda(l.coluna.custoAnualContratante) + ' no ano, ' + moeda(l.coluna.totalAnual) + ' ficam com o profissional'">
+                  @for (p of l.partes; track p.chave) {
+                    @if (p.valor > 0) { <span class="seg" [class]="'seg s-' + p.cor" [style.flex-grow]="p.valor" [attr.title]="p.rotulo + ': ' + moeda(p.valor)"></span> }
+                  }
+                </div>
+              </div>
+              <b class="total-linha">{{ moeda0(l.coluna.custoAnualContratante) }}</b>
+            </div>
+          }
+        </div>
+        <ul class="legenda">
+          <li><i class="s-bolso"></i><span>Fica com o profissional</span></li>
+          <li><i class="s-das"></i><span>Impostos e encargos</span></li>
+          <li><i class="s-desp"></i><span>Taxa, despesas, VT e outros</span></li>
+        </ul>
+      </div>
+
+      <div class="card equivalentes">
+        <h3>Para igualar o pacote CLT de {{ moeda(r.colunas[0].totalAnual) }} no ano</h3>
+        <div class="eq">
+          <div><span>PJ precisaria faturar</span><b>{{ moeda(r.pjEquivalente) }}<small>/mês</small></b>
+            <button class="botao secundario pequeno" type="button" (click)="usarEquivalente('faturamentoPj', r.pjEquivalente)">Usar</button></div>
+          <div><span>Cooperado precisaria produzir</span><b>{{ moeda(r.cooperadoEquivalente) }}<small>/mês</small></b>
+            <button class="botao secundario pequeno" type="button" (click)="usarEquivalente('producaoCooperado', r.cooperadoEquivalente)">Usar</button></div>
+        </div>
+      </div>
+
+      @if (r.avisos.length) {
+        <ul class="avisos">@for (a of r.avisos; track a) { <li><fj-icone nome="alerta" [tamanho]="14" /> {{ a }}</li> }</ul>
+      }
+      <p class="fontes">Tabelas vigentes em {{ data(simulacao()!.tabelas.referencia) }} · Simulação para planejamento; confirme com a sua contabilidade.</p>
+    } @else if (!erro()) {
+      <div class="carregando">Calculando…</div>
+    }
+  </section>
+</div>

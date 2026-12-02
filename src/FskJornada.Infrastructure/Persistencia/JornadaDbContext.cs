@@ -30,6 +30,7 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<Domain.Calculo.TabelaLegal> TabelasLegais => Set<Domain.Calculo.TabelaLegal>();
     public DbSet<Domain.Calculo.PropostaTabelaLegal> PropostasTabelas => Set<Domain.Calculo.PropostaTabelaLegal>();
     public DbSet<VerificacaoCadeia> VerificacoesCadeia => Set<VerificacaoCadeia>();
+    public DbSet<Domain.Calculo.Simulacao> Simulacoes => Set<Domain.Calculo.Simulacao>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     /// <summary>Empresa ativa; lida a cada consulta pelo filtro global.</summary>
