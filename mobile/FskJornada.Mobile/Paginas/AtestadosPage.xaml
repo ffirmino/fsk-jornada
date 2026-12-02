@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FskJornada.Mobile.ViewModels"
+             x:Class="FskJornada.Mobile.Paginas.AtestadosPage"
+             x:DataType="vm:AtestadosViewModel">
+  <RefreshView IsRefreshing="{Binding Ocupado}" Command="{Binding CarregarCommand}" RefreshColor="{StaticResource Destaque}">
+    <ScrollView>
+      <VerticalStackLayout Padding="20,24,20,32" Spacing="16">
+        <Label Text="Atestados" Style="{StaticResource Titulo}" />
+
+        <Border Style="{StaticResource Cartao}">
+          <VerticalStackLayout Spacing="12">
+            <Label Text="Enviar atestado" FontFamily="OpenSansSemibold" FontSize="16" />
+            <Label Text="Tire a foto do documento inteiro, bem iluminado. Não informe CID nem diagnóstico." Style="{StaticResource Suave}" FontSize="12" />
+
+            <!-- Tipo: dois botões como um seletor -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+              <Button Text="Atestado (dias)" Command="{Binding TipoAfastamentoCommand}" FontSize="13">
+                <Button.Triggers>
+                  <DataTrigger TargetType="Button" Binding="{Binding Afastamento}" Value="False">
+                    <Setter Property="BackgroundColor" Value="{StaticResource Superficie2}" />
+                    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+                  </DataTrigger>
+                </Button.Triggers>
+              </Button>
+              <Button Grid.Column="1" Text="Comparecimento (horas)" Command="{Binding TipoComparecimentoCommand}" FontSize="13">
+                <Button.Triggers>
+                  <DataTrigger TargetType="Button" Binding="{Binding Comparecimento}" Value="False">
+                    <Setter Property="BackgroundColor" Value="{StaticResource Superficie2}" />
+                    <Setter Property="TextColor" Value="{StaticResource Texto}" />
+                  </DataTrigger>
+                </Button.Triggers>
+              </Button>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
+              <Label Text="{Binding RotuloInicio}" Style="{StaticResource Rotulo}" />
+              <DatePicker Grid.Row="1" Date="{Binding Inicio}" Format="dd/MM/yyyy" />
+              <Label Grid.Column="1" Text="Último dia" Style="{StaticResource Rotulo}" IsVisible="{Binding Afastamento}" />
+              <DatePicker Grid.Row="1" Grid.Column="1" Date="{Binding Fim}" MinimumDate="{Binding Inicio}" Format="dd/MM/yyyy" IsVisible="{Binding Afastamento}" />
+            </Grid>
+            <Label Text="{Binding Dias}" Style="{StaticResource Suave}" IsVisible="{Binding Afastamento}" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" IsVisible="{Binding Comparecimento}">
+              <Label Text="Das" Style="{StaticResource Rotulo}" />
+              <TimePicker Grid.Row="1" Time="{Binding HoraInicio}" Format="HH:mm" />
+              <Label Grid.Column="1" Text="Às" Style="{StaticResource Rotulo}" />
+              <TimePicker Grid.Row="1" Grid.Column="1" Time="{Binding HoraFim}" Format="HH:mm" />
+            </Grid>
+
+            <Entry Placeholder="Observação (opcional)" Text="{Binding Observacao}" MaxLength="500" />
+
+            <!-- Arquivo: câmera em destaque; galeria e PDF como alternativas -->
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding SemArquivo}">
+              <Button Text="📷  Tirar foto do atestado" Command="{Binding TirarFotoCommand}" IsEnabled="{Binding Livre}" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Text="Da galeria" Style="{StaticResource Secundario}" Command="{Binding EscolherFotoCommand}" IsEnabled="{Binding Livre}" />
+                <Button Grid.Column="1" Text="PDF" Style="{StaticResource Secundario}" Command="{Binding EscolherPdfCommand}" IsEnabled="{Binding Livre}" />
+              </Grid>
+            </VerticalStackLayout>
+
+            <Border IsVisible="{Binding TemArquivo}" BackgroundColor="{StaticResource Superficie2}" Stroke="Transparent" StrokeShape="RoundRectangle 14" Padding="10">
+              <VerticalStackLayout Spacing="8">
+                <Image Source="{Binding Previa}" HeightRequest="220" Aspect="AspectFit" IsVisible="{Binding TemFoto}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <Label Text="{Binding ArquivoNome}" FontSize="13" VerticalOptions="Center" LineBreakMode="MiddleTruncation" />
+                  <Button Grid.Column="1" Text="Trocar" Style="{StaticResource Secundario}" Padding="14,0" Command="{Binding RemoverArquivoCommand}" />
+                </Grid>
+              </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding Erro}" TextColor="{StaticResource Perigo}" IsVisible="{Binding Erro, Converter={StaticResource TemTexto}}" />
+            <Label Text="{Binding Aviso}" TextColor="{StaticResource Sucesso}" IsVisible="{Binding Aviso, Converter={StaticResource TemTexto}}" />
+
+            <Button Text="Enviar ao RH" Command="{Binding EnviarCommand}" IsEnabled="{Binding Livre}" IsVisible="{Binding TemArquivo}" />
+          </VerticalStackLayout>
+        </Border>
+
+        <Label Text="Meus envios" Style="{StaticResource Rotulo}" Margin="4,4,0,0" />
+        <Label Text="Você ainda não enviou atestados." Style="{StaticResource Suave}" IsVisible="{Binding SemItens}" Margin="4,0" />
+        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Itens}" Spacing="10">
+          <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="vm:ItemAtestado">
+              <Border Style="{StaticResource Cartao}" Padding="14">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+                  <Label Text="{Binding Titulo}" FontFamily="OpenSansSemibold" FontSize="14" />
+                  <Label Grid.Column="1" Text="{Binding Status}" TextColor="{Binding CorStatus}" FontFamily="OpenSansSemibold" FontSize="12" />
+                  <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Periodo}" FontSize="13" />
+                  <Label Grid.Row="2" Text="{Binding Detalhe}" Style="{StaticResource Suave}" FontSize="12" />
+                  <Button Grid.Row="2" Grid.Column="1" Text="Cancelar" Style="{StaticResource Secundario}" FontSize="12" Padding="10,0" MinimumHeightRequest="32"
+                          IsVisible="{Binding PodeCancelar}"
+                          Command="{Binding CancelarCommand, Source={RelativeSource AncestorType={x:Type vm:AtestadosViewModel}}, x:DataType=vm:AtestadosViewModel}"
+                          CommandParameter="{Binding .}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+      </VerticalStackLayout>
+    </ScrollView>
+  </RefreshView>
+</ContentPage>

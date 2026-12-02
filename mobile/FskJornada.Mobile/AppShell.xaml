@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!--
-  O Shell define a navegação: a tela de login fica fora das abas, e as três abas (Ponto, Espelho, Conta)
+  O Shell define a navegação: a tela de login fica fora das abas, e as abas (Ponto, Espelho, Atestados, Conta)
   ficam na TabBar "app". Navega-se por rota: Shell.Current.GoToAsync("//app/ponto").
 -->
 <Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -15,6 +15,7 @@
   <TabBar Route="app">
     <ShellContent Route="ponto" Title="Ponto" Icon="aba_ponto.png" ContentTemplate="{DataTemplate p:PontoPage}" />
     <ShellContent Route="espelho" Title="Espelho" Icon="aba_espelho.png" ContentTemplate="{DataTemplate p:EspelhoPage}" />
+    <ShellContent Route="atestados" Title="Atestados" Icon="aba_atestado.png" ContentTemplate="{DataTemplate p:AtestadosPage}" />
     <ShellContent Route="conta" Title="Conta" Icon="aba_conta.png" ContentTemplate="{DataTemplate p:ContaPage}" />
   </TabBar>
 </Shell>

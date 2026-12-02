@@ -148,6 +148,14 @@ Antes de distribuir:
 - A fila fica no SQLite privado do app.
 - O backup automático do Android está desligado (`allowBackup=false`).
 
+### Atestados pelo app
+
+- Aba **Atestados**: tipo (atestado em dias ou comparecimento em horas), datas e o arquivo. O botão principal abre a **câmera**; também dá para escolher da galeria ou um PDF.
+- A foto já sai girada e reduzida (até 1800 px, JPEG 80%), em poucas centenas de KB; o limite da API é 5 MB. O envio usa um prazo de 2 minutos (a marcação continua com 15 s).
+- A permissão de câmera é pedida só quando a pessoa toca em "Tirar foto". A foto não vai para a galeria.
+- No emulador, a câmera traseira mostra uma cena virtual (sala 3D): serve para testar o fluxo. Em *Extended controls › Camera* dá para usar a webcam do PC.
+- O colaborador vê só o status (Com o RH, Aceito, Recusado com o motivo, Cancelado); a leitura da IA é exclusiva do RH.
+
 ## 7. Problemas comuns (vistos na primeira instalação)
 
 | Sintoma | Solução |

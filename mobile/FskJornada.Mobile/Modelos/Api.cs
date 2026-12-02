@@ -45,6 +45,15 @@ public sealed record Aceite(Guid PeriodoId, string Competencia, DateOnly Inicio,
 
 public sealed record ResponderAceiteBody(string Situacao, string? Motivo, string Origem);
 
+// ---------- Atestados ----------
+
+/// <summary>Atestado como o colaborador vê (a leitura da IA é só do RH). Tipo: Afastamento | Comparecimento.</summary>
+public sealed record AtestadoApp(Guid Id, string Tipo, DateOnly Inicio, DateOnly Fim, int Dias, TimeOnly? HoraInicio, TimeOnly? HoraFim,
+                                 string Status, string? MotivoDecisao, DateTimeOffset EnviadoEm, bool PodeCancelar);
+
+/// <summary>Campos do envio (o arquivo vai à parte, no multipart).</summary>
+public sealed record NovoAtestado(string Tipo, DateOnly Inicio, DateOnly Fim, TimeOnly? HoraInicio, TimeOnly? HoraFim, string? Observacao);
+
 /// <summary>Erro da API (ProblemDetails): <c>title</c> é a mensagem para a pessoa, <c>codigo</c> o motivo.</summary>
 public sealed record Problema(string? Title, string? Codigo, int? Status);
 
@@ -72,5 +81,7 @@ public sealed record DispositivoBody(string Nome, string Tipo);
 [System.Text.Json.Serialization.JsonSerializable(typeof(RefreshBody))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(DispositivoBody))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(Aceite))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(AtestadoApp))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(List<AtestadoApp>))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(ResponderAceiteBody))]
 public sealed partial class JsonApi : System.Text.Json.Serialization.JsonSerializerContext;

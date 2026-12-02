@@ -40,6 +40,7 @@ public static class MauiProgram
         s.AddTransient<LoginViewModel>().AddTransient<LoginPage>();
         s.AddTransient<PontoViewModel>().AddTransient<PontoPage>();
         s.AddTransient<EspelhoViewModel>().AddTransient<EspelhoPage>();
+        s.AddTransient<AtestadosViewModel>().AddTransient<AtestadosPage>();
         s.AddTransient<ContaViewModel>().AddTransient<ContaPage>();
 
 #if DEBUG

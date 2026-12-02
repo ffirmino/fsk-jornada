@@ -77,6 +77,44 @@ public sealed class ApiCliente(HttpClient http, Configuracao config, Cofre cofre
         return await LerAsync(r, JsonApi.Default.Aceite, ct);
     }
 
+    // ---------- Atestados ----------
+
+    public Task<List<AtestadoApp>> MeusAtestadosAsync(CancellationToken ct = default) =>
+        GetAsync("atestados?caixa=Meus", JsonApi.Default.ListAtestadoApp, ct);
+
+    /// <summary>Envia o atestado (foto ou PDF) em multipart. Usa um cliente com prazo maior: a foto pode subir devagar no 4G.</summary>
+    public async Task<AtestadoApp> EnviarAtestadoAsync(NovoAtestado a, byte[] arquivo, string nome, string tipoConteudo, CancellationToken ct = default)
+    {
+        HttpRequestMessage Criar()
+        {
+            var form = new MultipartFormDataContent
+            {
+                { new StringContent(a.Tipo), "tipo" },
+                { new StringContent(a.Inicio.ToString("yyyy-MM-dd")), "inicio" },
+                { new StringContent(a.Fim.ToString("yyyy-MM-dd")), "fim" },
+            };
+            if (a.HoraInicio is { } hi) form.Add(new StringContent(hi.ToString("HH:mm")), "horaInicio");
+            if (a.HoraFim is { } hf) form.Add(new StringContent(hf.ToString("HH:mm")), "horaFim");
+            if (!string.IsNullOrWhiteSpace(a.Observacao)) form.Add(new StringContent(a.Observacao.Trim()), "observacao");
+            var conteudo = new ByteArrayContent(arquivo);
+            conteudo.Headers.ContentType = new MediaTypeHeaderValue(tipoConteudo);
+            form.Add(conteudo, "arquivo", nome);
+            var req = Requisicao(HttpMethod.Post, "atestados");
+            req.Content = form;
+            return req;
+        }
+        var r = await EnviarAsync(Criar, true, ct, _envioLongo);
+        return await LerAsync(r, JsonApi.Default.AtestadoApp, ct);
+    }
+
+    public async Task<AtestadoApp> CancelarAtestadoAsync(Guid id, CancellationToken ct = default)
+    {
+        var r = await EnviarAsync(() => Requisicao(HttpMethod.Post, $"atestados/{id}/cancelar"), true, ct);
+        return await LerAsync(r, JsonApi.Default.AtestadoApp, ct);
+    }
+
+    private static readonly HttpClient _envioLongo = new() { Timeout = TimeSpan.FromSeconds(120) };
+
     // ---------- Infra ----------
 
     private async Task<T> GetAsync<T>(string caminho, JsonTypeInfo<T> tipo, CancellationToken ct)
@@ -96,27 +134,27 @@ public sealed class ApiCliente(HttpClient http, Configuracao config, Cofre cofre
     }
 
     /// <summary>A requisição é criada por uma função porque pode ser enviada duas vezes (antes e depois de renovar o token).</summary>
-    private async Task<HttpResponseMessage> EnviarAsync(Func<HttpRequestMessage> criar, bool autenticar, CancellationToken ct)
+    private async Task<HttpResponseMessage> EnviarAsync(Func<HttpRequestMessage> criar, bool autenticar, CancellationToken ct, HttpClient? cliente = null)
     {
-        var r = await TransmitirAsync(criar(), autenticar, ct);
+        var r = await TransmitirAsync(criar(), autenticar, ct, cliente);
         if (r.StatusCode == HttpStatusCode.Unauthorized && autenticar)
         {
             r.Dispose();
             await RenovarAsync(ct);
-            r = await TransmitirAsync(criar(), autenticar, ct);
+            r = await TransmitirAsync(criar(), autenticar, ct, cliente);
             if (r.StatusCode == HttpStatusCode.Unauthorized) throw new SessaoExpirada();
         }
         if (!r.IsSuccessStatusCode) throw await ErroAsync(r, ct);
         return r;
     }
 
-    private async Task<HttpResponseMessage> TransmitirAsync(HttpRequestMessage req, bool autenticar, CancellationToken ct)
+    private async Task<HttpResponseMessage> TransmitirAsync(HttpRequestMessage req, bool autenticar, CancellationToken ct, HttpClient? cliente = null)
     {
         if (autenticar && await cofre.AccessAsync() is { } token)
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         try
         {
-            return await http.SendAsync(req, ct);
+            return await (cliente ?? http).SendAsync(req, ct);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException && !ct.IsCancellationRequested)
         {
