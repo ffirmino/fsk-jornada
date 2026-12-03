@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddSingleton<Fiscal.AssinadorDigital>();
         services.AddSingleton<IAssinadorDigital>(sp => sp.GetRequiredService<Fiscal.AssinadorDigital>());
         services.AddSingleton<IGeradorComprovante, Fiscal.GeradorComprovante>();
+        services.AddSingleton<IGeradorEspelhoPdf, Fiscal.GeradorEspelhoPdf>();
         return services;
     }
 

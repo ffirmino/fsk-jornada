@@ -1,0 +1,109 @@
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@if (config(); as c) {
+  <div class="grade">
+    <div class="principal">
+      <section class="card enviar">
+        <div>
+          <h3>Enviar o mês para a folha</h3>
+          <p>Pacote com a folha (CSV{{ c.sistema === 'Dominio' ? ' e o arquivo de importação do Domínio' : '' }}), ocorrências, espelhos em PDF assinado,
+            AFD e AEJ da Portaria 671{{ c.incluirAtestados ? ' e os atestados aceitos' : '' }}. O escritório recebe um link por e-mail.</p>
+        </div>
+        @if (!c.configurada) {
+          <p class="alerta">Preencha o escritório e os e-mails ao lado antes do primeiro envio.</p>
+        } @else if (!fechados().length) {
+          <p class="alerta">Nenhum mês fechado ainda. Feche o período em Fechamento para poder enviar.</p>
+        } @else {
+          <div class="linha-envio">
+            <select [value]="competencia()" (change)="competencia.set($any($event.target).value)" aria-label="Mês">
+              @for (p of fechados(); track p.competencia) { <option [value]="p.competencia">{{ mes(p.competencia) }}</option> }
+            </select>
+            <button class="botao" type="button" (click)="enviar()" [disabled]="ocupado() !== null">
+              <fj-icone nome="envio" [tamanho]="15" /> {{ ocupado() === 'enviar' ? 'Gerando o pacote…' : jaEnviado() ? 'Enviar de novo' : 'Gerar e enviar' }}</button>
+          </div>
+        }
+      </section>
+
+      <section class="card historico">
+        <h3>Envios</h3>
+        @for (e of envios(); track e.id) {
+          <article class="envio" [class.revogado]="e.status === 'Revogado'">
+            <div class="topo">
+              <div>
+                <b>{{ mes(e.competencia) }}</b> <small>fechamento nº {{ e.numeroFechamento }}{{ e.automatico ? ' · automático' : '' }}</small>
+                <span class="para">{{ e.escritorio }} · {{ e.destinatarios.join(', ') }}</span>
+              </div>
+              <span class="chip" [class]="'chip ' + e.status.toLowerCase()">{{ status[e.status] }}</span>
+            </div>
+            <div class="numeros">
+              <span>Enviado {{ data(e.enviadoEm) }}</span>
+              <span>{{ tamanho(e.tamanho) }} · {{ e.arquivos.length }} arquivos</span>
+              <button type="button" class="link" (click)="alternar(e)">{{ e.downloads }} {{ e.downloads === 1 ? 'download' : 'downloads' }}</button>
+              <span [class.ok]="e.confirmadoEm">{{ e.confirmadoEm ? 'Recebido por ' + e.confirmadoPor + ' em ' + data(e.confirmadoEm) : 'Recebimento não confirmado' }}</span>
+              <span [class.neg]="e.expirado">{{ e.expirado ? 'Link expirado' : 'Link até ' + data(e.expiraEm) }}</span>
+            </div>
+            @if (e.erro) { <p class="erro-envio">{{ e.erro }}</p> }
+            @if (aberto() === e.id) {
+              <div class="detalhes">
+                <ul class="arquivos">@for (a of e.arquivos; track a.nome) { <li><b>{{ a.nome }}</b> <span>· {{ tamanho(a.tamanho) }}</span></li> }</ul>
+                <ul class="baixados">
+                  @for (d of downloads(); track d.em) { <li>{{ data(d.em) }} · {{ d.ip ?? 'IP não informado' }}</li> }
+                  @empty { <li>Ninguém baixou ainda.</li> }
+                </ul>
+              </div>
+            }
+            @if (linkGerado()?.id === e.id) {
+              <div class="link-gerado"><code>{{ linkGerado()!.link }}</code><button type="button" class="botao secundario pequeno" (click)="copiar(linkGerado()!.link)">Copiar</button></div>
+            }
+            <div class="acoes">
+              @if (e.tamanho) { <button type="button" class="botao secundario pequeno" (click)="baixar(e)"><fj-icone nome="baixar" [tamanho]="13" /> Baixar</button> }
+              @if (e.status !== 'Revogado' && e.status !== 'Gerando') {
+                <button type="button" class="botao secundario pequeno" (click)="reenviar(e)" [disabled]="ocupado() === e.id">Novo link e reenviar</button>
+                <button type="button" class="botao secundario pequeno perigo" (click)="revogar(e)" [disabled]="ocupado() === e.id">Revogar</button>
+              }
+            </div>
+          </article>
+        } @empty { <p class="vazio">Nenhum envio ainda.</p> }
+      </section>
+    </div>
+
+    <form class="card config" (submit)="$event.preventDefault(); salvar()">
+      <h3>Escritório de contabilidade</h3>
+      <div class="campo"><label for="ct-esc">Nome do escritório</label>
+        <input id="ct-esc" maxlength="150" [value]="c.escritorio" (input)="alterar('escritorio', $any($event.target).value)" /></div>
+      <div class="campo"><label for="ct-em">E-mails (até 5, separados por ;)</label>
+        <input id="ct-em" [value]="emailsTexto()" (input)="emailsTexto.set($any($event.target).value)" placeholder="dp@escritorio.com.br" /></div>
+      <div class="linha">
+        <div class="campo"><label for="ct-sis">Sistema de folha</label>
+          <select id="ct-sis" [value]="c.sistema" (change)="alterar('sistema', $any($event.target).value)">
+            <option value="Generico">Outro (CSV)</option><option value="Dominio">Domínio</option>
+          </select></div>
+        <div class="campo"><label for="ct-hor">Horas no arquivo</label>
+          <select id="ct-hor" [value]="c.formatoHoras" (change)="alterar('formatoHoras', $any($event.target).value)">
+            <option value="HorasMinutos">10h30 = 10,30</option><option value="Decimal">10h30 = 10,50</option>
+          </select></div>
+      </div>
+      @if (c.sistema === 'Dominio') {
+        <div class="campo"><label for="ct-cod">Código da empresa no Domínio</label>
+          <input id="ct-cod" inputmode="numeric" maxlength="10" [value]="c.codigoEmpresa ?? ''" (input)="alterar('codigoEmpresa', $any($event.target).value)" /></div>
+        <p class="nota">O código do empregado é a matrícula do colaborador. Pergunte ao escritório o código de cada rubrica e como o Domínio lê as horas
+          (Controle › Parâmetros › Geral › Cálculo › Lançamento de horas).</p>
+      }
+      <fieldset class="rubricas">
+        <legend>Rubricas (códigos no sistema da folha)</legend>
+        @for (ev of eventos; track ev.evento) {
+          <label><span>{{ ev.nome }}</span>
+            <input [value]="c.rubricas[ev.evento] ?? ''" (input)="rubrica(ev.evento, $any($event.target).value)" maxlength="20" placeholder="—" /></label>
+        }
+      </fieldset>
+      <label class="check"><input type="checkbox" [checked]="c.enviarAoFechar" (change)="alterar('enviarAoFechar', $any($event.target).checked)" />
+        Enviar sozinho quando o mês for fechado</label>
+      <label class="check"><input type="checkbox" [checked]="c.incluirAtestados" (change)="alterar('incluirAtestados', $any($event.target).checked)" />
+        Incluir os atestados aceitos</label>
+      <div class="campo"><label for="ct-val">Link vale por (dias)</label>
+        <input id="ct-val" type="number" min="1" max="90" [value]="c.validadeLinkDias" (input)="alterar('validadeLinkDias', +$any($event.target).value)" /></div>
+      <button class="botao" type="submit" [disabled]="ocupado() === 'salvar'">Salvar</button>
+    </form>
+  </div>
+} @else if (!erro()) { <div class="carregando">Carregando…</div> }

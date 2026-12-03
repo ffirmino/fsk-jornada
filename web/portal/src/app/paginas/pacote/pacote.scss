@@ -1,0 +1,9 @@
+.pacote { max-width: 520px; }
+.arquivos { list-style: none; margin: 18px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow: auto;
+  li { display: flex; flex-direction: column; font-size: 12.5px; padding-bottom: 8px; border-bottom: 1px solid var(--fj-borda);
+    b { font-weight: 700; word-break: break-all; } span { color: var(--fj-texto-suave); } } }
+.hash { font-size: 11px; color: var(--fj-texto-suave); word-break: break-all; code { font-size: 10.5px; } }
+.confirmar { margin-top: 18px; }
+.confirmado { margin-top: 18px; padding: 12px 14px; border-radius: var(--raio-p); display: flex; gap: 8px; align-items: center; font-size: 13px;
+  background: color-mix(in srgb, var(--fj-sucesso) 14%, transparent); color: var(--fj-sucesso); }
+a.botao { display: inline-flex; justify-content: center; align-items: center; gap: 8px; text-decoration: none; box-sizing: border-box; }

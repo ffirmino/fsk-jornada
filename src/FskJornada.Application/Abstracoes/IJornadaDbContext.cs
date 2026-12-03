@@ -31,6 +31,9 @@ public interface IJornadaDbContext
     DbSet<SelfieMarcacao> Selfies { get; }
     DbSet<AcessoSelfie> AcessosSelfie { get; }
     DbSet<MarcacaoAfd> MarcacoesAfd { get; }
+    DbSet<Domain.Contabilidade.ConfiguracaoContabilidade> ConfiguracoesContabilidade { get; }
+    DbSet<Domain.Contabilidade.EnvioContabilidade> EnviosContabilidade { get; }
+    DbSet<Domain.Contabilidade.DownloadPacote> DownloadsPacote { get; }
     DbSet<MovimentoBanco> MovimentosBanco { get; }
     DbSet<Domain.Timesheet.Cliente> Clientes { get; }
     DbSet<Domain.Timesheet.Projeto> Projetos { get; }

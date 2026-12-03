@@ -1,0 +1,42 @@
+<div class="tela">
+  <section class="marca">
+    <div class="logo"><fj-icone nome="caixa" [tamanho]="28" /></div>
+    <h1>Ponto do mês para a folha</h1>
+    @if (pacote(); as p) {
+      <p><b>{{ p.empresa }}</b> enviou o fechamento de <b>{{ mes(p.competencia) }}</b> para <b>{{ p.escritorio }}</b>.</p>
+    } @else {
+      <p>Pacote enviado pelo FSK Jornada: folha, espelhos, arquivos fiscais e atestados.</p>
+    }
+  </section>
+
+  <div class="card cartao pacote">
+    @if (invalido(); as msg) {
+      <h2>Link indisponível</h2>
+      <p class="sub">{{ msg }}</p>
+    } @else if (pacote(); as p) {
+      <h2>{{ mes(p.competencia) }}</h2>
+      <p class="sub"><b>{{ p.empresa }}</b><br />Fechamento nº {{ p.numeroFechamento }} · {{ tamanho(p.tamanho) }} · link válido até {{ data(p.expiraEm) }}</p>
+      <a class="botao largo" [href]="linkDownload" (click)="baixou.set(true)"><fj-icone nome="baixar" [tamanho]="16" /> Baixar o pacote (.zip)</a>
+
+      <ul class="arquivos">
+        @for (a of p.arquivos; track a.nome) { <li><b>{{ a.nome }}</b><span>{{ a.descricao }} · {{ tamanho(a.tamanho) }}</span></li> }
+      </ul>
+      @if (p.hash) { <p class="hash">SHA-256 do .zip: <code>{{ p.hash }}</code></p> }
+
+      @if (p.confirmadoEm) {
+        <div class="confirmado"><fj-icone nome="aprovar" [tamanho]="18" /> Recebimento confirmado por <b>{{ p.confirmadoPor }}</b> em {{ data(p.confirmadoEm) }}.</div>
+      } @else {
+        <form class="confirmar" (submit)="$event.preventDefault(); confirmar()">
+          @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+          <div class="campo">
+            <label for="nome">{{ baixou() ? 'Baixou? Confirme o recebimento' : 'Confirmar o recebimento' }}</label>
+            <input id="nome" placeholder="Seu nome" maxlength="120" [value]="nome()" (input)="nome.set($any($event.target).value)" />
+          </div>
+          <button class="botao secundario largo" type="submit" [disabled]="confirmando() || nome().trim().length < 3">Confirmar recebimento</button>
+        </form>
+      }
+    } @else {
+      <div class="carregando">Abrindo o pacote…</div>
+    }
+  </div>
+</div>

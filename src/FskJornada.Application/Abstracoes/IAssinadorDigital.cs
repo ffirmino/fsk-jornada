@@ -25,3 +25,9 @@ public interface IGeradorComprovante
 {
     Task<byte[]> GerarAsync(DadosComprovante dados, CancellationToken ct);
 }
+
+/// <summary>Espelhos de ponto do mês num PDF só (uma página por pessoa), assinado em PAdES.</summary>
+public interface IGeradorEspelhoPdf
+{
+    Task<byte[]> GerarAsync(IReadOnlyList<Ponto.EspelhoDto> espelhos, CancellationToken ct);
+}

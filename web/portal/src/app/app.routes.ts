@@ -10,6 +10,10 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/login/login').then(m => m.Login),
   },
   {
+    path: 'pacote', title: 'Pacote da contabilidade · FSK Jornada',
+    loadComponent: () => import('./paginas/pacote/pacote').then(m => m.Pacote),
+  },
+  {
     path: 'convite',
     title: 'Convite · FSK Jornada',
     loadComponent: () => import('./paginas/convite/convite').then(m => m.Convite),
@@ -47,6 +51,10 @@ export const routes: Routes = [
       {
         path: 'relatorios', title: 'Relatórios · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PeriodoFechar },
         loadComponent: () => import('./paginas/relatorios/relatorios').then(m => m.Relatorios),
+      },
+      {
+        path: 'contabilidade', title: 'Contabilidade · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PeriodoFechar },
+        loadComponent: () => import('./paginas/contabilidade/contabilidade').then(m => m.Contabilidade),
       },
       {
         path: 'banco-horas', title: 'Banco de horas · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.EspelhoProprio },

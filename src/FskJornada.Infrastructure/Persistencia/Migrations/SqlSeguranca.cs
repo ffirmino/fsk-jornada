@@ -287,6 +287,23 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON ponto.marcacao_afd;
         """;
 
+    /// <summary>Bloco 15. O envio fica sem RLS (como o convite): o escritório abre o link anônimo e o pacote é
+    /// achado pelo hash do token; o filtro do EF isola a listagem. Configuração e downloads com RLS.</summary>
+    public static string ContabilidadeUp => $$"""
+        GRANT SELECT, INSERT, UPDATE, DELETE ON core.contabilidade_config TO fsk_app;
+        {{PoliticaTenant("core.contabilidade_config")}}
+        GRANT SELECT, INSERT, UPDATE ON core.envio_contabilidade TO fsk_app;
+        REVOKE DELETE, TRUNCATE ON core.envio_contabilidade FROM fsk_app;
+        GRANT SELECT, INSERT ON core.download_pacote TO fsk_app;
+        REVOKE UPDATE, DELETE, TRUNCATE ON core.download_pacote FROM fsk_app;
+        {{PoliticaTenant("core.download_pacote")}}
+        """;
+
+    public static string ContabilidadeDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON core.download_pacote;
+        DROP POLICY IF EXISTS isolamento_tenant ON core.contabilidade_config;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

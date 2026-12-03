@@ -32,6 +32,11 @@ public static class DependencyInjection
         services.AddScoped<BancoHorasCasosDeUso>();
         services.AddScoped<Relatorios.RelatoriosCasosDeUso>();
         services.AddScoped<Fiscal.FiscalCasosDeUso>();
+        services.AddScoped<Contabilidade.ContabilidadeCasosDeUso>();
+        services.AddScoped<Contabilidade.GeradorPacoteContabilidade>();
+        services.AddSingleton<Contabilidade.ExecutorPacoteContabilidade>();
+        services.AddSingleton<Contabilidade.IExportadorFolha, Contabilidade.ExportadorGenerico>();
+        services.AddSingleton<Contabilidade.IExportadorFolha, Contabilidade.ExportadorDominio>();
         services.AddScoped<Timesheet.TimesheetCasosDeUso>();
         services.AddSingleton<ExecutorAvaliacaoAtestado>();
         services.AddScoped<Calculadoras.CalculadoraCasosDeUso>();

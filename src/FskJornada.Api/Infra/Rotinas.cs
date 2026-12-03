@@ -109,3 +109,19 @@ public sealed class FilaAvaliacaoImediata(Application.Ponto.ExecutorAvaliacaoAte
 {
     public Task EnfileirarAsync(Guid tenantId, Guid atestadoId, CancellationToken ct) => executor.ExecutarAsync(tenantId, atestadoId, ct);
 }
+
+/// <summary>Pacote da contabilidade em segundo plano: o RH recebe "gerando" e o e-mail sai quando fica pronto.</summary>
+public sealed class FilaContabilidadeHangfire(IBackgroundJobClient jobs) : Application.Contabilidade.IFilaContabilidade
+{
+    public Task EnfileirarAsync(Guid tenantId, Guid envioId, CancellationToken ct)
+    {
+        jobs.Enqueue<Application.Contabilidade.ExecutorPacoteContabilidade>(e => e.ExecutarAsync(tenantId, envioId, CancellationToken.None));
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Sem rotinas: gera o pacote na própria requisição, num escopo separado.</summary>
+public sealed class FilaContabilidadeImediata(Application.Contabilidade.ExecutorPacoteContabilidade executor) : Application.Contabilidade.IFilaContabilidade
+{
+    public Task EnfileirarAsync(Guid tenantId, Guid envioId, CancellationToken ct) => executor.ExecutarAsync(tenantId, envioId, ct);
+}

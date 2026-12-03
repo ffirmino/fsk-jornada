@@ -34,6 +34,7 @@ const CAMINHOS: Record<string, string> = {
   painel: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   impressora: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
   'relogio-lista': 'M4 6h9M4 11h6M4 16h5M17 12a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM17 14.5V17l1.6 1',
+  envio: 'M3 11l18-8-8 18-2-8-8-2zM11 13l10-10',
   baixar: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   banco: 'M3 10l9-5 9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
   grafico: 'M4 20V10M10 20V4M16 20v-7M22 20H2',

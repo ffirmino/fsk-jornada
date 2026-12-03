@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { SessaoService } from './sessao.service';
 
-const ROTAS_PUBLICAS = ['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/logout', '/api/v1/convites/'];
+const ROTAS_PUBLICAS = ['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/logout', '/api/v1/convites/', '/api/v1/pacotes'];
 
 /** Anexa o Bearer e, num 401, renova uma vez pelo cookie e repete a chamada. */
 export const autenticacaoInterceptor: HttpInterceptorFn = (req, next) => {

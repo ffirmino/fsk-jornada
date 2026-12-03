@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -34,7 +35,8 @@ public sealed record PendenciasPeriodo(
 /// </summary>
 public sealed class PeriodoCasosDeUso(
     IJornadaDbContext db, IContextoExecucao contexto, IRelogio relogio, EspelhoCasosDeUso espelho, AjusteCasosDeUso ajustes,
-    EscopoColaboradores escopo, AceiteCasosDeUso aceites, BancoHorasCasosDeUso banco)
+    EscopoColaboradores escopo, AceiteCasosDeUso aceites, BancoHorasCasosDeUso banco,
+    Contabilidade.ContabilidadeCasosDeUso contabilidade, Microsoft.Extensions.Logging.ILogger<PeriodoCasosDeUso> log)
 {
     public async Task<ConfiguracaoApuracao> ConfiguracaoAsync(CancellationToken ct)
     {
@@ -154,6 +156,9 @@ public sealed class PeriodoCasosDeUso(
         await tx.CommitAsync(ct);
         // Cada colaborador recebe o espelho congelado para dar o aceite (ou contestar).
         await aceites.AvisarFechamentoAsync(faixa, colaboradores.Select(c => c.Id).ToList(), ct);
+        // Envio automático para a contabilidade (se ligado). Falha aqui não desfaz o fechamento.
+        try { await contabilidade.AoFecharAsync(faixa.Competencia, ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested) { log.LogError(e, "Envio automático à contabilidade falhou ({Comp})", faixa.Competencia); }
         return await UmAsync(faixa, periodo, ct);
     }
 

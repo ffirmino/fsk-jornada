@@ -44,11 +44,13 @@ if (rotinas)
 {
     builder.Services.AddRotinasJornada(builder.Configuration);
     builder.Services.AddSingleton<IFilaAvaliacaoAtestado, FilaAvaliacaoHangfire>();
+    builder.Services.AddSingleton<FskJornada.Application.Contabilidade.IFilaContabilidade, FilaContabilidadeHangfire>();
 }
 else
 {
     builder.Services.AddSingleton<IPainelRotinas, SemRotinas>();
     builder.Services.AddSingleton<IFilaAvaliacaoAtestado, FilaAvaliacaoImediata>();
+    builder.Services.AddSingleton<FskJornada.Application.Contabilidade.IFilaContabilidade, FilaContabilidadeImediata>();
 }
 
 // Atrás do proxy (Caddy): IP real do cliente para rate limit e auditoria, e o esquema https.
@@ -124,6 +126,7 @@ api.MapAtestadosEAceites();
 api.MapTimesheet();
 api.MapRelatoriosEBanco();
 api.MapFiscal();
+api.MapContabilidade();
 api.MapAdministracao();
 api.MapEstabelecimentos();
 

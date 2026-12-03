@@ -142,6 +142,14 @@ Cada instalação recebe a proposta no dia seguinte e o administrador de lá apr
 - **Comprovante:** PDF com os dados do art. 79 e a assinatura PAdES embutida. A pessoa baixa no Início logo depois de marcar (botão PDF) ou clicando na hora da marcação no espelho; coordenador e RH baixam pelo espelho de quem gerem. O Adobe Reader e o validador do ITI mostram a assinatura.
 - Antes de usar com fiscal, confira os arquivos no validador do MTE, se disponível, e guarde o Atestado Técnico e Termo de Responsabilidade.
 
+## 9.2 Envio para a contabilidade
+
+- Em **Contabilidade**, o RH cadastra o escritório (nome e até 5 e-mails), o sistema de folha e o código de cada rubrica (horas extras 50/100, noturno, faltas, atrasos, DSR, banco). Pergunte ao escritório os códigos; sem código, o evento só aparece no CSV.
+- **Domínio:** gera o `.txt` de lançamentos (registro "10", 48 posições) para *Utilitários › Importação › de Arquivo Texto › de Lançamentos*. O código do empregado é a **matrícula** do colaborador (numérica) e o código da empresa vem da configuração. Confirme com o escritório como o Domínio lê as horas (10h30 = 10,30 ou 10,50).
+- **Pacote do mês** (só para mês fechado): folha em CSV, arquivo de importação, ocorrências, espelhos em um PDF assinado, AFD e AEJ com .p7s, atestados aceitos e um LEIA-ME com avisos. Fica guardado em `Armazenamento:Pasta` (`<empresa>/contabilidade/<mês>/`) — entra no backup.
+- O escritório recebe um e-mail com o link `https://<domínio>/pacote?token=…` (sem login, vale 1 a 90 dias). Cada download fica registrado (data, IP) e ele confirma o recebimento na página. Reenviar gera um link novo e invalida o anterior; Revogar corta o acesso.
+- **Envio automático:** marque *Enviar sozinho quando o mês for fechado*. Com as rotinas ligadas, o pacote é montado em segundo plano (Hangfire) e o e-mail sai quando ele fica pronto. Precisa do SMTP configurado.
+
 ## 10. Atualizar versão
 
 ```bash
