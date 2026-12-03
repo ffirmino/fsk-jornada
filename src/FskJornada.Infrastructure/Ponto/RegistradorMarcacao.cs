@@ -12,7 +12,7 @@ namespace FskJornada.Infrastructure.Ponto;
 /// 1. lock consultivo pelo colaborador — duas marcações dele nunca leem o mesmo "último hash";
 /// 2. próximo NSR da empresa em ponto.nsr_controle (UPSERT com RETURNING, serializado pela linha);
 /// 3. hash anterior = hash da última marcação do colaborador;
-/// 4. insere e confirma. Se algo falhar, o NSR reservado volta junto com o rollback.
+/// 4. insere, grava o registro do AFD (hash encadeado por empresa) e confirma. Se algo falhar, o NSR reservado volta junto com o rollback.
 /// </summary>
 internal sealed class RegistradorMarcacao(JornadaDbContext db) : IRegistradorMarcacao
 {
@@ -46,6 +46,8 @@ internal sealed class RegistradorMarcacao(JornadaDbContext db) : IRegistradorMar
         var marcacao = criar(nsr, anterior);
         db.Marcacoes.Add(marcacao);
         await db.SaveChangesAsync(ct);
+        // Registro tipo 7 do AFD com o hash encadeado, sob a mesma trava do NSR.
+        await CadeiaAfd.CompletarNaTransacaoAsync(db, tenantId, ct);
         await tx.CommitAsync(ct);
         return marcacao;
     }

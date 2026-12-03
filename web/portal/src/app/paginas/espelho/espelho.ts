@@ -7,6 +7,7 @@ import { mensagemDeErro } from '../../core/erro';
 import { AjustesService } from '../../core/ajustes.service';
 import { Aceite, AtestadosService } from '../../core/atestados.service';
 import { DiaApurado, Espelho, MarcacaoApurada, MotivoAjuste, Ocorrencia, Permissao } from '../../core/modelos';
+import { RelatoriosService } from '../../core/relatorios.service';
 import { SessaoService } from '../../core/sessao.service';
 import { competenciaAtual, hm, hora, nomeCompetencia, somarMeses } from '../../core/tempo';
 import { Icone } from '../../layout/icone';
@@ -34,6 +35,7 @@ export class EspelhoPagina {
   private readonly sessao = inject(SessaoService);
   private readonly ajustes = inject(AjustesService);
   private readonly atestados = inject(AtestadosService);
+  private readonly relatorios = inject(RelatoriosService);
 
   protected readonly hm = hm;
   protected readonly hora = hora;
@@ -113,6 +115,12 @@ export class EspelhoPagina {
 
   /** Selfie aberta (URL de objeto: a imagem vem com o token e nunca vira um link público). */
   protected readonly selfie = signal<{ hora: string; url: string | null; erro: string | null } | null>(null);
+
+  /** Comprovante de Registro de Ponto da marcação original, em PDF assinado (PAdES). */
+  protected baixarComprovante(m: MarcacaoApurada): void {
+    this.relatorios.baixar(`/api/v1/marcacoes/${m.id}/comprovante.pdf`, {}, 'comprovante.pdf')
+      .catch(e => this.erro.set(mensagemDeErro(e)));
+  }
 
   protected async verSelfie(m: MarcacaoApurada): Promise<void> {
     this.fecharSelfie();

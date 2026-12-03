@@ -67,6 +67,8 @@
           <span>NSR {{ c.nsr }} · {{ c.empresa }}{{ c.estabelecimento ? ' · ' + c.estabelecimento : '' }}</span>
           <code>{{ c.hash }}</code>
         </div>
+        <button class="botao secundario pequeno baixar-comprovante" type="button" (click)="baixarComprovante(c.id)"
+                title="Comprovante de Registro de Ponto em PDF, assinado digitalmente"><fj-icone nome="baixar" [tamanho]="13" /> PDF</button>
         @if (c.foraCerca) { <span class="chip off"><fj-icone nome="local" [tamanho]="12" /> fora da cerca · {{ c.distanciaM }} m</span> }
         @else if (c.foraCerca === false) { <span class="chip ok"><fj-icone nome="local" [tamanho]="12" /> no local</span> }
         @else { <span class="chip">sem localização</span> }

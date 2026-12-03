@@ -302,3 +302,19 @@ internal sealed class MovimentoBancoConfig : IEntityTypeConfiguration<MovimentoB
         b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class MarcacaoAfdConfig : IEntityTypeConfiguration<MarcacaoAfd>
+{
+    public void Configure(EntityTypeBuilder<MarcacaoAfd> b)
+    {
+        b.ToTable("marcacao_afd", Schemas.Ponto);
+        b.HasKey(x => x.MarcacaoId);
+        b.Property(x => x.MarcacaoId).ValueGeneratedNever();
+        b.Property(x => x.Campos).HasMaxLength(RegistroAfd7.TamanhoSemHash).IsFixedLength().IsRequired();
+        b.Property(x => x.Hash).HasMaxLength(64).IsFixedLength().IsRequired();
+        b.Ignore(x => x.Linha);
+        b.HasIndex(x => new { x.TenantId, x.Nsr }).IsUnique();
+        b.HasOne<Marcacao>().WithOne().HasForeignKey<MarcacaoAfd>(x => x.MarcacaoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Domain.Core.Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

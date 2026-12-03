@@ -44,6 +44,11 @@ services:
       TabelasLegais__FonteUrl: ${TABELAS_FONTE_URL:-}
       IA__ChaveApi: ${IA_CHAVE_API:-}
       Selfie__Chave: ${SELFIE_CHAVE:-}
+      Assinatura__Pfx: ${ASSINATURA_PFX:-}
+      Assinatura__Senha: ${ASSINATURA_SENHA:-}
+      Rep__NumeroInpi: ${REP_NUMERO_INPI:-}
+      Rep__DocumentoDesenvolvedor: ${REP_DOCUMENTO_DESENVOLVEDOR:-}
+      Rep__Email: ${REP_EMAIL:-}
       IA__Modelo: ${IA_MODELO:-claude-sonnet-5-5}
       Email__Host: ${SMTP_HOST:-}
       Email__Porta: ${SMTP_PORTA:-587}

@@ -40,6 +40,9 @@ export class Inicio {
   protected readonly aceites = signal<Aceite[]>([]);
   private readonly atestados = inject(AtestadosService);
   private readonly relatorios = inject(RelatoriosService);
+  protected baixarComprovante(id: string): void {
+    this.relatorios.baixar(`/api/v1/marcacoes/${id}/comprovante.pdf`, {}, 'comprovante.pdf').catch(e => this.erro.set(mensagemDeErro(e)));
+  }
   /** Banco de horas: só aparece se o colaborador participa. */
   protected readonly banco = signal<ExtratoBanco | null>(null);
 

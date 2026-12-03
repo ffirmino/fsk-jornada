@@ -271,6 +271,22 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON ponto.movimento_banco;
         """;
 
+    public static string AfdUp => $$"""
+        REVOKE UPDATE, DELETE, TRUNCATE ON ponto.marcacao_afd FROM fsk_app;
+        GRANT SELECT, INSERT ON ponto.marcacao_afd TO fsk_app;
+        {{PoliticaTenant("ponto.marcacao_afd")}}
+        CREATE TRIGGER marcacao_afd_imutavel BEFORE UPDATE OR DELETE ON ponto.marcacao_afd
+            FOR EACH ROW EXECUTE FUNCTION ponto.marcacao_imutavel();
+        CREATE TRIGGER marcacao_afd_sem_truncate BEFORE TRUNCATE ON ponto.marcacao_afd
+            FOR EACH STATEMENT EXECUTE FUNCTION ponto.marcacao_imutavel();
+        """;
+
+    public static string AfdDown => """
+        DROP TRIGGER IF EXISTS marcacao_afd_sem_truncate ON ponto.marcacao_afd;
+        DROP TRIGGER IF EXISTS marcacao_afd_imutavel ON ponto.marcacao_afd;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.marcacao_afd;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

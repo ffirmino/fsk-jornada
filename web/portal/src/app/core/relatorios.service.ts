@@ -29,6 +29,21 @@ export interface ExtratoBanco {
   movimentos: MovimentoBanco[];
 }
 
+export interface SituacaoFiscal {
+  certificado: { titular: string; emissor: string; validoDe: string; validoAte: string; icpBrasil: boolean; teste: boolean };
+  numeroInpi: string | null; programa: string; versao: string; desenvolvedor: string | null; pendencias: string[];
+  marcacoes: number; ultimoNsr: number | null;
+}
+
+/** Nome do arquivo no Content-Disposition (filename*=UTF-8'' tem prioridade). */
+function nomeDoArquivo(cd: string | null): string | null {
+  if (!cd) return null;
+  const utf = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+  if (utf) return decodeURIComponent(utf[1]);
+  const simples = /filename="?([^";]+)"?/i.exec(cd);
+  return simples ? simples[1] : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RelatoriosService {
   private readonly http = inject(HttpClient);
@@ -45,6 +60,18 @@ export class RelatoriosService {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   }
+
+  /** Baixa um arquivo da API (com o token) usando o nome que o servidor mandar. */
+  async baixar(caminho: string, params: Record<string, string>, nomePadrao: string): Promise<void> {
+    const r = await firstValueFrom(this.http.get(caminho, { params, responseType: 'blob', observe: 'response' }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(r.body!);
+    a.download = nomeDoArquivo(r.headers.get('content-disposition')) ?? nomePadrao;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  }
+
+  situacaoFiscal(): Promise<SituacaoFiscal> { return firstValueFrom(this.http.get<SituacaoFiscal>('/api/v1/fiscal/situacao')); }
 
   configBanco(): Promise<ConfiguracaoBanco> { return firstValueFrom(this.http.get<ConfiguracaoBanco>('/api/v1/banco-horas/configuracao')); }
   configurarBanco(c: ConfiguracaoBanco): Promise<ConfiguracaoBanco> { return firstValueFrom(this.http.put<ConfiguracaoBanco>('/api/v1/banco-horas/configuracao', c)); }

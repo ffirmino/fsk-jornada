@@ -133,6 +133,15 @@ Cada instalação recebe a proposta no dia seguinte e o administrador de lá apr
 - A rotina "Expurgo das selfies" (todo dia às 03:30) apaga os arquivos vencidos; o hash da foto continua na marcação, então a cadeia segue íntegra.
 - Inclua no aviso de privacidade que a foto é coletada no momento da marcação, para quê e por quanto tempo.
 
+## 9.1 Arquivos fiscais da Portaria 671 (AFD, AEJ e comprovante)
+
+- **Certificado:** a Portaria exige assinatura qualificada (ICP-Brasil). Use um **A1 (.pfx)** do desenvolvedor do REP-P (FSK) ou do empregador. Converta para base64 (`base64 -w0 certificado.pfx`) e coloque em `ASSINATURA_PFX`, com a senha em `ASSINATURA_SENHA`. Sem certificado, a API gera um **certificado de teste** a cada início: os arquivos saem e conferem, mas não valem para a fiscalização. A tela **Relatórios › Fiscal** mostra qual certificado está em uso, a validade e o que falta.
+- **REP-P no INPI:** o AFD leva o número de registro do programa no INPI (17 dígitos). Enquanto não houver registro, preencha nada em `REP_NUMERO_INPI`: o campo sai com zeros e a tela avisa. Preencha também `REP_DOCUMENTO_DESENVOLVEDOR` (CNPJ da FSK) e `REP_EMAIL`.
+- **AFD:** Relatórios › Fiscal › Baixar AFD (até 1 ano por arquivo). Sai um .zip com `AFD<INPI><CNPJ>REP_P.txt` (leiaute 004, ISO 8859-1) e o `.p7s` (CAdES destacado). Cada marcação tem NSR, CPF, data e hora da marcação e da gravação, coletor, on-line/off-line e o código hash SHA-256 encadeado ao registro anterior da empresa. O hash é gravado na hora da marcação, em `ponto.marcacao_afd` (só inclusão, como a marcação).
+- **AEJ:** Relatórios › Fiscal › Baixar AEJ do mês (leiaute 002): vínculos, horários contratuais, marcações tratadas (originais, incluídas e desconsideradas por ajuste, com o motivo), faltas, DSR e o banco de horas.
+- **Comprovante:** PDF com os dados do art. 79 e a assinatura PAdES embutida. A pessoa baixa no Início logo depois de marcar (botão PDF) ou clicando na hora da marcação no espelho; coordenador e RH baixam pelo espelho de quem gerem. O Adobe Reader e o validador do ITI mostram a assinatura.
+- Antes de usar com fiscal, confira os arquivos no validador do MTE, se disponível, e guarde o Atestado Técnico e Termo de Responsabilidade.
+
 ## 10. Atualizar versão
 
 ```bash

@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/erro';
-import { ConfiguracaoBanco, Folha, Ocorrencias, PainelBanco, RelatoriosService } from '../../core/relatorios.service';
+import { SituacaoFiscal, ConfiguracaoBanco, Folha, Ocorrencias, PainelBanco, RelatoriosService } from '../../core/relatorios.service';
 import { competenciaAtual, hm, nomeCompetencia, somarMeses } from '../../core/tempo';
 import { Icone } from '../../layout/icone';
 
-type Aba = 'folha' | 'ocorrencias' | 'banco';
+type Aba = 'folha' | 'ocorrencias' | 'banco' | 'fiscal';
 
 @Component({
   selector: 'fj-relatorios',
@@ -42,6 +42,10 @@ export class Relatorios {
     (this.ocorrencias()?.itens ?? []).filter(i => !this.filtroCodigo() || i.codigo === this.filtroCodigo()));
 
   protected readonly painel = signal<PainelBanco | null>(null);
+  protected readonly fiscal = signal<SituacaoFiscal | null>(null);
+  protected readonly afdDe = signal('');
+  protected readonly afdAte = signal('');
+  protected readonly baixando = signal<string | null>(null);
   protected readonly config = signal<ConfiguracaoBanco>({ ativo: false, prazoMeses: 6 });
 
   constructor() {
@@ -63,6 +67,13 @@ export class Relatorios {
       switch (this.aba()) {
         case 'folha': this.folha.set(null); this.folha.set(await this.servico.folha(this.competencia())); break;
         case 'ocorrencias': this.ocorrencias.set(null); this.ocorrencias.set(await this.servico.ocorrencias(this.competencia())); break;
+        case 'fiscal': {
+          const [a, m] = this.competencia().split('-').map(Number);
+          this.afdDe.set(`${this.competencia()}-01`);
+          this.afdAte.set(`${this.competencia()}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`);
+          this.fiscal.set(await this.servico.situacaoFiscal());
+          break;
+        }
         case 'banco': {
           const [p, c] = await Promise.all([this.servico.painelBanco(), this.servico.configBanco()]);
           this.painel.set(p);
@@ -78,6 +89,19 @@ export class Relatorios {
   protected baixar(tipo: 'folha' | 'ocorrencias'): void {
     this.servico.csv(`/api/v1/relatorios/${tipo}.csv`, this.competencia(), `${tipo}-${this.competencia()}.csv`)
       .catch(e => this.erro.set(mensagemDeErro(e)));
+  }
+
+  protected async baixarFiscal(tipo: 'afd' | 'aej'): Promise<void> {
+    this.erro.set(null);
+    this.baixando.set(tipo);
+    try {
+      if (tipo === 'afd') await this.servico.baixar('/api/v1/fiscal/afd', { de: this.afdDe(), ate: this.afdAte() }, 'AFD.zip');
+      else await this.servico.baixar('/api/v1/fiscal/aej', { competencia: this.competencia() }, `AEJ-${this.competencia()}.zip`);
+    } catch (e) {
+      this.erro.set(mensagemDeErro(e));
+    } finally {
+      this.baixando.set(null);
+    }
   }
 
   protected async salvarConfig(): Promise<void> {

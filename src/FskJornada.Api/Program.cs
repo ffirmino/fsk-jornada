@@ -123,6 +123,7 @@ api.MapCalculadoras();
 api.MapAtestadosEAceites();
 api.MapTimesheet();
 api.MapRelatoriosEBanco();
+api.MapFiscal();
 api.MapAdministracao();
 api.MapEstabelecimentos();
 

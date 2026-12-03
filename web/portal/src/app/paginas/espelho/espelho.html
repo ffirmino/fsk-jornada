@@ -124,8 +124,13 @@
               <td class="previsto">{{ previsto(d) }}</td>
               <td class="marcacoes">
                 @for (m of d.marcacoes; track $index) {
-                  <span class="hora" [class.fora]="m.foraCerca || m.gpsSimulado" [class.offline]="m.offline" [class.incluida]="m.origem === 'Incluida'" [class.desconsiderada]="m.origem === 'Desconsiderada'"
-                        [class.aguardando]="m.aguardandoHomologacao" [attr.title]="tituloMarcacao(m)">{{ hora(m.local) }}</span>
+                  @if (m.id) {
+                    <button type="button" class="hora clicavel" [class.fora]="m.foraCerca || m.gpsSimulado" [class.offline]="m.offline" [class.desconsiderada]="m.origem === 'Desconsiderada'"
+                            [class.aguardando]="m.aguardandoHomologacao" [attr.title]="tituloMarcacao(m) + ' · clique para baixar o comprovante assinado'" [attr.aria-label]="'Baixar o comprovante das ' + hora(m.local)"
+                            (click)="baixarComprovante(m)">{{ hora(m.local) }}</button>
+                  } @else {
+                    <span class="hora" [class.incluida]="m.origem === 'Incluida'" [class.aguardando]="m.aguardandoHomologacao" [attr.title]="tituloMarcacao(m)">{{ hora(m.local) }}</span>
+                  }
                   @if (m.selfie && m.id) {
                     <button class="ver-selfie nao-imprimir" type="button" (click)="verSelfie(m)" [attr.aria-label]="'Ver a selfie das ' + hora(m.local)"
                             title="Ver a selfie (o acesso fica registrado)"><fj-icone nome="camera" [tamanho]="13" /></button>

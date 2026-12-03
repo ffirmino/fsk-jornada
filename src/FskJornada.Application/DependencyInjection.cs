@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<SelfieCasosDeUso>();
         services.AddScoped<BancoHorasCasosDeUso>();
         services.AddScoped<Relatorios.RelatoriosCasosDeUso>();
+        services.AddScoped<Fiscal.FiscalCasosDeUso>();
         services.AddScoped<Timesheet.TimesheetCasosDeUso>();
         services.AddSingleton<ExecutorAvaliacaoAtestado>();
         services.AddScoped<Calculadoras.CalculadoraCasosDeUso>();

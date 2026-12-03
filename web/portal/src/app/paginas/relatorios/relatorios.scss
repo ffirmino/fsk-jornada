@@ -38,3 +38,17 @@
   &.escuro { background: var(--fj-primaria); color: var(--fj-sobre-primaria); small { color: inherit; opacity: .75; } }
   &.atencao { box-shadow: inset 0 0 0 2px var(--fj-destaque), var(--sombra); } }
 .total b.mes { font-size: 18px; text-transform: capitalize; }
+
+.fiscal { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; align-items: start;
+  .card { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+  h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  p { margin: 0; font-size: 13px; color: var(--fj-texto-suave); line-height: 1.45; }
+  .titular { color: var(--fj-texto); font-weight: 700; font-size: 14px; }
+  .meta { font-size: 12px; }
+  .cert.alerta { box-shadow: inset 0 0 0 2px var(--fj-destaque), var(--sombra); }
+  .pendencias { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
+  .ok { color: var(--fj-sucesso); font-weight: 700; }
+  .linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; input { width: 100%; min-width: 0; box-sizing: border-box; } }
+  .botao { align-self: flex-start; margin-top: 4px; }
+}
+.nota-fiscal { font-size: 12px; color: var(--fj-texto-suave); margin-top: 14px; }

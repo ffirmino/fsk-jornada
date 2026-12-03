@@ -263,7 +263,9 @@ public sealed class MarcacaoCasosDeUso(
             && (x.DataHoraUtc < m.DataHoraUtc || (x.DataHoraUtc == m.DataHoraUtc && x.Nsr < m.Nsr)), ct);
         var tipo = Tipo(NomesDoDia(jornada?.Dia(local.DayOfWeek)), posicao);
 
-        return new Comprovante(m.Id, m.Nsr, local, m.Fuso, tipo, HashCurto(m.Hash), m.Origem, m.ForaCerca, m.DistanciaM,
+        // O comprovante mostra o código hash do AFD (o mesmo do PDF assinado); sem ele, o hash interno da cadeia.
+        var hashAfd = await db.MarcacoesAfd.AsNoTracking().Where(a => a.MarcacaoId == m.Id).Select(a => a.Hash).FirstOrDefaultAsync(ct);
+        return new Comprovante(m.Id, m.Nsr, local, m.Fuso, tipo, hashAfd is null ? HashCurto(m.Hash) : hashAfd[..8] + "…" + hashAfd[^4..], m.Origem, m.ForaCerca, m.DistanciaM,
             estab, tenant.NomeExibicao, colaborador.Nome, m.SelfieHash != null);
     }
 

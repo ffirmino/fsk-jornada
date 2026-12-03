@@ -32,6 +32,7 @@ public static class DependencyInjection
         });
         services.AddScoped<IJornadaDbContext>(sp => sp.GetRequiredService<JornadaDbContext>());
         services.AddScoped<IRegistradorMarcacao, Ponto.RegistradorMarcacao>();
+        services.AddScoped<ICadeiaAfd, Ponto.CadeiaAfd>();
         var pasta = config["Armazenamento:Pasta"] is { Length: > 0 } p ? p
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FskJornada", "anexos");
         services.AddSingleton<IArmazenamentoArquivos>(new Arquivos.ArmazenamentoLocal(pasta));
@@ -46,6 +47,11 @@ public static class DependencyInjection
         services.AddSingleton<IExtratorAtestado>(sp =>
             new Externos.ExtratorAtestadoClaude(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ia"), ia));
         services.AddSingleton(new Application.Ponto.OpcoesPonto(config.GetValue("Ponto:IntervaloMinimoSegundos", 60), config.GetValue("Ponto:OfflineMaxHoras", 72)));
+        services.AddSingleton(config.GetSection("Rep").Get<Application.Fiscal.OpcoesRep>() ?? new Application.Fiscal.OpcoesRep());
+        services.AddSingleton(config.GetSection("Assinatura").Get<Fiscal.OpcoesAssinatura>() ?? new Fiscal.OpcoesAssinatura());
+        services.AddSingleton<Fiscal.AssinadorDigital>();
+        services.AddSingleton<IAssinadorDigital>(sp => sp.GetRequiredService<Fiscal.AssinadorDigital>());
+        services.AddSingleton<IGeradorComprovante, Fiscal.GeradorComprovante>();
         return services;
     }
 

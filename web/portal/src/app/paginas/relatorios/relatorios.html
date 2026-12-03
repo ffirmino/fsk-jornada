@@ -10,6 +10,7 @@
     <button role="tab" [attr.aria-selected]="aba() === 'folha'" [class.ativa]="aba() === 'folha'" (click)="ir({ aba: 'folha' })">Folha do mês</button>
     <button role="tab" [attr.aria-selected]="aba() === 'ocorrencias'" [class.ativa]="aba() === 'ocorrencias'" (click)="ir({ aba: 'ocorrencias' })">Ocorrências</button>
     <button role="tab" [attr.aria-selected]="aba() === 'banco'" [class.ativa]="aba() === 'banco'" (click)="ir({ aba: 'banco' })">Banco de horas</button>
+    <button role="tab" [attr.aria-selected]="aba() === 'fiscal'" [class.ativa]="aba() === 'fiscal'" (click)="ir({ aba: 'fiscal' })">Fiscal</button>
   </nav>
 </div>
 
@@ -26,7 +27,7 @@
         @if (f.bancoAtivo) { <span class="chip">Banco de horas ligado: extras, atrasos e faltas em horas vão para o banco</span> }
         <span class="espaco"></span>
         <input type="search" placeholder="Buscar pessoa ou equipe" [value]="busca()" (input)="busca.set($any($event.target).value)" aria-label="Buscar" />
-        <button class="botao secundario" type="button" (click)="baixar('folha')"><fj-icone nome="seta" [tamanho]="14" /> CSV para a folha</button>
+        <button class="botao secundario" type="button" (click)="baixar('folha')"><fj-icone nome="baixar" [tamanho]="14" /> CSV para a folha</button>
       </div>
       <div class="card tabela-rolagem">
         <table class="tabela">
@@ -144,6 +145,43 @@
           </tbody>
         </table>
       </div>
+    } @else { <div class="carregando">Carregando…</div> }
+  }
+  @case ('fiscal') {
+    @if (fiscal(); as f) {
+      <div class="fiscal">
+        <section class="card cert" [class.alerta]="f.certificado.teste || !f.certificado.icpBrasil">
+          <h3><fj-icone nome="cadeado" [tamanho]="16" /> Assinatura digital</h3>
+          <p class="titular">{{ f.certificado.titular }}</p>
+          <p class="meta">{{ f.certificado.teste ? 'Certificado de teste' : f.certificado.icpBrasil ? 'ICP-Brasil' : 'Não é ICP-Brasil' }}
+            · válido até {{ dataBr(f.certificado.validoAte) }}</p>
+          <p class="meta">{{ f.programa }} {{ f.versao }} · REP-P {{ f.numeroInpi ? 'INPI ' + f.numeroInpi : 'sem registro no INPI' }}
+            · {{ f.marcacoes }} marcações (último NSR {{ f.ultimoNsr ?? '—' }})</p>
+          @if (f.pendencias.length) {
+            <ul class="pendencias">@for (p of f.pendencias; track p) { <li>{{ p }}</li> }</ul>
+          } @else { <p class="ok">Tudo pronto: os arquivos saem válidos para a fiscalização.</p> }
+        </section>
+
+        <section class="card arquivo">
+          <h3>AFD · Arquivo Fonte de Dados</h3>
+          <p>As marcações do REP-P com NSR e o código hash encadeado (leiaute 004). Vai em .zip com o .txt e a assinatura .p7s.</p>
+          <div class="linha">
+            <div class="campo"><label for="afd-de">De</label><input id="afd-de" type="date" [value]="afdDe()" (input)="afdDe.set($any($event.target).value)" /></div>
+            <div class="campo"><label for="afd-ate">Até</label><input id="afd-ate" type="date" [value]="afdAte()" (input)="afdAte.set($any($event.target).value)" /></div>
+          </div>
+          <button class="botao" type="button" (click)="baixarFiscal('afd')" [disabled]="baixando() !== null || !afdDe() || !afdAte()">
+            <fj-icone nome="baixar" [tamanho]="15" /> {{ baixando() === 'afd' ? 'Gerando…' : 'Baixar AFD' }}</button>
+        </section>
+
+        <section class="card arquivo">
+          <h3>AEJ · Arquivo Eletrônico de Jornada</h3>
+          <p>O que o espelho apurou em {{ nomeMes() }}: vínculos, horários contratuais, marcações tratadas (originais, incluídas e
+            desconsideradas, com o motivo), faltas, DSR e banco de horas (leiaute 002), com a assinatura .p7s.</p>
+          <button class="botao" type="button" (click)="baixarFiscal('aej')" [disabled]="baixando() !== null">
+            <fj-icone nome="baixar" [tamanho]="15" /> {{ baixando() === 'aej' ? 'Gerando…' : 'Baixar AEJ do mês' }}</button>
+        </section>
+      </div>
+      <p class="nota-fiscal">O comprovante de cada marcação (PDF assinado) fica no espelho de cada pessoa e no Início, logo depois de registrar o ponto.</p>
     } @else { <div class="carregando">Carregando…</div> }
   }
 }

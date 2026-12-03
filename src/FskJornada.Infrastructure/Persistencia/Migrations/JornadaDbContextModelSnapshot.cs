@@ -2011,6 +2011,44 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                     b.ToTable("marcacao", "ponto");
                 });
 
+            modelBuilder.Entity("FskJornada.Domain.Ponto.MarcacaoAfd", b =>
+                {
+                    b.Property<Guid>("MarcacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marcacao_id");
+
+                    b.Property<string>("Campos")
+                        .IsRequired()
+                        .HasMaxLength(73)
+                        .HasColumnType("character(73)")
+                        .HasColumnName("campos")
+                        .IsFixedLength();
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("hash")
+                        .IsFixedLength();
+
+                    b.Property<long>("Nsr")
+                        .HasColumnType("bigint")
+                        .HasColumnName("nsr");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("MarcacaoId")
+                        .HasName("pk_marcacao_afd");
+
+                    b.HasIndex("TenantId", "Nsr")
+                        .IsUnique()
+                        .HasDatabaseName("ix_marcacao_afd_tenant_id_nsr");
+
+                    b.ToTable("marcacao_afd", "ponto");
+                });
+
             modelBuilder.Entity("FskJornada.Domain.Ponto.MotivoAjuste", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2991,6 +3029,23 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_marcacao_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Ponto.MarcacaoAfd", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Ponto.Marcacao", null)
+                        .WithOne()
+                        .HasForeignKey("FskJornada.Domain.Ponto.MarcacaoAfd", "MarcacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_marcacao_afd_marcacoes_marcacao_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_marcacao_afd_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Ponto.MotivoAjuste", b =>
