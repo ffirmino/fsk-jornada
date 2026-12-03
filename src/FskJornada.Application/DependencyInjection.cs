@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<AvaliacaoAtestado>();
         services.AddScoped<AceiteCasosDeUso>();
         services.AddScoped<SelfieCasosDeUso>();
+        services.AddScoped<BancoHorasCasosDeUso>();
+        services.AddScoped<Relatorios.RelatoriosCasosDeUso>();
         services.AddScoped<Timesheet.TimesheetCasosDeUso>();
         services.AddSingleton<ExecutorAvaliacaoAtestado>();
         services.AddScoped<Calculadoras.CalculadoraCasosDeUso>();
@@ -36,6 +38,7 @@ public static class DependencyInjection
         services.AddTransient<Rotinas.RotinaVerificacaoCadeia>();
         services.AddTransient<Rotinas.RotinaLembretes>();
         services.AddTransient<Rotinas.RotinaExpurgoSelfies>();
+        services.AddTransient<Rotinas.RotinaBancoHoras>();
         services.AddTransient<Rotinas.RotinaTabelasLegais>();
         return services;
     }

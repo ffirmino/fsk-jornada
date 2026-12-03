@@ -30,6 +30,7 @@ public interface IJornadaDbContext
     DbSet<AceiteEspelho> AceitesEspelho { get; }
     DbSet<SelfieMarcacao> Selfies { get; }
     DbSet<AcessoSelfie> AcessosSelfie { get; }
+    DbSet<MovimentoBanco> MovimentosBanco { get; }
     DbSet<Domain.Timesheet.Cliente> Clientes { get; }
     DbSet<Domain.Timesheet.Projeto> Projetos { get; }
     DbSet<Domain.Timesheet.LancamentoHoras> LancamentosHoras { get; }

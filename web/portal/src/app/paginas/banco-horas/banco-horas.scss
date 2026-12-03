@@ -1,0 +1,26 @@
+.aviso { padding: 10px 14px; margin-bottom: 14px; border-radius: var(--raio-p); background: color-mix(in srgb, var(--fj-sucesso) 14%, transparent);
+  color: var(--fj-sucesso); font-weight: 600; font-size: 13px; }
+.quem { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 15px; }
+.vazio { text-align: center; color: var(--fj-texto-suave); padding: 18px; }
+.neg { color: var(--fj-perigo); }
+.pos { color: var(--fj-sucesso); }
+h3 { margin: 0 0 12px; font-size: 15px; }
+.totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.total { background: var(--fj-superficie); border-radius: var(--raio); padding: 16px 18px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 2px;
+  small { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fj-texto-suave); }
+  b { font-size: 26px; line-height: 1.15; } span { font-size: 12px; color: var(--fj-texto-suave); }
+  &.escuro { background: var(--fj-primaria); color: var(--fj-sobre-primaria); small, span { color: inherit; opacity: .8; } }
+  &.atencao { box-shadow: inset 0 0 0 2px var(--fj-destaque), var(--sombra); } }
+.grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 18px; align-items: start;
+  .lado { display: flex; flex-direction: column; gap: 18px; } }
+.card { padding: 18px 20px; }
+.tabela { width: 100%; border-collapse: collapse; font-size: 13px;
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--fj-texto-suave); padding: 8px; border-bottom: 1.5px solid var(--fj-borda); }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--fj-borda); vertical-align: top; small { display: block; color: var(--fj-texto-suave); font-size: 11px; } }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; } }
+.credito { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-top: 1px solid var(--fj-borda); font-size: 13px;
+  small { grid-column: 1 / -1; color: var(--fj-texto-suave); font-size: 11px; } }
+.nota { font-size: 11px; color: var(--fj-texto-suave); margin: 8px 0 0; }
+.linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; input, select { width: 100%; min-width: 0; box-sizing: border-box; } }
+form .botao { width: 100%; margin-top: 6px; }
+@media (max-width: 900px) { .grade { grid-template-columns: 1fr; } }

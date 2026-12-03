@@ -100,7 +100,23 @@ public sealed class EspelhoCasosDeUso(IJornadaDbContext db, IContextoExecucao co
     public Task GarantirAcessoAsync(Guid colaboradorId, EscopoEspelho nivel, CancellationToken ct) =>
         escopo.GarantirAcessoAsync(colaboradorId, nivel, ct);
 
-    // ---------- Usado pelo fechamento ----------
+    // ---------- Usado pelo fechamento e pelos relatórios ----------
+
+    /// <summary>Espelho de todos com vínculo na faixa: a foto quando o período está fechado, o cálculo na hora quando não.</summary>
+    internal async Task<(List<Colaborador> Colaboradores, Dictionary<Guid, EspelhoDto> Espelhos, PeriodoInfo Periodo)> TodosAsync(
+        FaixaApuracao faixa, CancellationToken ct)
+    {
+        var colaboradores = await DoPeriodo(faixa).OrderBy(c => c.Nome).ToListAsync(ct);
+        var periodo = await PeriodoAsync(faixa, ct);
+        var info = Info(periodo);
+        var espelhos = new Dictionary<Guid, EspelhoDto>();
+        if (periodo is { Status: StatusPeriodo.Fechado } p)
+            foreach (var f in await FotosAsync(p, ct))
+                espelhos[f.Colaborador.ColaboradorId] = f;
+        var faltando = colaboradores.Where(c => !espelhos.ContainsKey(c.Id)).ToList();
+        foreach (var (id, e) in await CalcularAsync(faltando, faixa, info, ct)) espelhos[id] = e;
+        return (colaboradores.Where(c => espelhos.ContainsKey(c.Id)).ToList(), espelhos, info);
+    }
 
     /// <summary>Colaboradores com vínculo em algum dia da faixa.</summary>
     internal IQueryable<Colaborador> DoPeriodo(FaixaApuracao f) => db.Colaboradores.AsNoTracking()

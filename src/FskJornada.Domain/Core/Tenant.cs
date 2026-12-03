@@ -40,6 +40,19 @@ public class Tenant : Entidade
     /// <summary>Dias que a foto fica guardada; depois a rotina apaga o arquivo (o hash continua na marcação).</summary>
     public int SelfieRetencaoDias { get; private set; } = 90;
 
+    /// <summary>Banco de horas: o saldo mensal de quem é CLT vai para o banco em vez de ser pago como extra.</summary>
+    public bool BancoHorasAtivo { get; private set; }
+    /// <summary>Prazo de compensação: até 6 meses por acordo individual escrito, até 12 por acordo/convenção coletiva.</summary>
+    public int BancoHorasPrazoMeses { get; private set; } = 6;
+
+    public void ConfigurarBancoHoras(bool ativo, int prazoMeses)
+    {
+        if (prazoMeses is < 1 or > 12)
+            throw new DomainException("O prazo de compensação vai de 1 a 12 meses (CLT, art. 59).", "banco_prazo_invalido");
+        BancoHorasAtivo = ativo;
+        BancoHorasPrazoMeses = prazoMeses;
+    }
+
     public void ConfigurarSelfie(ModoSelfie modo, int retencaoDias)
     {
         if (!Enum.IsDefined(modo)) throw new DomainException("Modo de selfie inválido.", "selfie_modo_invalido");

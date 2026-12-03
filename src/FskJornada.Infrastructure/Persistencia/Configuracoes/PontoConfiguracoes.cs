@@ -286,3 +286,19 @@ internal sealed class AcessoSelfieConfig : IEntityTypeConfiguration<AcessoSelfie
         b.HasOne<SelfieMarcacao>().WithMany().HasForeignKey(x => x.SelfieId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class MovimentoBancoConfig : IEntityTypeConfiguration<MovimentoBanco>
+{
+    public void Configure(EntityTypeBuilder<MovimentoBanco> b)
+    {
+        b.ToTable("movimento_banco", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Descricao).HasMaxLength(300).IsRequired();
+        b.Property(x => x.CompetenciaFolha).HasMaxLength(7);
+        b.HasIndex(x => new { x.ColaboradorId, x.Data });
+        // Uma apuração por pessoa e período (refechar atualiza a mesma linha).
+        b.HasIndex(x => new { x.PeriodoId, x.ColaboradorId }).IsUnique().HasFilter("tipo = 'Apuracao'");
+        b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

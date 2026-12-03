@@ -34,7 +34,7 @@ public sealed record PendenciasPeriodo(
 /// </summary>
 public sealed class PeriodoCasosDeUso(
     IJornadaDbContext db, IContextoExecucao contexto, IRelogio relogio, EspelhoCasosDeUso espelho, AjusteCasosDeUso ajustes,
-    EscopoColaboradores escopo, AceiteCasosDeUso aceites)
+    EscopoColaboradores escopo, AceiteCasosDeUso aceites, BancoHorasCasosDeUso banco)
 {
     public async Task<ConfiguracaoApuracao> ConfiguracaoAsync(CancellationToken ct)
     {
@@ -149,6 +149,7 @@ public sealed class PeriodoCasosDeUso(
         var hashPeriodo = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
             $"{faixa.Tenant.Id:N}|{faixa.Competencia}|{numero}\n{resumo}")));
         periodo.Fechar(escopo.UsuarioId, agora, faixa.Hoje, hashPeriodo);
+        await banco.RegistrarFechamentoAsync(faixa, periodo, colaboradores, calculados, ct); // saldo do mês vai para o banco
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         // Cada colaborador recebe o espelho congelado para dar o aceite (ou contestar).

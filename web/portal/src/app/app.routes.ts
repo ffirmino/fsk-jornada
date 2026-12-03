@@ -45,6 +45,14 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/timesheet/timesheet').then(m => m.TimesheetPagina),
       },
       {
+        path: 'relatorios', title: 'Relatórios · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PeriodoFechar },
+        loadComponent: () => import('./paginas/relatorios/relatorios').then(m => m.Relatorios),
+      },
+      {
+        path: 'banco-horas', title: 'Banco de horas · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.EspelhoProprio },
+        loadComponent: () => import('./paginas/banco-horas/banco-horas').then(m => m.BancoHoras),
+      },
+      {
         path: 'fechamento', title: 'Fechamento · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PeriodoFechar },
         loadComponent: () => import('./paginas/fechamento/fechamento').then(m => m.Fechamento),
       },

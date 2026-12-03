@@ -261,6 +261,16 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON timesheet.lancamento_horas;
         """;
 
+    public static string BancoHorasUp => $$"""
+        GRANT SELECT, INSERT, UPDATE ON ponto.movimento_banco TO fsk_app;
+        REVOKE DELETE, TRUNCATE ON ponto.movimento_banco FROM fsk_app;
+        {{PoliticaTenant("ponto.movimento_banco")}}
+        """;
+
+    public static string BancoHorasDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.movimento_banco;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

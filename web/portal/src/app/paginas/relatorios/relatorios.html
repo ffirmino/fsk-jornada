@@ -1,0 +1,149 @@
+<div class="cabecalho-pagina">
+  <div class="seletor-mes">
+    @if (aba() !== 'banco') {
+      <button class="botao secundario icone-so" type="button" (click)="mudarMes(-1)" aria-label="Mês anterior"><fj-icone nome="voltar" [tamanho]="16" /></button>
+      <h2>{{ nomeMes() }}</h2>
+      <button class="botao secundario icone-so" type="button" (click)="mudarMes(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês"><fj-icone nome="seta" [tamanho]="16" /></button>
+    } @else { <h2>Banco de horas</h2> }
+  </div>
+  <nav class="abas" role="tablist" aria-label="Relatórios">
+    <button role="tab" [attr.aria-selected]="aba() === 'folha'" [class.ativa]="aba() === 'folha'" (click)="ir({ aba: 'folha' })">Folha do mês</button>
+    <button role="tab" [attr.aria-selected]="aba() === 'ocorrencias'" [class.ativa]="aba() === 'ocorrencias'" (click)="ir({ aba: 'ocorrencias' })">Ocorrências</button>
+    <button role="tab" [attr.aria-selected]="aba() === 'banco'" [class.ativa]="aba() === 'banco'" (click)="ir({ aba: 'banco' })">Banco de horas</button>
+  </nav>
+</div>
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@switch (aba()) {
+  @case ('folha') {
+    @if (folha(); as f) {
+      <div class="faixa" [class.fechado]="f.status === 'Fechado'">
+        <fj-icone [nome]="f.status === 'Fechado' ? 'cadeado' : 'alerta'" [tamanho]="16" />
+        @if (f.status === 'Fechado') { <span><b>Período fechado</b> em {{ dataBr(f.fechadoEm) }}: estes são os números para a folha.</span> }
+        @else { <span><b>Prévia</b>: o período ainda está aberto e os números mudam até o fechamento.</span> }
+        @if (f.bancoAtivo) { <span class="chip">Banco de horas ligado: extras, atrasos e faltas em horas vão para o banco</span> }
+        <span class="espaco"></span>
+        <input type="search" placeholder="Buscar pessoa ou equipe" [value]="busca()" (input)="busca.set($any($event.target).value)" aria-label="Buscar" />
+        <button class="botao secundario" type="button" (click)="baixar('folha')"><fj-icone nome="seta" [tamanho]="14" /> CSV para a folha</button>
+      </div>
+      <div class="card tabela-rolagem">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Colaborador</th><th class="num">Trabalhado</th><th class="num">HE 50%</th><th class="num">HE 100%</th><th class="num">Noturno</th>
+              <th class="num">Faltas</th><th class="num">Atrasos</th><th class="num">DSR perd.</th><th class="num">Abonos</th>
+              @if (f.bancoAtivo) { <th class="num">Banco mês</th><th class="num">Banco pagar</th><th class="num">Saldo banco</th> }
+              <th>Aceite</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of linhas(); track l.colaboradorId) {
+              <tr>
+                <td><a [routerLink]="['/espelho', l.colaboradorId]" [queryParams]="{ competencia: f.competencia }"><b>{{ l.colaborador }}</b></a>
+                  <small>{{ l.equipe ?? '' }} @if (l.vinculo !== 'CLT') { · {{ l.vinculo }} }</small></td>
+                <td class="num">{{ h(l.trabalhado) }}</td><td class="num">{{ h(l.horaExtra50) }}</td><td class="num">{{ h(l.horaExtra100) }}</td>
+                <td class="num">{{ h(l.noturno) }}</td>
+                <td class="num">@if (l.faltasDias) { {{ l.faltasDias }}d } @if (l.faltasHoras) { <small>{{ hm(l.faltasHoras) }}</small> } @if (!l.faltasDias && !l.faltasHoras) { — }</td>
+                <td class="num">{{ h(l.atrasos) }}</td><td class="num">{{ l.dsrPerdidos || '—' }}</td><td class="num">{{ h(l.abonos) }}</td>
+                @if (f.bancoAtivo) {
+                  <td class="num" [class.neg]="l.bancoCreditoMes < 0">{{ l.bancoCreditoMes ? hm(l.bancoCreditoMes, true) : '—' }}</td>
+                  <td class="num">{{ h(l.bancoPagar) }}</td>
+                  <td class="num"><a routerLink="/banco-horas" [queryParams]="{ colaboradorId: l.colaboradorId }" [class.neg]="l.bancoSaldo < 0">{{ hm(l.bancoSaldo, true) }}</a></td>
+                }
+                <td>@switch (l.aceite) {
+                  @case ('Aceito') { <span class="chip ok">De acordo</span> }
+                  @case ('Contestado') { <span class="chip off">Contestou</span> }
+                  @case ('Pendente') { <span class="chip destaque">Sem resposta</span> }
+                  @default { — }
+                }</td>
+              </tr>
+            } @empty { <tr><td colspan="14" class="vazio">Ninguém com vínculo neste mês.</td></tr> }
+          </tbody>
+          @if (linhas().length) {
+            <tfoot>
+              <tr>
+                <td>Total ({{ linhas().length }})</td><td class="num">{{ h(f.totais.trabalhado) }}</td><td class="num">{{ h(f.totais.horaExtra50) }}</td>
+                <td class="num">{{ h(f.totais.horaExtra100) }}</td><td class="num">{{ h(f.totais.noturno) }}</td><td class="num">{{ f.totais.faltasDias || '—' }}</td>
+                <td class="num">{{ h(f.totais.atrasos) }}</td><td class="num">{{ f.totais.dsrPerdidos || '—' }}</td><td class="num">{{ h(f.totais.abonos) }}</td>
+                @if (f.bancoAtivo) {
+                  <td class="num">{{ hm(f.totais.bancoCreditoMes, true) }}</td><td class="num">{{ h(f.totais.bancoPagar) }}</td><td class="num">{{ hm(f.totais.bancoSaldo, true) }}</td>
+                }
+                <td></td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+      </div>
+    } @else { <div class="carregando">Carregando…</div> }
+  }
+
+  @case ('ocorrencias') {
+    @if (ocorrencias(); as o) {
+      <div class="faixa">
+        <div class="filtros-chip">
+          <button type="button" class="chip" [class.ativo]="!filtroCodigo()" (click)="filtroCodigo.set(null)">Todas ({{ o.itens.length }})</button>
+          @for (r of o.resumo; track r.codigo) {
+            <button type="button" class="chip" [class.ativo]="filtroCodigo() === r.codigo" (click)="filtroCodigo.set(r.codigo)">{{ r.descricao }} ({{ r.quantidade }})</button>
+          }
+        </div>
+        <span class="espaco"></span>
+        <button class="botao secundario" type="button" (click)="baixar('ocorrencias')"><fj-icone nome="seta" [tamanho]="14" /> CSV</button>
+      </div>
+      <div class="card tabela-rolagem">
+        <table class="tabela">
+          <thead><tr><th>Dia</th><th>Colaborador</th><th>Ocorrência</th></tr></thead>
+          <tbody>
+            @for (i of itensOcorrencia(); track $index) {
+              <tr [class.grave]="i.inconsistencia">
+                <td class="data">{{ dataBr(i.data).slice(0, 5) }}</td>
+                <td><a [routerLink]="['/espelho', i.colaboradorId]" [queryParams]="{ competencia: o.competencia }">{{ i.colaborador }}</a> <small>{{ i.equipe ?? '' }}</small></td>
+                <td>{{ i.descricao }} @if (i.inconsistencia) { <span class="chip off">impede o fechamento</span> }</td>
+              </tr>
+            } @empty { <tr><td colspan="3" class="vazio">Nenhuma ocorrência neste mês.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    } @else { <div class="carregando">Carregando…</div> }
+  }
+
+  @case ('banco') {
+    <form class="card config" (submit)="$event.preventDefault(); salvarConfig()">
+      <label class="check"><input type="checkbox" [checked]="config().ativo" (change)="config.set({ ativo: $any($event.target).checked, prazoMeses: config().prazoMeses })" />
+        <b>Usar banco de horas</b></label>
+      <div class="campo"><label for="prazo">Prazo para compensar</label>
+        <select id="prazo" [value]="config().prazoMeses" (change)="config.set({ ativo: config().ativo, prazoMeses: +$any($event.target).value })">
+          @for (m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track m) { <option [value]="m" [selected]="m === config().prazoMeses">{{ m }} {{ m === 1 ? 'mês' : 'meses' }}</option> }
+        </select></div>
+      <p class="explica">Até 6 meses: acordo individual escrito. Até 12 meses: acordo ou convenção coletiva (CLT, art. 59). Vale só para CLT. No fechamento,
+        as horas extras e o saldo da jornada (atrasos e faltas em horas) de cada mês entram no banco; o crédito que não for compensado no prazo vira hora extra a pagar.</p>
+      <button class="botao" type="submit">Salvar</button>
+    </form>
+
+    @if (painel(); as p) {
+      <div class="totais">
+        <div class="total escuro"><small>Saldo de todos</small><b>{{ hm(p.saldoTotal, true) }}</b></div>
+        <div class="total" [class.atencao]="p.aVencer30Dias > 0"><small>Vence em 30 dias</small><b>{{ hm(p.aVencer30Dias) }}</b><span>compensar ou pagar</span></div>
+        <div class="total"><small>Período em aberto</small><b class="mes">{{ nome(p.competenciaAberta) }}</b><span>prévia: entra no banco ao fechar</span></div>
+      </div>
+      <div class="card tabela-rolagem">
+        <table class="tabela">
+          <thead><tr><th>Colaborador</th><th class="num">Saldo</th><th class="num">Prévia do mês</th><th class="num">Vence em 30 dias</th><th>Próximo vencimento</th><th class="num">Pago no mês</th></tr></thead>
+          <tbody>
+            @for (l of p.pessoas; track l.colaboradorId) {
+              <tr>
+                <td><a routerLink="/banco-horas" [queryParams]="{ colaboradorId: l.colaboradorId }"><b>{{ l.colaborador }}</b></a> <small>{{ l.equipe ?? '' }}</small></td>
+                <td class="num" [class.neg]="l.saldo < 0"><b>{{ hm(l.saldo, true) }}</b></td>
+                <td class="num" [class.neg]="l.previaMesAberto < 0">{{ l.previaMesAberto ? hm(l.previaMesAberto, true) : '—' }}</td>
+                <td class="num">@if (l.aVencer30Dias) { <span class="chip destaque">{{ hm(l.aVencer30Dias) }}</span> } @else { — }</td>
+                <td>{{ dataBr(l.proximoVencimento) }}</td>
+                <td class="num">{{ h(l.pagoNoMes) }}</td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="vazio">{{ p.ativo ? 'Nenhum CLT com banco ainda: os saldos entram no fechamento do mês.' : 'Banco de horas desligado.' }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    } @else { <div class="carregando">Carregando…</div> }
+  }
+}

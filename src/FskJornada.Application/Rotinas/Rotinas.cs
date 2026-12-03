@@ -241,3 +241,13 @@ public sealed class RotinaExpurgoSelfies(IServiceScopeFactory escopos, ILogger<R
         if (apagadas > 0) log.LogInformation("{Qtd} selfie(s) apagada(s) pela retenção na empresa {Empresa}", apagadas, empresa.Id);
     }, ct);
 }
+
+/// <summary>Banco de horas: baixa os créditos vencidos sem compensação (viram hora extra a pagar na folha).</summary>
+public sealed class RotinaBancoHoras(IServiceScopeFactory escopos, ILogger<RotinaBancoHoras> log) : RotinaPorEmpresa(escopos, log)
+{
+    public Task ExecutarAsync(CancellationToken ct) => ParaCadaEmpresaAsync(async (sp, empresa) =>
+    {
+        var n = await sp.GetRequiredService<Ponto.BancoHorasCasosDeUso>().ProcessarVencimentosAsync(ct);
+        if (n > 0) log.LogInformation("{Qtd} crédito(s) do banco de horas vencido(s) na empresa {Empresa}", n, empresa.Id);
+    }, ct);
+}

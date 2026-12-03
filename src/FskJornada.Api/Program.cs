@@ -122,6 +122,7 @@ api.MapAjustesEPeriodos();
 api.MapCalculadoras();
 api.MapAtestadosEAceites();
 api.MapTimesheet();
+api.MapRelatoriosEBanco();
 api.MapAdministracao();
 api.MapEstabelecimentos();
 

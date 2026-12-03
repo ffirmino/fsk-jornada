@@ -41,6 +41,12 @@
       <div><span class="rotulo">Noturno</span><b>{{ mes() ? hm(mes()!.noturnoFicto) : '--:--' }}</b></div>
       <div><span class="rotulo">Saldo</span><b>{{ mes() ? hm(mes()!.saldo, true) : '--:--' }}</b></div>
     </div>
+    @if (banco(); as b) {
+      <a class="nota-escura link-espelho banco" routerLink="/banco-horas">
+        Banco de horas: <b>{{ hm(b.saldo, true) }}</b>@if (b.aVencer30Dias) { · {{ hm(b.aVencer30Dias) }} vencem em 30 dias }
+        <fj-icone nome="seta" [tamanho]="12" />
+      </a>
+    }
     @if (mes(); as m) {
       <a class="nota-escura link-espelho" routerLink="/espelho">
         @if (m.diasInconsistentes) { {{ m.diasInconsistentes }} {{ m.diasInconsistentes === 1 ? 'dia precisa' : 'dias precisam' }} de ajuste · }

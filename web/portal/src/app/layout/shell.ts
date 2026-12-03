@@ -15,6 +15,8 @@ const MENU: ItemMenu[] = [
   { rota: '/ajustes', rotulo: 'Ajustes', icone: 'caixa', permissao: Permissao.AjusteSolicitar },
   { rota: '/timesheet', rotulo: 'Timesheet', icone: 'relogio-lista', permissao: Permissao.TimesheetLancar },
   { rota: '/atestados', rotulo: 'Atestados', icone: 'atestado', permissao: Permissao.AjusteSolicitar },
+  { rota: '/banco-horas', rotulo: 'Banco de horas', icone: 'banco', permissao: Permissao.EspelhoProprio },
+  { rota: '/relatorios', rotulo: 'Relatórios', icone: 'grafico', permissao: Permissao.PeriodoFechar },
   { rota: '/fechamento', rotulo: 'Fechamento', icone: 'cadeado', permissao: Permissao.PeriodoFechar },
   { rota: '/calculadora', rotulo: 'Calculadoras', icone: 'calculadora', permissao: Permissao.Calculadoras },
   { rota: '/administracao', rotulo: 'Administração', icone: 'engrenagem', permissao: Permissao.SistemaAdministrar },

@@ -1,0 +1,78 @@
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }}</div> }
+
+@if (extrato(); as e) {
+  @if (!e.participa && !e.movimentos.length) {
+    <div class="card vazio">{{ e.colaborador }} não está no banco de horas: as horas extras são pagas na folha do mês.</div>
+  } @else {
+    <div class="quem"><b>{{ e.colaborador }}</b>
+      @if (ehRh) { <a class="botao secundario pequeno" routerLink="/relatorios" [queryParams]="{ aba: 'banco' }"><fj-icone nome="voltar" [tamanho]="14" /> Todos</a> }</div>
+    <div class="totais">
+      <div class="total escuro"><small>Saldo do banco</small><b>{{ hm(e.saldo, true) }}</b><span>{{ e.saldo >= 0 ? 'horas a seu favor' : 'horas devidas' }}</span></div>
+      @if (e.competenciaAberta) {
+        <div class="total"><small>Prévia de {{ nome(e.competenciaAberta) }}</small><b [class.neg]="e.previaMesAberto < 0">{{ hm(e.previaMesAberto, true) }}</b><span>entra no banco quando o mês fechar</span></div>
+      }
+      <div class="total" [class.atencao]="e.aVencer30Dias > 0"><small>Vence em 30 dias</small><b>{{ hm(e.aVencer30Dias) }}</b><span>compense ou será pago como extra</span></div>
+    </div>
+
+    <div class="grade">
+      <section class="card">
+        <h3>Extrato</h3>
+        <table class="tabela">
+          <thead><tr><th>Data</th><th>Movimento</th><th class="num">Horas</th><th class="num">Saldo</th></tr></thead>
+          <tbody>
+            @for (m of e.movimentos; track m.id) {
+              <tr>
+                <td>{{ dataBr(m.data) }}</td>
+                <td><b>{{ rotulo[m.tipo] }}</b><small>{{ m.descricao }}@if (m.competenciaFolha) { · folha {{ m.competenciaFolha }} }@if (m.lancadoPor) { · {{ m.lancadoPor }} }</small>
+                  @if (m.vencimento) { <small>Compensar até {{ dataBr(m.vencimento) }}</small> }</td>
+                <td class="num" [class.neg]="m.minutos < 0" [class.pos]="m.minutos > 0">{{ hm(m.minutos, true) }}</td>
+                <td class="num">{{ hm(m.saldoApos, true) }}</td>
+              </tr>
+            } @empty { <tr><td colspan="4" class="vazio">Sem movimentos ainda: o saldo entra quando o mês é fechado.</td></tr> }
+          </tbody>
+        </table>
+      </section>
+
+      <div class="lado">
+        @if (e.creditos.length) {
+          <section class="card">
+            <h3>Créditos a compensar</h3>
+            @for (c of e.creditos; track c.movimentoId) {
+              <div class="credito"><span>{{ c.origem }}</span><b>{{ hm(c.restante) }}</b><small>{{ c.vencimento ? 'compensar até ' + dataBr(c.vencimento) : 'sem vencimento' }}</small></div>
+            }
+            <p class="nota">Os débitos consomem primeiro os créditos mais antigos.</p>
+          </section>
+        }
+        @if (ehRh) {
+          <form class="card" (submit)="$event.preventDefault(); lancar()">
+            <h3>Lançar no banco</h3>
+            <div class="campo"><label for="bh-tipo">Tipo</label>
+              <select id="bh-tipo" [value]="form().tipo" (change)="alterar('tipo', $any($event.target).value)">
+                <option value="Pagamento">Pagar em folha (tira do banco)</option>
+                <option value="Desconto">Descontar em folha (quita horas devidas)</option>
+                <option value="Ajuste">Ajuste (corrige o saldo)</option>
+              </select></div>
+            <div class="linha">
+              @if (form().tipo === 'Ajuste') {
+                <div class="campo"><label for="bh-sinal">Sentido</label>
+                  <select id="bh-sinal" [value]="form().sinal" (change)="alterar('sinal', +$any($event.target).value)">
+                    <option [value]="1">Somar</option><option [value]="-1">Tirar</option>
+                  </select></div>
+              } @else {
+                <div class="campo"><label for="bh-comp">Folha de</label>
+                  <input id="bh-comp" type="month" [value]="form().competencia" (input)="alterar('competencia', $any($event.target).value)" /></div>
+              }
+              <div class="campo"><label for="bh-horas">Horas</label>
+                <input id="bh-horas" placeholder="2:00" inputmode="decimal" [value]="form().horas" (input)="alterar('horas', $any($event.target).value)" /></div>
+            </div>
+            <div class="campo"><label for="bh-motivo">Motivo</label>
+              <input id="bh-motivo" maxlength="300" [value]="form().motivo" (input)="alterar('motivo', $any($event.target).value)" /></div>
+            <button class="botao" type="submit" [disabled]="lancando() || form().motivo.trim().length < 3 || !form().horas">Lançar</button>
+          </form>
+        }
+      </div>
+    </div>
+  }
+} @else { <div class="carregando">Carregando…</div> }

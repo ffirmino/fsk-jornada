@@ -8,6 +8,7 @@ import { hm, nomeCompetencia } from '../../core/tempo';
 import { PontoService } from '../../core/ponto.service';
 import { Aceite, AtestadosService } from '../../core/atestados.service';
 import { SessaoService } from '../../core/sessao.service';
+import { ExtratoBanco, RelatoriosService } from '../../core/relatorios.service';
 import { Icone } from '../../layout/icone';
 
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -38,6 +39,9 @@ export class Inicio {
   /** Espelhos fechados esperando o meu aceite. */
   protected readonly aceites = signal<Aceite[]>([]);
   private readonly atestados = inject(AtestadosService);
+  private readonly relatorios = inject(RelatoriosService);
+  /** Banco de horas: só aparece se o colaborador participa. */
+  protected readonly banco = signal<ExtratoBanco | null>(null);
 
   protected readonly podeMarcar = this.sessao.pode(Permissao.PontoRegistrar);
   protected readonly primeiroNome = computed(() => this.sessao.eu()?.nome.split(' ')[0] ?? '');
@@ -65,6 +69,7 @@ export class Inicio {
     if (this.sessao.pode(Permissao.EspelhoProprio)) {
       void this.carregarMes();
       this.atestados.aceitesPendentes().then(a => this.aceites.set(a)).catch(() => undefined);
+      this.relatorios.extrato(null).then(b => this.banco.set(b.participa ? b : null)).catch(() => undefined);
     }
 
     if (this.sessao.pode(Permissao.CadastrosLer)) {
