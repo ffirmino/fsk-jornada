@@ -27,3 +27,13 @@
 .previa-botao { border-radius: 999px; padding: 12px; text-align: center; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 
 @media (max-width: 1000px) { .empresa { grid-template-columns: 1fr; } }
+
+.selfie { max-width: 860px;
+  .modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+    button { text-align: left; border: 1.5px solid var(--fj-borda); background: var(--fj-superficie); border-radius: var(--raio-p); padding: 12px 14px; cursor: pointer;
+      color: var(--fj-texto); display: flex; flex-direction: column; gap: 2px;
+      small { color: var(--fj-texto-suave); font-size: 12px; }
+      &.ativo { border-color: var(--fj-primaria); box-shadow: inset 0 0 0 1px var(--fj-primaria); background: var(--fj-superficie-2); }
+      &:disabled { opacity: .5; cursor: not-allowed; } } }
+  input[type='number'] { max-width: 160px; } }
+@media (max-width: 700px) { .selfie .modos { grid-template-columns: 1fr; } }

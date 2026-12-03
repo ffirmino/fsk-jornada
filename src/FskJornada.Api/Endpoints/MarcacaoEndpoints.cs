@@ -43,6 +43,21 @@ public static class MarcacaoEndpoints
             })
             .RequireAuthorization(Permissoes.EspelhoEquipe)
             .WithSummary("Marcações de um colaborador no período, com IP, dispositivo e geolocalização");
+        mar.MapGet("/{id:guid}/selfie", async (Guid id, SelfieCasosDeUso uc, HttpContext http, CancellationToken ct) =>
+            {
+                var (conteudo, tipo) = await uc.AbrirAsync(id, EspelhoEndpoints.Escopo(http.User), ct);
+                http.Response.Headers.CacheControl = "no-store";
+                return TypedResults.File(conteudo, tipo);
+            })
+            .RequireAuthorization(Permissoes.EspelhoProprio)
+            .WithSummary("Selfie da marcação (própria ou de quem você vê o espelho). Cada abertura fica registrada");
+        mar.MapGet("/configuracao-selfie", async (SelfieCasosDeUso uc, CancellationToken ct) => TypedResults.Ok(await uc.ConfiguracaoAsync(ct)))
+            .RequireAuthorization(Permissoes.EspelhoProprio)
+            .WithSummary("Modo da selfie (Desligada, Opcional, Obrigatoria), retenção e se o servidor tem a chave de cifra");
+        mar.MapPut("/configuracao-selfie", async (ConfigurarSelfie cmd, SelfieCasosDeUso uc, CancellationToken ct) =>
+                TypedResults.Ok(await uc.ConfigurarAsync(cmd, ct)))
+            .RequireAuthorization(Permissoes.EmpresaConfigurar)
+            .WithSummary("Liga a selfie no app (opcional ou obrigatória) e define a retenção (30 a 1825 dias)");
         mar.MapGet("/cadeia/{colaboradorId:guid}", async (Guid colaboradorId, MarcacaoCasosDeUso uc, CancellationToken ct) =>
                 TypedResults.Ok(await uc.VerificarCadeiaAsync(colaboradorId, ct)))
             .RequireAuthorization(Permissoes.AuditoriaLer)

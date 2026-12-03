@@ -19,6 +19,8 @@ public sealed class MarcacaoPendente
     public bool? BiometriaOk { get; set; }
     public string? Autenticador { get; set; }
     public bool? GpsSimulado { get; set; }
+    /// <summary>Selfie em Base64 (JPEG pequeno), quando a empresa pede. Sai do celular junto com a marcação.</summary>
+    public string? Selfie { get; set; }
     public StatusPendente Status { get; set; }
     public int Tentativas { get; set; }
     public string? Mensagem { get; set; }

@@ -12,22 +12,24 @@ public sealed record DispositivoDto(Guid Id, string Nome, TipoDispositivo Tipo, 
 
 /// <summary>Offline (só app Android): a marcação foi feita sem rede; vale <paramref name="HoraDispositivo"/>, dentro dos limites.</summary>
 public sealed record RegistrarMarcacao(decimal? Latitude, decimal? Longitude, int? PrecisaoM, string? Hostname, DateTimeOffset? HoraDispositivo,
-                                       bool Offline = false, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null);
+                                       bool Offline = false, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null,
+                                       string? Selfie = null);
 
 public sealed record Comprovante(
     Guid Id, long Nsr, DateTime DataHora, string Fuso, string Tipo, string Hash, TipoDispositivo Origem,
-    bool? ForaCerca, int? DistanciaM, string? Estabelecimento, string Empresa, string Colaborador);
+    bool? ForaCerca, int? DistanciaM, string? Estabelecimento, string Empresa, string Colaborador, bool Selfie = false);
 
 public sealed record MarcacaoDoDia(Guid Id, long Nsr, string Hora, string Tipo, TipoDispositivo Origem, bool? ForaCerca, int? DistanciaM,
-                                   bool Offline = false, bool? GpsSimulado = null);
+                                   bool Offline = false, bool? GpsSimulado = null, bool Selfie = false);
 
 public sealed record MarcacoesDeHoje(
     DateOnly Data, string? Jornada, string? HorarioPrevisto, int MinutosPrevistos, IReadOnlyList<MarcacaoDoDia> Marcacoes,
-    string ProximoTipo, bool TemColaborador);
+    string ProximoTipo, bool TemColaborador, ModoSelfie Selfie = ModoSelfie.Desligada);
 
 public sealed record MarcacaoDto(Guid Id, long Nsr, DateTime DataHora, TipoDispositivo Origem, string? Dispositivo, string? Ip,
                                  string? Hostname, decimal? Latitude, decimal? Longitude, int? PrecisaoM, bool? ForaCerca, int? DistanciaM, string Hash,
-                                 bool Offline = false, DateTime? RecebidaEm = null, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null);
+                                 bool Offline = false, DateTime? RecebidaEm = null, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null,
+                                 bool Selfie = false);
 
 public sealed record ResultadoCadeia(Guid ColaboradorId, int Total, bool Integra, long? PrimeiroNsrInvalido, string? Motivo);
 
@@ -38,7 +40,7 @@ public sealed record OpcoesPonto(int IntervaloMinimoSegundos = 60, int OfflineMa
 
 public sealed class MarcacaoCasosDeUso(
     IJornadaDbContext db, IContextoExecucao contexto, IEmissorTokens tokens, IRegistradorMarcacao registrador, IRelogio relogio,
-    OpcoesPonto opcoes)
+    OpcoesPonto opcoes, IArmazenamentoArquivos arquivos, IProtetorArquivos protetor)
 {
     private static readonly DomainException DispositivoInvalido =
         new("Este dispositivo não está autorizado. Entre de novo para registrá-lo.", "dispositivo_nao_autorizado");
@@ -140,19 +142,49 @@ public sealed class MarcacaoCasosDeUso(
             fora = dist - Math.Min(cmd.PrecisaoM ?? 0, 500) > estab.RaioMetros;
         }
 
-        // Biometria e GPS simulado só valem vindos do app; o portal e a extensão não sabem disso.
+        // Biometria, GPS simulado e selfie só valem vindos do app; o portal e a extensão não sabem disso.
         var doApp = dispositivo.Tipo == TipoDispositivo.Android;
+        var selfie = doApp ? Selfie(cmd.Selfie, tenant.SelfieModo) : null;
+        string? selfieHash = null, caminhoSelfie = null;
+        if (selfie is not null)
+        {
+            selfieHash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(selfie));
+            caminhoSelfie = $"{tenantId:N}/selfies/{quando.UtcDateTime:yyyy-MM}/{Guid.NewGuid():N}.bin";
+            await arquivos.SalvarAsync(caminhoSelfie, new MemoryStream(protetor.Cifrar(selfie)), ct);
+        }
         var coleta = new ColetaMarcacao(dispositivo.Tipo, dispositivo.Id, contexto.Ip, cmd.Hostname, contexto.UserAgent,
             cmd.Latitude, cmd.Longitude, cmd.PrecisaoM, cmd.HoraDispositivo, chaveIdempotencia,
-            cmd.Offline, doApp ? cmd.BiometriaOk : null, doApp ? cmd.Autenticador : null, doApp ? cmd.GpsSimulado : null);
+            cmd.Offline, doApp ? cmd.BiometriaOk : null, doApp ? cmd.Autenticador : null, doApp ? cmd.GpsSimulado : null, selfieHash);
         var marcacao = await registrador.RegistrarAsync(tenantId, colaboradorId,
             (nsr, anterior) => Marcacao.Registrar(tenantId, colaboradorId, nsr, quando, tenant.FusoHorario, coleta, fora, distancia, anterior,
                 cmd.Offline ? agora : null), ct);
 
+        if (selfie is not null)
+            db.Selfies.Add(new SelfieMarcacao(tenantId, marcacao.Id, colaboradorId, caminhoSelfie!, selfie.Length, selfieHash!, agora));
         var disp = await db.Dispositivos.FirstAsync(d => d.Id == dispositivo.Id, ct);
         disp.RegistrarUso(agora);
         await db.SaveChangesAsync(ct);
         return await ComprovanteAsync(marcacao, ct);
+    }
+
+    /// <summary>Selfie em Base64 (JPEG/PNG até 400 KB). Obrigatória: sem ela a marcação é recusada; opcional: segue sem.
+    /// Sem a chave de cifra configurada não há onde guardar: obrigatória vira erro, opcional é ignorada.</summary>
+    private byte[]? Selfie(string? base64, ModoSelfie modo)
+    {
+        if (modo == ModoSelfie.Desligada) return null;
+        if (string.IsNullOrWhiteSpace(base64))
+            return modo == ModoSelfie.Obrigatoria
+                ? throw new DomainException("A empresa exige a selfie na marcação. Tire a foto e registre de novo.", "selfie_obrigatoria")
+                : null;
+        if (!protetor.Disponivel)
+            return modo == ModoSelfie.Obrigatoria
+                ? throw new DomainException("A selfie não está configurada no servidor. Avise o RH.", "selfie_indisponivel")
+                : null;
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(base64.Trim()); }
+        catch (FormatException) { throw new DomainException("A selfie veio num formato inválido.", "selfie_formato"); }
+        SelfieMarcacao.Validar(bytes);
+        return bytes;
     }
 
     public async Task<MarcacoesDeHoje> HojeAsync(CancellationToken ct)
@@ -176,8 +208,9 @@ public sealed class MarcacaoCasosDeUso(
         var nomes = NomesDoDia(dia);
 
         return new MarcacoesDeHoje(hoje, jornada?.Nome, Horario(dia), dia?.MinutosPrevistos ?? 0,
-            marcacoes.Select((m, i) => new MarcacaoDoDia(m.Id, m.Nsr, m.DataHoraLocal.ToString("HH:mm"), Tipo(nomes, i), m.Origem, m.ForaCerca, m.DistanciaM, m.Offline, m.GpsSimulado)).ToList(),
-            Tipo(nomes, marcacoes.Count), true);
+            marcacoes.Select((m, i) => new MarcacaoDoDia(m.Id, m.Nsr, m.DataHoraLocal.ToString("HH:mm"), Tipo(nomes, i), m.Origem, m.ForaCerca, m.DistanciaM, m.Offline, m.GpsSimulado,
+                m.SelfieHash != null)).ToList(),
+            Tipo(nomes, marcacoes.Count), true, protetor.Disponivel ? tenant.SelfieModo : ModoSelfie.Desligada);
     }
 
     public async Task<IReadOnlyList<MarcacaoDto>> ListarAsync(Guid colaboradorId, DateOnly de, DateOnly ate, CancellationToken ct)
@@ -196,7 +229,7 @@ public sealed class MarcacaoCasosDeUso(
         return lista.Select(m => new MarcacaoDto(m.Id, m.Nsr, m.DataHoraLocal, m.Origem, nomesDisp.GetValueOrDefault(m.DispositivoId),
             m.Ip, m.Hostname, m.Latitude, m.Longitude, m.PrecisaoM, m.ForaCerca, m.DistanciaM, HashCurto(m.Hash),
             m.Offline, m.RecebidaEm is { } r ? TimeZoneInfo.ConvertTimeFromUtc(r.UtcDateTime, TimeZoneInfo.FindSystemTimeZoneById(m.Fuso)) : null,
-            m.BiometriaOk, m.Autenticador, m.GpsSimulado)).ToList();
+            m.BiometriaOk, m.Autenticador, m.GpsSimulado, m.SelfieHash != null)).ToList();
     }
 
     /// <summary>Recalcula a cadeia inteira do colaborador e aponta o primeiro elo que não confere.</summary>
@@ -231,7 +264,7 @@ public sealed class MarcacaoCasosDeUso(
         var tipo = Tipo(NomesDoDia(jornada?.Dia(local.DayOfWeek)), posicao);
 
         return new Comprovante(m.Id, m.Nsr, local, m.Fuso, tipo, HashCurto(m.Hash), m.Origem, m.ForaCerca, m.DistanciaM,
-            estab, tenant.NomeExibicao, colaborador.Nome);
+            estab, tenant.NomeExibicao, colaborador.Nome, m.SelfieHash != null);
     }
 
     private async Task<Guid> ColaboradorDoUsuarioAsync(CancellationToken ct) =>

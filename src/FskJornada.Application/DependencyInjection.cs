@@ -28,11 +28,13 @@ public static class DependencyInjection
         services.AddScoped<AtestadoCasosDeUso>();
         services.AddScoped<AvaliacaoAtestado>();
         services.AddScoped<AceiteCasosDeUso>();
+        services.AddScoped<SelfieCasosDeUso>();
         services.AddSingleton<ExecutorAvaliacaoAtestado>();
         services.AddScoped<Calculadoras.CalculadoraCasosDeUso>();
         services.AddScoped<Administracao.TabelasLegaisCasosDeUso>();
         services.AddTransient<Rotinas.RotinaVerificacaoCadeia>();
         services.AddTransient<Rotinas.RotinaLembretes>();
+        services.AddTransient<Rotinas.RotinaExpurgoSelfies>();
         services.AddTransient<Rotinas.RotinaTabelasLegais>();
         return services;
     }

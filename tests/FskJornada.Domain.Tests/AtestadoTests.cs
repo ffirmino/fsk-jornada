@@ -141,3 +141,27 @@ public class AtestadoTests
         Assert.Equal("aceite_ja_dado", Assert.Throws<DomainException>(() => c.Responder(SituacaoAceite.Contestado, "x", Agora)).Codigo);
     }
 }
+
+public sealed class SelfieTests
+{
+    [Fact]
+    public void Selfie_aceita_jpeg_e_png_ate_400_kb()
+    {
+        SelfieMarcacao.Validar([0xFF, 0xD8, 0xFF, 0xE0, 1]);
+        SelfieMarcacao.Validar([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]);
+        Assert.Equal("selfie_formato", Assert.Throws<FskJornada.Domain.Comum.DomainException>(() => SelfieMarcacao.Validar("%PDF-1.4"u8.ToArray())).Codigo);
+        var grande = new byte[SelfieMarcacao.TamanhoMaximo + 1];
+        grande[0] = 0xFF; grande[1] = 0xD8; grande[2] = 0xFF;
+        Assert.Equal("selfie_tamanho", Assert.Throws<FskJornada.Domain.Comum.DomainException>(() => SelfieMarcacao.Validar(grande)).Codigo);
+    }
+
+    [Fact]
+    public void Retencao_da_selfie_vai_de_30_dias_a_5_anos()
+    {
+        var t = new FskJornada.Domain.Core.Tenant("Empresa Teste", "11222333000181");
+        t.ConfigurarSelfie(FskJornada.Domain.Core.ModoSelfie.Obrigatoria, 30);
+        Assert.Equal(FskJornada.Domain.Core.ModoSelfie.Obrigatoria, t.SelfieModo);
+        Assert.Throws<FskJornada.Domain.Comum.DomainException>(() => t.ConfigurarSelfie(FskJornada.Domain.Core.ModoSelfie.Opcional, 29));
+        Assert.Throws<FskJornada.Domain.Comum.DomainException>(() => t.ConfigurarSelfie(FskJornada.Domain.Core.ModoSelfie.Opcional, 1826));
+    }
+}

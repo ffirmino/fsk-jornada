@@ -13,7 +13,7 @@ namespace FskJornada.Domain.Ponto;
 public sealed record ColetaMarcacao(
     TipoDispositivo Origem, Guid DispositivoId, string? Ip, string? Hostname, string? UserAgent,
     decimal? Latitude, decimal? Longitude, int? PrecisaoM, DateTimeOffset? HoraDispositivo, Guid? ChaveIdempotencia,
-    bool Offline = false, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null);
+    bool Offline = false, bool? BiometriaOk = null, string? Autenticador = null, bool? GpsSimulado = null, string? SelfieHash = null);
 
 /// <summary>Marcação de ponto: um fato imutável. Não tem tipo (entrada/saída) gravado: a ordem no
 /// espelho decide. Cada marcação carrega o hash da anterior do mesmo colaborador, formando uma
@@ -49,6 +49,7 @@ public class Marcacao : EntidadeDoTenant
         BiometriaOk = c.BiometriaOk;
         Autenticador = string.IsNullOrWhiteSpace(c.Autenticador) ? null : c.Autenticador.Trim()[..Math.Min(c.Autenticador.Trim().Length, 30)];
         GpsSimulado = c.GpsSimulado;
+        SelfieHash = c.SelfieHash;
         HashAnterior = hashAnterior;
         Hash = CalcularHash();
     }
@@ -93,6 +94,8 @@ public class Marcacao : EntidadeDoTenant
     public bool? BiometriaOk { get; private set; }
     public string? Autenticador { get; private set; }
     public bool? GpsSimulado { get; private set; }
+    /// <summary>SHA-256 (hex) da selfie tirada no app. Fica na cadeia mesmo depois que a foto é apagada pela retenção.</summary>
+    public string? SelfieHash { get; private set; }
     public byte[] HashAnterior { get; private set; } = [];
     public byte[] Hash { get; private set; } = [];
 
@@ -106,6 +109,12 @@ public class Marcacao : EntidadeDoTenant
 
     /// <summary>Os campos do app só entram quando existem, para os hashes das marcações antigas continuarem iguais.</summary>
     private string Canonico()
+    {
+        var c = CanonicoSemSelfie();
+        return SelfieHash is null ? c : c + "|sel:" + SelfieHash; // a selfie entrou no bloco 11: só acrescenta quando existe
+    }
+
+    private string CanonicoSemSelfie()
     {
         var basico = string.Join('|',
             Convert.ToHexStringLower(HashAnterior), TenantId.ToString("N"), ColaboradorId.ToString("N"),

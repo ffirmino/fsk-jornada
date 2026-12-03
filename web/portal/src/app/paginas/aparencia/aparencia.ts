@@ -32,6 +32,39 @@ export class Aparencia {
   protected readonly fundoPrevia = computed(() => misturar(this.primaria(), '#ffffff', 0.88));
 
   protected readonly salvando = signal(false);
+
+  // Selfie na marcação pelo app
+  protected readonly modosSelfie = [
+    { valor: 'Desligada', nome: 'Desligada', dica: 'O app não pede foto' },
+    { valor: 'Opcional', nome: 'Opcional', dica: 'Pede a foto, mas dá para pular' },
+    { valor: 'Obrigatoria', nome: 'Obrigatória', dica: 'Sem a foto o ponto não é registrado' },
+  ] as const;
+  protected readonly selfie = signal<{ modo: string; retencaoDias: number; disponivel: boolean } | null>(null);
+  protected readonly modoSelfie = signal<string>('Desligada');
+  protected readonly retencao = signal(90);
+  protected readonly mensagemSelfie = signal<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+
+  constructor() {
+    if (this.podeConfigurar)
+      firstValueFrom(this.http.get<{ modo: string; retencaoDias: number; disponivel: boolean }>('/api/v1/marcacoes/configuracao-selfie'))
+        .then(c => { this.selfie.set(c); this.modoSelfie.set(c.modo); this.retencao.set(c.retencaoDias); })
+        .catch(() => undefined);
+  }
+
+  protected async salvarSelfie(): Promise<void> {
+    this.salvando.set(true);
+    this.mensagemSelfie.set(null);
+    try {
+      const c = await firstValueFrom(this.http.put<{ modo: string; retencaoDias: number; disponivel: boolean }>(
+        '/api/v1/marcacoes/configuracao-selfie', { modo: this.modoSelfie(), retencaoDias: this.retencao() }));
+      this.selfie.set(c);
+      this.mensagemSelfie.set({ tipo: 'ok', texto: 'Configuração da selfie salva. Vale na próxima marcação pelo app.' });
+    } catch (e) {
+      this.mensagemSelfie.set({ tipo: 'erro', texto: mensagemDeErro(e) });
+    } finally {
+      this.salvando.set(false);
+    }
+  }
   protected readonly mensagem = signal<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   /** Salva a preferência pessoal. "empresa" = seguir as cores da empresa (grava nulo). */

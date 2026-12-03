@@ -126,6 +126,10 @@
                 @for (m of d.marcacoes; track $index) {
                   <span class="hora" [class.fora]="m.foraCerca || m.gpsSimulado" [class.offline]="m.offline" [class.incluida]="m.origem === 'Incluida'" [class.desconsiderada]="m.origem === 'Desconsiderada'"
                         [class.aguardando]="m.aguardandoHomologacao" [attr.title]="tituloMarcacao(m)">{{ hora(m.local) }}</span>
+                  @if (m.selfie && m.id) {
+                    <button class="ver-selfie nao-imprimir" type="button" (click)="verSelfie(m)" [attr.aria-label]="'Ver a selfie das ' + hora(m.local)"
+                            title="Ver a selfie (o acesso fica registrado)"><fj-icone nome="camera" [tamanho]="13" /></button>
+                  }
                 }
                 @if (d.marcacoes.length % 2 === 1 && d.situacao === 'Inconsistente') { <span class="hora falta-marcacao" title="Falta uma marcação">?</span> }
                 @if (d.situacao === 'EmAndamento' && d.marcacoes.length) { <span class="andando">em andamento</span> }
@@ -185,4 +189,16 @@
   }
 } @else if (carregando()) {
   <div class="carregando">Calculando o espelho…</div>
+}
+
+@if (selfie(); as sf) {
+  <div class="fundo-selfie" (click)="fecharSelfie()" role="presentation">
+    <figure class="janela-selfie" role="dialog" aria-modal="true" aria-label="Selfie da marcação" (click)="$event.stopPropagation()">
+      @if (sf.url) { <img [src]="sf.url" alt="Selfie tirada no app na marcação" /> }
+      @else if (sf.erro) { <p class="erro">{{ sf.erro }}</p> }
+      @else { <p>Carregando…</p> }
+      <figcaption>Marcação das {{ sf.hora }} · este acesso fica registrado (LGPD)</figcaption>
+      <button class="botao secundario pequeno" type="button" (click)="fecharSelfie()">Fechar</button>
+    </figure>
+  </div>
 }

@@ -11,17 +11,18 @@ public sealed record Eu(Guid UsuarioId, string Nome, string Email, Guid? Colabor
 public sealed record DispositivoRegistrado(Guid Id, string Token);
 
 public sealed record MarcacaoDoDia(Guid Id, long Nsr, string Hora, string Tipo, string Origem, bool? ForaCerca, int? DistanciaM,
-                                   bool Offline, bool? GpsSimulado);
+                                   bool Offline, bool? GpsSimulado, bool Selfie = false);
 
 public sealed record MarcacoesDeHoje(DateOnly Data, string? Jornada, string? HorarioPrevisto, int MinutosPrevistos,
-                                     IReadOnlyList<MarcacaoDoDia> Marcacoes, string ProximoTipo, bool TemColaborador);
+                                     IReadOnlyList<MarcacaoDoDia> Marcacoes, string ProximoTipo, bool TemColaborador,
+                                     string Selfie = "Desligada");
 
 public sealed record Comprovante(Guid Id, long Nsr, DateTime DataHora, string Fuso, string Tipo, string Hash, string Origem,
-                                 bool? ForaCerca, int? DistanciaM, string? Estabelecimento, string Empresa, string Colaborador);
+                                 bool? ForaCerca, int? DistanciaM, string? Estabelecimento, string Empresa, string Colaborador, bool Selfie = false);
 
 /// <summary>Corpo de POST /marcacoes. A hora oficial é a do servidor; a do celular só vale quando <see cref="Offline"/>.</summary>
 public sealed record NovaMarcacao(decimal? Latitude, decimal? Longitude, int? PrecisaoM, DateTimeOffset HoraDispositivo,
-                                  bool Offline, bool? BiometriaOk, string? Autenticador, bool? GpsSimulado);
+                                  bool Offline, bool? BiometriaOk, string? Autenticador, bool? GpsSimulado, string? Selfie = null);
 
 // ---------- Espelho ----------
 

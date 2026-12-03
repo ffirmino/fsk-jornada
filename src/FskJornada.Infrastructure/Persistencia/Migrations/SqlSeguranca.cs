@@ -232,6 +232,20 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON ponto.aceite_espelho;
         """;
 
+    public static string SelfiesUp => $$"""
+        GRANT SELECT, INSERT, UPDATE ON ponto.selfie_marcacao TO fsk_app;
+        GRANT SELECT, INSERT ON ponto.acesso_selfie TO fsk_app;
+        REVOKE DELETE, TRUNCATE ON ponto.selfie_marcacao, ponto.acesso_selfie FROM fsk_app;
+        REVOKE UPDATE ON ponto.acesso_selfie FROM fsk_app;
+        {{PoliticaTenant("ponto.selfie_marcacao")}}
+        {{PoliticaTenant("ponto.acesso_selfie")}}
+        """;
+
+    public static string SelfiesDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.selfie_marcacao;
+        DROP POLICY IF EXISTS isolamento_tenant ON ponto.acesso_selfie;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

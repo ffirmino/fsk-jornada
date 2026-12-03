@@ -197,7 +197,7 @@ public sealed class EspelhoCasosDeUso(IJornadaDbContext db, IContextoExecucao co
         var marcacoes = originais.Select(m =>
         {
             var apurada = new MarcacaoApurada(m.DataHoraLocal, m.Nsr, m.ForaCerca, m.DistanciaM, OrigemMarcacao.Original, m.Id,
-                Offline: m.Offline, GpsSimulado: m.GpsSimulado);
+                Offline: m.Offline, GpsSimulado: m.GpsSimulado, Selfie: m.SelfieHash != null);
             return desconsideradas.TryGetValue(m.Id, out var a)
                 ? apurada with { Origem = OrigemMarcacao.Desconsiderada, AjusteId = a.Id, AguardandoHomologacao = a.Status == StatusAjuste.Aprovado }
                 : apurada;

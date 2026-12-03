@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddHttpClient("fonte-tabelas", c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddSingleton<IFonteTabelasLegais>(sp =>
             new Externos.FonteTabelasHttp(sp.GetRequiredService<IHttpClientFactory>().CreateClient("fonte-tabelas"), fonteUrl));
+        services.AddSingleton<IProtetorArquivos>(new Arquivos.ProtetorAesGcm(config["Selfie:Chave"]));
         var ia = config.GetSection("IA").Get<Externos.OpcoesIa>() ?? new Externos.OpcoesIa();
         services.AddSingleton(ia);
         services.AddHttpClient("ia", c => c.Timeout = TimeSpan.FromSeconds(Math.Max(10, ia.TimeoutSegundos)));

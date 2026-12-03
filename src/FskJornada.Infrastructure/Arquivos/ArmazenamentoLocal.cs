@@ -22,6 +22,13 @@ internal sealed class ArmazenamentoLocal(string raiz) : IArmazenamentoArquivos
         return Task.FromResult<Stream?>(File.Exists(origem) ? File.OpenRead(origem) : null);
     }
 
+    public Task ApagarAsync(string caminhoRelativo, CancellationToken ct)
+    {
+        var alvo = Resolver(caminhoRelativo);
+        if (File.Exists(alvo)) File.Delete(alvo);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Nunca sai da pasta raiz, mesmo com "..".</summary>
     private string Resolver(string relativo)
     {

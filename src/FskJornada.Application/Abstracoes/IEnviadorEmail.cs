@@ -19,6 +19,8 @@ public interface IArmazenamentoArquivos
     /// <summary>Grava e devolve o caminho relativo.</summary>
     Task<string> SalvarAsync(string caminhoRelativo, Stream conteudo, CancellationToken ct);
     Task<Stream?> AbrirAsync(string caminhoRelativo, CancellationToken ct);
+    /// <summary>Apaga o arquivo (retenção LGPD). Arquivo que já não existe não é erro.</summary>
+    Task ApagarAsync(string caminhoRelativo, CancellationToken ct);
 }
 
 /// <summary>Fonte externa de tabelas legais (arquivo JSON no formato do FSK Jornada). Null = não configurada.</summary>
@@ -35,4 +37,13 @@ public interface IPainelRotinas
 {
     IReadOnlyList<RotinaDto> Listar();
     void Executar(string id);
+}
+
+/// <summary>Cifra arquivos sensíveis antes de irem para o storage (selfies). Sem chave configurada, <see cref="Disponivel"/> é falso
+/// e a empresa não consegue ligar a selfie.</summary>
+public interface IProtetorArquivos
+{
+    bool Disponivel { get; }
+    byte[] Cifrar(byte[] conteudo);
+    byte[] Decifrar(byte[] cifrado);
 }

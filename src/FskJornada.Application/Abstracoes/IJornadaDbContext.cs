@@ -28,6 +28,8 @@ public interface IJornadaDbContext
     DbSet<EspelhoFechado> EspelhosFechados { get; }
     DbSet<Atestado> Atestados { get; }
     DbSet<AceiteEspelho> AceitesEspelho { get; }
+    DbSet<SelfieMarcacao> Selfies { get; }
+    DbSet<AcessoSelfie> AcessosSelfie { get; }
     DbSet<Domain.Calculo.TabelaLegal> TabelasLegais { get; }
     DbSet<Domain.Calculo.PropostaTabelaLegal> PropostasTabelas { get; }
     DbSet<VerificacaoCadeia> VerificacoesCadeia { get; }

@@ -43,7 +43,7 @@ public sealed class Sincronizador
                     var token = await _sessao.TokenDispositivoAsync();
                     await _api.MarcarAsync(new NovaMarcacao(
                         (decimal?)m.Latitude, (decimal?)m.Longitude, m.PrecisaoM, m.Hora, Offline: true,
-                        m.BiometriaOk, m.Autenticador, m.GpsSimulado), token, m.Id);
+                        m.BiometriaOk, m.Autenticador, m.GpsSimulado, m.Selfie), token, m.Id);
                     await _fila.RemoverAsync(m);
                     enviadas++;
                 }

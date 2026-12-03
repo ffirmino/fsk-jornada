@@ -16,6 +16,7 @@ internal sealed class TenantConfig : IEntityTypeConfiguration<Tenant>
         b.HasIndex(x => x.Cnpj).IsUnique();
         b.Property(x => x.FusoHorario).HasMaxLength(64).IsRequired();
         b.Property(x => x.RegimeTributario).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.SelfieModo).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.TemaPrimaria).HasMaxLength(7);
         b.Property(x => x.TemaDestaque).HasMaxLength(7);
     }

@@ -124,7 +124,16 @@ Cada instalação recebe a proposta no dia seguinte e o administrador de lá apr
 - Custo aproximado: uma chamada por atestado (e por "Ler de novo"). Sem chave, nada é enviado para fora.
 - Avise no aviso de privacidade da empresa que o documento pode ser processado por um operador de IA (Anthropic) quando a leitura estiver ligada.
 
-## 9. Atualizar versão
+## 9. Selfie na marcação (app)
+
+- Gere a chave **uma vez**: `openssl rand -base64 32` e coloque em `SELFIE_CHAVE` no `.env`. Guarde-a junto com o backup: sem ela as selfies gravadas não abrem (o arquivo fica cifrado com AES-256-GCM).
+- O Admin liga em **Aparência › Selfie na marcação**: Desligada, Opcional (o app pede, dá para pular) ou Obrigatória (sem foto o app não marca), e o prazo de retenção (30 a 1825 dias; padrão 90).
+- Vale só para o app. O portal e a extensão não pedem selfie; se a selfie for obrigatória para todos, restrinja a marcação ao celular.
+- No espelho aparece um ícone de câmera nas marcações com selfie. Abrem a foto: a própria pessoa, o coordenador da equipe e o RH; cada abertura fica em `ponto.acesso_selfie`.
+- A rotina "Expurgo das selfies" (todo dia às 03:30) apaga os arquivos vencidos; o hash da foto continua na marcação, então a cadeia segue íntegra.
+- Inclua no aviso de privacidade que a foto é coletada no momento da marcação, para quê e por quanto tempo.
+
+## 10. Atualizar versão
 
 ```bash
 git pull
@@ -134,11 +143,11 @@ docker image prune -f
 
 As migrations rodam na partida. Faça um backup manual antes de atualizar.
 
-## 10. Extensão do Chrome
+## 11. Extensão do Chrome
 
 Na tela de opções da extensão, preencha **Endereço da API** e **Endereço do portal** com `https://ponto.suaempresa.com.br` (o mesmo domínio). O Chrome pede permissão de acesso ao site na primeira vez. Para distribuir no piloto sem a Chrome Web Store, use "Carregar sem compactação" ou uma política de instalação forçada (Google Admin) com o pacote assinado.
 
-## 11. Checklist do piloto
+## 12. Checklist do piloto
 
 - [ ] DNS resolvendo e HTTPS válido (cadeado sem aviso).
 - [ ] `https://.../health` responde `Healthy`.

@@ -33,6 +33,7 @@ const CAMINHOS: Record<string, string> = {
   espelho: 'M7 3h7l5 5v13H7zM14 3v5h5M10 12h6M10 16h6M10 8h1',
   painel: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   impressora: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   atestado: 'M7 3h7l5 5v13H7zM14 3v5h5M13 11v6M10 14h6',
   alerta: 'M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
 };

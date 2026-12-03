@@ -46,6 +46,7 @@ internal sealed class MarcacaoConfig : IEntityTypeConfiguration<Marcacao>
         b.Property(x => x.Ip).HasMaxLength(45);
         b.Property(x => x.Hostname).HasMaxLength(120);
         b.Property(x => x.Autenticador).HasMaxLength(30);
+        b.Property(x => x.SelfieHash).HasMaxLength(64);
         b.Property(x => x.Offline).HasDefaultValue(false);
         b.Property(x => x.UserAgent).HasMaxLength(500);
         b.Property(x => x.Latitude).HasPrecision(9, 6);
@@ -256,5 +257,32 @@ internal sealed class AceiteEspelhoConfig : IEntityTypeConfiguration<AceiteEspel
         b.HasIndex(x => new { x.PeriodoId, x.NumeroFechamento, x.ColaboradorId }).IsUnique();
         b.HasOne<PeriodoApuracao>().WithMany().HasForeignKey(x => x.PeriodoId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Domain.Core.Colaborador>().WithMany().HasForeignKey(x => x.ColaboradorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SelfieMarcacaoConfig : IEntityTypeConfiguration<SelfieMarcacao>
+{
+    public void Configure(EntityTypeBuilder<SelfieMarcacao> b)
+    {
+        b.ToTable("selfie_marcacao", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Caminho).HasMaxLength(300).IsRequired();
+        b.Property(x => x.Hash).HasMaxLength(64).IsRequired();
+        b.Ignore(x => x.Disponivel);
+        b.HasIndex(x => x.MarcacaoId).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.CriadaEm }).HasFilter("expurgada_em IS NULL");
+        b.HasOne<Marcacao>().WithMany().HasForeignKey(x => x.MarcacaoId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AcessoSelfieConfig : IEntityTypeConfiguration<AcessoSelfie>
+{
+    public void Configure(EntityTypeBuilder<AcessoSelfie> b)
+    {
+        b.ToTable("acesso_selfie", Schemas.Ponto);
+        ConfiguracaoBase.EntidadeDoTenant(b);
+        b.Property(x => x.Ip).HasMaxLength(45);
+        b.HasIndex(x => x.SelfieId);
+        b.HasOne<SelfieMarcacao>().WithMany().HasForeignKey(x => x.SelfieId).OnDelete(DeleteBehavior.Restrict);
     }
 }

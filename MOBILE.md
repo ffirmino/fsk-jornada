@@ -148,6 +148,13 @@ Antes de distribuir:
 - A fila fica no SQLite privado do app.
 - O backup automático do Android está desligado (`allowBackup=false`).
 
+### Selfie na marcação
+
+- Quando a empresa liga a selfie (portal › Aparência), o app abre a câmera depois da biometria. Foto pequena: até 640 px, JPEG 70% (~50 KB).
+- **Opcional**: cancelar a câmera segue sem foto. **Obrigatória**: sem foto não marca (o servidor também recusa com `selfie_obrigatoria`).
+- O modo vem em `GET /marcacoes/hoje` e fica guardado no celular: sem internet vale o último modo conhecido, e a foto vai na fila junto com a marcação.
+- A câmera do Android pode abrir na traseira; a pessoa vira para a frontal no próprio app de câmera (o `MediaPicker` não escolhe a lente).
+
 ### Atestados pelo app
 
 - Aba **Atestados**: tipo (atestado em dias ou comparecimento em horas), datas e o arquivo. O botão principal abre a **câmera**; também dá para escolher da galeria ou um PDF.

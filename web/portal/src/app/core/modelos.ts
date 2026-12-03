@@ -113,7 +113,7 @@ export interface Comprovante {
   foraCerca: boolean | null; distanciaM: number | null; estabelecimento: string | null; empresa: string; colaborador: string;
 }
 
-export interface MarcacaoDoDia { id: string; nsr: number; hora: string; tipo: string; origem: Origem; foraCerca: boolean | null; distanciaM: number | null; offline: boolean; gpsSimulado: boolean | null; }
+export interface MarcacaoDoDia { id: string; nsr: number; hora: string; tipo: string; origem: Origem; foraCerca: boolean | null; distanciaM: number | null; offline: boolean; gpsSimulado: boolean | null; selfie?: boolean; }
 
 export interface MarcacoesDeHoje {
   data: string; jornada: string | null; horarioPrevisto: string | null; minutosPrevistos: number;
@@ -131,7 +131,7 @@ export type OrigemMarcacao = 'Original' | 'Incluida' | 'Desconsiderada';
 export interface MarcacaoApurada {
   local: string; nsr: number; foraCerca: boolean | null; distanciaM: number | null;
   origem: OrigemMarcacao; id: string | null; ajusteId: string | null; aguardandoHomologacao: boolean;
-  offline: boolean; gpsSimulado: boolean | null;
+  offline: boolean; gpsSimulado: boolean | null; selfie?: boolean;
 }
 export interface Ocorrencia { codigo: string; descricao: string; inconsistencia: boolean; }
 export interface HorarioPrevisto { entrada: string; saidaIntervalo: string | null; retornoIntervalo: string | null; saida: string; }

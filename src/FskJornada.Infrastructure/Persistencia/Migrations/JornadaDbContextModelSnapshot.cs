@@ -882,6 +882,16 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("regime_tributario");
 
+                    b.Property<string>("SelfieModo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("selfie_modo");
+
+                    b.Property<int>("SelfieRetencaoDias")
+                        .HasColumnType("integer")
+                        .HasColumnName("selfie_retencao_dias");
+
                     b.Property<string>("TemaDestaque")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)")
@@ -1121,6 +1131,67 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasDatabaseName("ix_aceite_espelho_periodo_id_numero_fechamento_colaborador_id");
 
                     b.ToTable("aceite_espelho", "ponto");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Ponto.AcessoSelfie", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateTimeOffset>("Em")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("em");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip");
+
+                    b.Property<Guid>("SelfieId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("selfie_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_acesso_selfie");
+
+                    b.HasIndex("SelfieId")
+                        .HasDatabaseName("ix_acesso_selfie_selfie_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_acesso_selfie_tenant_id");
+
+                    b.ToTable("acesso_selfie", "ponto");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Ponto.Ajuste", b =>
@@ -1888,6 +1959,11 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("recebida_em");
 
+                    b.Property<string>("SelfieHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("selfie_hash");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -2077,6 +2153,87 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasDatabaseName("ix_periodo_apuracao_tenant_id_competencia");
 
                     b.ToTable("periodo_apuracao", "ponto");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Ponto.SelfieMarcacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<string>("Caminho")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("caminho");
+
+                    b.Property<Guid>("ColaboradorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("colaborador_id");
+
+                    b.Property<DateTimeOffset>("CriadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criada_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateTimeOffset?>("ExpurgadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expurgada_em");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash");
+
+                    b.Property<Guid>("MarcacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marcacao_id");
+
+                    b.Property<int>("Tamanho")
+                        .HasColumnType("integer")
+                        .HasColumnName("tamanho");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_selfie_marcacao");
+
+                    b.HasIndex("MarcacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_selfie_marcacao_marcacao_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_selfie_marcacao_tenant_id");
+
+                    b.HasIndex("TenantId", "CriadaEm")
+                        .HasDatabaseName("ix_selfie_marcacao_tenant_id_criada_em")
+                        .HasFilter("expurgada_em IS NULL");
+
+                    b.ToTable("selfie_marcacao", "ponto");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Ponto.VerificacaoCadeia", b =>
@@ -2324,6 +2481,23 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasConstraintName("fk_aceite_espelho_tenants_tenant_id");
                 });
 
+            modelBuilder.Entity("FskJornada.Domain.Ponto.AcessoSelfie", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Ponto.SelfieMarcacao", null)
+                        .WithMany()
+                        .HasForeignKey("SelfieId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_acesso_selfie_selfies_selfie_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_acesso_selfie_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("FskJornada.Domain.Ponto.Ajuste", b =>
                 {
                     b.HasOne("FskJornada.Domain.Core.Colaborador", null)
@@ -2516,6 +2690,23 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_periodo_apuracao_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Ponto.SelfieMarcacao", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Ponto.Marcacao", null)
+                        .WithMany()
+                        .HasForeignKey("MarcacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_selfie_marcacao_marcacao_marcacao_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_selfie_marcacao_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Ponto.VerificacaoCadeia", b =>

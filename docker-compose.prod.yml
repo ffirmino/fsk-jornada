@@ -43,6 +43,7 @@ services:
       Rotinas__Habilitadas: "true"
       TabelasLegais__FonteUrl: ${TABELAS_FONTE_URL:-}
       IA__ChaveApi: ${IA_CHAVE_API:-}
+      Selfie__Chave: ${SELFIE_CHAVE:-}
       IA__Modelo: ${IA_MODELO:-claude-sonnet-5-5}
       Email__Host: ${SMTP_HOST:-}
       Email__Porta: ${SMTP_PORTA:-587}

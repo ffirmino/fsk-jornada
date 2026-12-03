@@ -111,6 +111,26 @@ export class EspelhoPagina {
     return (this.espelho()?.ajustes ?? []).filter(a => a.data === d.data && a.status === 'PendenteGestor');
   }
 
+  /** Selfie aberta (URL de objeto: a imagem vem com o token e nunca vira um link público). */
+  protected readonly selfie = signal<{ hora: string; url: string | null; erro: string | null } | null>(null);
+
+  protected async verSelfie(m: MarcacaoApurada): Promise<void> {
+    this.fecharSelfie();
+    this.selfie.set({ hora: this.hora(m.local), url: null, erro: null });
+    try {
+      const blob = await firstValueFrom(this.http.get(`/api/v1/marcacoes/${m.id}/selfie`, { responseType: 'blob' }));
+      this.selfie.update(s => (s ? { ...s, url: URL.createObjectURL(blob) } : s));
+    } catch (e) {
+      this.selfie.update(s => (s ? { ...s, erro: mensagemDeErro(e) } : s));
+    }
+  }
+
+  protected fecharSelfie(): void {
+    const url = this.selfie()?.url;
+    if (url) URL.revokeObjectURL(url);
+    this.selfie.set(null);
+  }
+
   protected tituloMarcacao(m: MarcacaoApurada): string {
     const partes = [m.nsr ? 'NSR ' + m.nsr : 'Incluída por ajuste'];
     if (m.origem === 'Desconsiderada') partes.push('desconsiderada por ajuste');
@@ -118,6 +138,7 @@ export class EspelhoPagina {
     if (m.foraCerca) partes.push('fora da cerca');
     if (m.offline) partes.push('feita sem internet (hora do celular)');
     if (m.gpsSimulado) partes.push('localização possivelmente falsa');
+    if (m.selfie) partes.push('com selfie');
     return partes.join(' · ');
   }
 

@@ -29,6 +29,8 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<EspelhoFechado> EspelhosFechados => Set<EspelhoFechado>();
     public DbSet<Atestado> Atestados => Set<Atestado>();
     public DbSet<AceiteEspelho> AceitesEspelho => Set<AceiteEspelho>();
+    public DbSet<SelfieMarcacao> Selfies => Set<SelfieMarcacao>();
+    public DbSet<AcessoSelfie> AcessosSelfie => Set<AcessoSelfie>();
     public DbSet<Domain.Calculo.TabelaLegal> TabelasLegais => Set<Domain.Calculo.TabelaLegal>();
     public DbSet<Domain.Calculo.PropostaTabelaLegal> PropostasTabelas => Set<Domain.Calculo.PropostaTabelaLegal>();
     public DbSet<VerificacaoCadeia> VerificacoesCadeia => Set<VerificacaoCadeia>();

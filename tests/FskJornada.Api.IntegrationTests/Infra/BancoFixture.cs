@@ -74,6 +74,7 @@ public sealed class BancoFixture : IAsyncLifetime
             b.UseSetting("Portal:Url", "http://portal.teste");
             b.UseSetting("Ponto:IntervaloMinimoSegundos", "1");
             b.UseSetting("Rotinas:Habilitadas", "false");
+            b.UseSetting("Selfie:Chave", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
             b.UseSetting("Armazenamento:Pasta", Path.Combine(Path.GetTempPath(), "fsk-anexos-testes"));
             b.ConfigureTestServices(s =>
             {

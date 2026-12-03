@@ -231,3 +231,13 @@ public sealed class RotinaTabelasLegais(IServiceScopeFactory escopos, ILogger<Ro
         return (criadas, erros);
     }
 }
+
+/// <summary>Expurgo das selfies (LGPD): apaga os arquivos mais velhos que a retenção de cada empresa.</summary>
+public sealed class RotinaExpurgoSelfies(IServiceScopeFactory escopos, ILogger<RotinaExpurgoSelfies> log) : RotinaPorEmpresa(escopos, log)
+{
+    public Task ExecutarAsync(CancellationToken ct) => ParaCadaEmpresaAsync(async (sp, empresa) =>
+    {
+        var apagadas = await sp.GetRequiredService<Ponto.SelfieCasosDeUso>().ExpurgarAsync(ct);
+        if (apagadas > 0) log.LogInformation("{Qtd} selfie(s) apagada(s) pela retenção na empresa {Empresa}", apagadas, empresa.Id);
+    }, ct);
+}

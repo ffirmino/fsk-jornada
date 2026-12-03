@@ -26,6 +26,21 @@ public class MarcacaoTests
     }
 
     [Fact]
+    public void Selfie_entra_no_hash_so_quando_existe()
+    {
+        var quando = new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero);
+        ColetaMarcacao App(string? selfie) =>
+            new(TipoDispositivo.Android, Disp, "10.0.0.5", null, "okhttp", -23.564224m, -46.652857m, 15, quando, null, false, true, "pin", false, selfie);
+        var sem = Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(null), false, 10, null);
+        var com = Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(new string('a', 64)), false, 10, null);
+        var outra = Marcacao.Registrar(Tenant, Colab, 1, quando, "America/Sao_Paulo", App(new string('b', 64)), false, 10, null);
+        Assert.Null(sem.SelfieHash);
+        Assert.NotEqual(sem.Hash, com.Hash);
+        Assert.NotEqual(com.Hash, outra.Hash);
+        Assert.True(com.HashConfere(Marcacao.HashInicial));
+    }
+
+    [Fact]
     public void Campos_do_app_entram_no_hash_sem_mudar_o_das_marcacoes_antigas()
     {
         var quando = new DateTimeOffset(2026, 12, 1, 11, 0, 0, TimeSpan.Zero);

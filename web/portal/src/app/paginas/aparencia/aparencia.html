@@ -49,4 +49,28 @@
       </div>
     </div>
   </div>
+
+  <div class="cabecalho-pagina" style="margin-top: 36px"><h2>Selfie na marcação (app)</h2></div>
+  @if (selfie(); as sf) {
+    <div class="card selfie">
+      <p class="explica">Com a selfie ligada, o app do celular abre a câmera ao bater o ponto. A foto fica cifrada no servidor, só a própria pessoa,
+        o gestor e o RH abrem (cada abertura é registrada) e ela é apagada depois do prazo abaixo. Não há reconhecimento facial. O portal e a extensão não pedem selfie.</p>
+      @if (!sf.disponivel) { <div class="erro">Falta a chave de cifra das selfies no servidor (<code>SELFIE_CHAVE</code>). Veja o DEPLOY.md.</div> }
+      <div class="modos" role="radiogroup" aria-label="Modo da selfie">
+        @for (m of modosSelfie; track m.valor) {
+          <button type="button" role="radio" [attr.aria-checked]="modoSelfie() === m.valor" [class.ativo]="modoSelfie() === m.valor"
+                  [disabled]="!sf.disponivel && m.valor !== 'Desligada'" (click)="modoSelfie.set(m.valor)">
+            <b>{{ m.nome }}</b><small>{{ m.dica }}</small>
+          </button>
+        }
+      </div>
+      <div class="linha-campos">
+        <div class="campo"><label for="ret">Apagar as fotos depois de (dias)</label>
+          <input id="ret" type="number" min="30" max="1825" [value]="retencao()" (input)="retencao.set(+$any($event.target).value)" />
+          <span class="dica">De 30 a 1825 dias. O registro de que houve selfie continua na marcação.</span></div>
+      </div>
+      @if (mensagemSelfie(); as m) { <div [class]="m.tipo === 'erro' ? 'erro' : 'chip ok'" style="margin-bottom: 12px">{{ m.texto }}</div> }
+      <button class="botao" type="button" [disabled]="salvando()" (click)="salvarSelfie()">Salvar</button>
+    </div>
+  }
 }

@@ -306,4 +306,74 @@ public sealed class MarcacaoTests(BancoFixture banco)
         var corpo2 = await r2.Content.ReadAsStringAsync();
         Assert.True(corpo2.Contains("marcacao_repetida"), $"{(int)r2.StatusCode} {corpo2}");
     }
+
+    [Fact]
+    public async Task Selfie_obrigatoria_no_app_fica_cifrada_na_cadeia_e_cada_abertura_e_registrada()
+    {
+        var admin = await banco.ClienteDeAsync(BancoFixture.AdminA);
+        var (c, extensao, colaboradorId) = await FuncionarioAsync();
+        var celular = (await Ler(await c.PostAsJsonAsync("/api/v1/dispositivos", new { nome = "Galaxy S24", tipo = "Android" })))
+            .GetProperty("token").GetString()!;
+        var cfg = await Ler(await admin.PutAsJsonAsync("/api/v1/marcacoes/configuracao-selfie", new { modo = "Obrigatoria", retencaoDias = 90 }));
+        try
+        {
+            Assert.True(cfg.GetProperty("disponivel").GetBoolean());
+            Assert.Equal("Obrigatoria", (await Ler(await c.GetAsync("/api/v1/marcacoes/hoje"))).GetProperty("selfie").GetString());
+            await Assert_Codigo(admin.PutAsJsonAsync("/api/v1/marcacoes/configuracao-selfie", new { modo = "Opcional", retencaoDias = 10 }),
+                "selfie_retencao_invalida");
+
+            // Sem selfie o app é recusado; a extensão não tem câmera e segue marcando.
+            await Assert_Codigo(MarcarApp(c, celular, new { latitude = -23.5643m, longitude = -46.6529m }), "selfie_obrigatoria");
+            await Assert_Codigo(MarcarApp(c, celular, new { selfie = Convert.ToBase64String("não é imagem"u8.ToArray()) }), "selfie_formato");
+            await Assert_Codigo(MarcarApp(c, celular, new { selfie = "%%%" }), "selfie_formato");
+
+            var foto = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 2, 3, 0xFF, 0xD9 };
+            var comp = await Ler(await MarcarApp(c, celular, new { latitude = -23.5643m, longitude = -46.6529m, selfie = Convert.ToBase64String(foto) }));
+            Assert.True(comp.GetProperty("selfie").GetBoolean());
+            var id = comp.GetProperty("id").GetGuid();
+            Assert.True((await Cadeia(colaboradorId)).GetProperty("integra").GetBoolean());
+
+            // No disco fica cifrado (não começa com o JPEG).
+            var pasta = Path.Combine(Path.GetTempPath(), "fsk-anexos-testes");
+            var arquivo = Directory.GetFiles(pasta, "*.bin", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();
+            Assert.Equal("FSK1"u8.ToArray(), File.ReadAllBytes(arquivo)[..4]);
+
+            // O próprio e o RH abrem a foto original; outro funcionário não enxerga.
+            var minha = await c.GetAsync($"/api/v1/marcacoes/{id}/selfie");
+            Assert.Equal("image/jpeg", minha.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(foto, await minha.Content.ReadAsByteArrayAsync());
+            Assert.Equal(foto, await (await admin.GetAsync($"/api/v1/marcacoes/{id}/selfie")).Content.ReadAsByteArrayAsync());
+            var (outro, _, _) = await FuncionarioAsync();
+            Assert.Equal(HttpStatusCode.NotFound, (await outro.GetAsync($"/api/v1/marcacoes/{id}/selfie")).StatusCode);
+
+            var hoje = comp.GetProperty("dataHora").GetDateTime().ToString("yyyy-MM-dd");
+            var m = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/marcacoes?colaboradorId={colaboradorId}&de={hoje}&ate={hoje}"))
+                .EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == id);
+            Assert.True(m.GetProperty("selfie").GetBoolean());
+
+            // A extensão ignora a selfie mesmo se mandar (espera o intervalo mínimo de 1 s dos testes).
+            await Task.Delay(1100);
+            var semFoto = await Ler(await MarcarApp(c, extensao, new { latitude = -23.5643m, longitude = -46.6529m, selfie = Convert.ToBase64String(foto) }));
+            Assert.False(semFoto.GetProperty("selfie").GetBoolean());
+
+            // Cada abertura fica registrada (duas acima).
+            await using var conn = new Npgsql.NpgsqlConnection(banco.ConnDono);
+            await conn.OpenAsync();
+            await using var cmd = new Npgsql.NpgsqlCommand(
+                "SELECT count(*) FROM ponto.acesso_selfie a JOIN ponto.selfie_marcacao s ON s.id = a.selfie_id WHERE s.marcacao_id = @m", conn);
+            cmd.Parameters.AddWithValue("m", id);
+            Assert.Equal(2L, (long)(await cmd.ExecuteScalarAsync())!);
+        }
+        finally
+        {
+            await admin.PutAsJsonAsync("/api/v1/marcacoes/configuracao-selfie", new { modo = "Desligada", retencaoDias = 90 });
+        }
+    }
+
+    private static async Task Assert_Codigo(Task<HttpResponseMessage> chamada, string codigo)
+    {
+        var r = await chamada;
+        var corpo = await r.Content.ReadAsStringAsync();
+        Assert.True(r.StatusCode == HttpStatusCode.UnprocessableEntity && corpo.Contains(codigo), $"{(int)r.StatusCode}: {corpo}");
+    }
 }

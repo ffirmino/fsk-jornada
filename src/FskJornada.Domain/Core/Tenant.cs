@@ -35,6 +35,20 @@ public class Tenant : Entidade
 
     public void ConfigurarAtestados(bool validarComIa) => ValidarAtestadoComIa = validarComIa;
 
+    /// <summary>Selfie na marcação pelo app (o portal e a extensão não pedem).</summary>
+    public ModoSelfie SelfieModo { get; private set; } = ModoSelfie.Desligada;
+    /// <summary>Dias que a foto fica guardada; depois a rotina apaga o arquivo (o hash continua na marcação).</summary>
+    public int SelfieRetencaoDias { get; private set; } = 90;
+
+    public void ConfigurarSelfie(ModoSelfie modo, int retencaoDias)
+    {
+        if (!Enum.IsDefined(modo)) throw new DomainException("Modo de selfie inválido.", "selfie_modo_invalido");
+        if (retencaoDias is < 30 or > 1825)
+            throw new DomainException("A retenção das selfies vai de 30 a 1825 dias (5 anos).", "selfie_retencao_invalida");
+        SelfieModo = modo;
+        SelfieRetencaoDias = retencaoDias;
+    }
+
     public void ConfigurarApuracao(int diaInicioPeriodo, bool exigeHomologacaoIndividual)
     {
         if (diaInicioPeriodo is < 1 or > 28)
@@ -81,3 +95,5 @@ public static class Cor
         return ok ? v.ToLowerInvariant() : throw new DomainException($"Cor inválida: {valor}.", "cor_invalida");
     }
 }
+
+public enum ModoSelfie { Desligada = 0, Opcional = 1, Obrigatoria = 2 }
