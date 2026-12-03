@@ -31,6 +31,9 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<AceiteEspelho> AceitesEspelho => Set<AceiteEspelho>();
     public DbSet<SelfieMarcacao> Selfies => Set<SelfieMarcacao>();
     public DbSet<AcessoSelfie> AcessosSelfie => Set<AcessoSelfie>();
+    public DbSet<Domain.Timesheet.Cliente> Clientes => Set<Domain.Timesheet.Cliente>();
+    public DbSet<Domain.Timesheet.Projeto> Projetos => Set<Domain.Timesheet.Projeto>();
+    public DbSet<Domain.Timesheet.LancamentoHoras> LancamentosHoras => Set<Domain.Timesheet.LancamentoHoras>();
     public DbSet<Domain.Calculo.TabelaLegal> TabelasLegais => Set<Domain.Calculo.TabelaLegal>();
     public DbSet<Domain.Calculo.PropostaTabelaLegal> PropostasTabelas => Set<Domain.Calculo.PropostaTabelaLegal>();
     public DbSet<VerificacaoCadeia> VerificacoesCadeia => Set<VerificacaoCadeia>();

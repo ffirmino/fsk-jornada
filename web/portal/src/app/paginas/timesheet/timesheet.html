@@ -1,0 +1,231 @@
+<div class="cabecalho-pagina">
+  <div class="seletor-mes">
+    @if (colaboradorId()) {
+      <a class="botao secundario pequeno" routerLink="/espelhos" [queryParams]="{ competencia: competencia() }"><fj-icone nome="voltar" [tamanho]="16" /> Equipe</a>
+    }
+    @if (aba() !== 'projetos') {
+      <button class="botao secundario icone-so" type="button" (click)="mudarMes(-1)" aria-label="Mês anterior"><fj-icone nome="voltar" [tamanho]="16" /></button>
+      <h2>{{ nomeMes() }}</h2>
+      <button class="botao secundario icone-so" type="button" (click)="mudarMes(1)" [disabled]="!podeAvancar()" aria-label="Próximo mês"><fj-icone nome="seta" [tamanho]="16" /></button>
+    } @else { <h2>Clientes e projetos</h2> }
+  </div>
+  @if (gerencia) {
+    <nav class="abas" role="tablist" aria-label="Timesheet">
+      <button role="tab" [attr.aria-selected]="aba() === 'lancar'" [class.ativa]="aba() === 'lancar'" (click)="ir({ aba: 'lancar', colaboradorId: null })">Lançar horas</button>
+      <button role="tab" [attr.aria-selected]="aba() === 'relatorio'" [class.ativa]="aba() === 'relatorio'" (click)="ir({ aba: 'relatorio', colaboradorId: null })">Relatório</button>
+      <button role="tab" [attr.aria-selected]="aba() === 'projetos'" [class.ativa]="aba() === 'projetos'" (click)="ir({ aba: 'projetos', colaboradorId: null })">Projetos</button>
+    </nav>
+  }
+</div>
+
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+
+@switch (aba()) {
+  @case ('lancar') {
+    @if (mes(); as m) {
+      @if (!m.proprio) { <p class="explica">Timesheet de <b>{{ m.colaborador }}</b> (só leitura).</p> }
+      <div class="totais">
+        <div class="total escuro"><small>Trabalhado (ponto)</small><b>{{ hm(m.trabalhado) }}</b></div>
+        <div class="total"><small>Lançado</small><b>{{ hm(m.lancado) }}</b>
+          <span class="barra" aria-hidden="true"><i [style.width.%]="pct(m.lancado, m.trabalhado)"></i></span></div>
+        <div class="total"><small>Faturável</small><b>{{ hm(m.faturavel) }}</b><span>{{ pct(m.faturavel, m.lancado) }}% do lançado</span></div>
+        <div class="total" [class.ok]="m.conciliado" [class.atencao]="!m.conciliado">
+          <small>Conciliação</small>
+          @if (m.conciliado) { <b>Em dia</b><span>todo dia trabalhado está lançado</span> }
+          @else { <b>{{ m.diasFaltaLancar + m.diasAcima }} dia(s)</b><span>{{ m.diasFaltaLancar }} faltando · {{ m.diasAcima }} acima</span> }
+        </div>
+      </div>
+      @if (m.periodoFechado) { <p class="faixa-fechado"><fj-icone nome="cadeado" [tamanho]="14" /> Período fechado: os lançamentos estão travados.</p> }
+
+      <div class="grade-lancar" [class.sem-form]="!podeLancar()">
+        @if (podeLancar()) {
+          <form class="card form" (submit)="$event.preventDefault(); salvar()">
+            <h3>{{ form().id ? 'Editar lançamento' : 'Lançar horas' }}</h3>
+            @if (!projetos().length) {
+              <p class="explica">Nenhum projeto ativo. {{ gerencia ? 'Cadastre na aba Projetos.' : 'Peça ao RH para cadastrar os projetos.' }}</p>
+            } @else {
+              <div class="linha">
+                <div class="campo"><label for="ts-data">Dia</label>
+                  <input id="ts-data" type="date" [value]="form().data" [min]="m.de" [max]="m.ate" (input)="alterar('data', $any($event.target).value)" /></div>
+                <div class="campo"><label for="ts-horas">Horas</label>
+                  <input id="ts-horas" inputmode="decimal" placeholder="7:30" [value]="form().horas" (input)="alterar('horas', $any($event.target).value)" /></div>
+              </div>
+              <div class="campo"><label for="ts-proj">Projeto</label>
+                <select id="ts-proj" [value]="form().projetoId" (change)="alterar('projetoId', $any($event.target).value)">
+                  @for (g of gruposProjeto(); track g.cliente) {
+                    <optgroup [label]="g.cliente">
+                      @for (p of g.itens; track p.id) { <option [value]="p.id" [selected]="p.id === form().projetoId">{{ p.codigo ? p.codigo + ' · ' : '' }}{{ p.nome }}</option> }
+                    </optgroup>
+                  }
+                </select></div>
+              <div class="campo"><label for="ts-narr">O que foi feito</label>
+                <textarea id="ts-narr" rows="4" maxlength="2000" placeholder="Ex.: ajuste no relatório de vendas e reunião de alinhamento com o cliente"
+                          [value]="form().narrativa" (input)="alterar('narrativa', $any($event.target).value)"></textarea></div>
+              <label class="check"><input type="checkbox" [checked]="faturavelEfetivo()" (change)="alterar('faturavel', $any($event.target).checked)" /> Faturável ao cliente</label>
+              <div class="botoes">
+                @if (form().id) { <button class="botao secundario" type="button" (click)="cancelarEdicao()">Cancelar</button> }
+                <button class="botao" type="submit" [disabled]="ocupado() || form().narrativa.trim().length < 10 || !form().horas">{{ form().id ? 'Salvar' : 'Lançar' }}</button>
+              </div>
+            }
+          </form>
+        }
+
+        <section class="dias">
+          <header>
+            <h3>Dia a dia</h3>
+            <label class="check"><input type="checkbox" [checked]="soPendentes()" (change)="soPendentes.set($any($event.target).checked)" /> Só os que faltam conciliar</label>
+          </header>
+          @for (d of diasVisiveis(); track d.data) {
+            <article class="dia" [class.vazio]="!d.lancamentos.length">
+              <div class="cab">
+                <span class="data"><b>{{ dataCurta(d.data) }}</b> {{ diaSemana(d.data) }}@if (d.feriado) { · {{ d.feriado }} }</span>
+                <span class="numeros">{{ hm(d.lancado) }} <small>de {{ hm(d.trabalhado) }}</small></span>
+                <span [class]="'chip ' + classe(d.situacao)">{{ rotulo(d.situacao, d) }}</span>
+                @if (podeLancar()) {
+                  <span class="espaco"></span>
+                  @if (d.lancamentos.length) {
+                    <button class="botao-icone" type="button" (click)="copiarParaProximo(d)" title="Copiar para o próximo dia útil vazio" aria-label="Copiar para o próximo dia"><fj-icone nome="copiar" [tamanho]="15" /></button>
+                  }
+                  <button class="botao-icone" type="button" (click)="novoNoDia(d)" title="Lançar neste dia" aria-label="Lançar neste dia"><fj-icone nome="mais" [tamanho]="15" /></button>
+                }
+              </div>
+              @for (l of d.lancamentos; track l.id) {
+                <div class="lanc" [class.editando]="form().id === l.id">
+                  <b class="horas">{{ hm(l.minutos) }}</b>
+                  <div class="texto">
+                    <span class="proj">{{ l.cliente }} › {{ l.codigo ? l.codigo + ' · ' : '' }}{{ l.projeto }}@if (!l.faturavel) { <span class="chip">não faturável</span> }</span>
+                    <span class="narr">{{ l.narrativa }}</span>
+                  </div>
+                  @if (l.podeEditar) {
+                    <button class="botao-icone" type="button" (click)="editar(l)" aria-label="Editar"><fj-icone nome="lapis" [tamanho]="14" /></button>
+                    <button class="botao-icone" type="button" (click)="excluir(l)" aria-label="Excluir"><fj-icone nome="lixeira" [tamanho]="14" /></button>
+                  }
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="vazio-lista">{{ soPendentes() ? 'Tudo conciliado neste mês.' : 'Nenhum dia trabalhado neste mês ainda.' }}</div>
+          }
+        </section>
+      </div>
+
+      @if (m.porProjeto.length) {
+        <section class="card por-projeto">
+          <h3>Por projeto</h3>
+          @for (p of m.porProjeto; track p.projetoId) {
+            <div class="barra-projeto">
+              <span class="nome">{{ p.cliente }} › {{ p.projeto }}</span>
+              <span class="trilha"><i [style.width.%]="pct(p.minutos, maiorProjeto())"></i></span>
+              <b>{{ hm(p.minutos) }}</b>
+            </div>
+          }
+        </section>
+      }
+    } @else { <div class="carregando">Carregando…</div> }
+  }
+
+  @case ('relatorio') {
+    @if (relatorio(); as r) {
+      <div class="filtros">
+        <select [value]="filtroCliente()" (change)="filtrar($any($event.target).value)" aria-label="Filtrar por cliente">
+          <option value="">Todos os clientes</option>
+          @for (c of clientes(); track c.id) { <option [value]="c.id">{{ c.nome }}</option> }
+        </select>
+        <button class="botao secundario" type="button" (click)="csv()"><fj-icone nome="seta" [tamanho]="14" /> Baixar CSV</button>
+      </div>
+      <div class="totais">
+        <div class="total escuro"><small>Trabalhado (ponto)</small><b>{{ hm(r.trabalhado) }}</b></div>
+        <div class="total"><small>Lançado</small><b>{{ hm(r.lancado) }}</b><span>{{ pct(r.lancado, r.trabalhado) }}% do trabalhado</span></div>
+        <div class="total"><small>Faturável</small><b>{{ hm(r.faturavel) }}</b><span>{{ pct(r.faturavel, r.lancado) }}% do lançado</span></div>
+      </div>
+
+      <div class="grade-relatorio">
+        <section class="card">
+          <h3>Horas por projeto</h3>
+          <table class="tabela">
+            <thead><tr><th>Cliente › projeto</th><th class="num">Horas</th><th class="num">Faturáveis</th></tr></thead>
+            <tbody>
+              @for (p of r.projetos; track p.projetoId) {
+                <tr class="clicavel" (click)="aberto.set(aberto() === p.projetoId ? null : p.projetoId)">
+                  <td>{{ p.cliente }} › {{ p.codigo ? p.codigo + ' · ' : '' }}{{ p.projeto }}</td>
+                  <td class="num">{{ hm(p.minutos) }}</td><td class="num">{{ hm(p.minutosFaturaveis) }}</td>
+                </tr>
+                @if (aberto() === p.projetoId) {
+                  @for (x of p.pessoas; track x.colaborador) {
+                    <tr class="sub"><td>{{ x.colaborador }}</td><td class="num">{{ hm(x.minutos) }}</td><td></td></tr>
+                  }
+                }
+              } @empty { <tr><td colspan="3" class="vazio-lista">Nenhuma hora lançada neste mês.</td></tr> }
+            </tbody>
+          </table>
+        </section>
+        <section class="card">
+          <h3>Conciliação por pessoa</h3>
+          <table class="tabela">
+            <thead><tr><th>Pessoa</th><th class="num">Trabalhado</th><th class="num">Lançado</th><th>Situação</th></tr></thead>
+            <tbody>
+              @for (p of r.pessoas; track p.colaboradorId) {
+                <tr>
+                  <td><a [routerLink]="[]" [queryParams]="{ aba: 'lancar', colaboradorId: p.colaboradorId }">{{ p.colaborador }}</a>
+                    @if (p.equipe) { <small> · {{ p.equipe }}</small> }</td>
+                  <td class="num">{{ hm(p.trabalhado) }}</td><td class="num">{{ hm(p.lancado) }}</td>
+                  <td>
+                    @if (!p.diasFaltaLancar && !p.diasAcima) { <span class="chip ok">Em dia</span> }
+                    @if (p.diasFaltaLancar) { <span class="chip destaque">{{ p.diasFaltaLancar }} faltando</span> }
+                    @if (p.diasAcima) { <span class="chip off">{{ p.diasAcima }} acima</span> }
+                  </td>
+                </tr>
+              } @empty { <tr><td colspan="4" class="vazio-lista">Ninguém trabalhou neste mês ainda.</td></tr> }
+            </tbody>
+          </table>
+        </section>
+      </div>
+    } @else { <div class="carregando">Carregando…</div> }
+  }
+
+  @case ('projetos') {
+    <form class="card novo-cliente" (submit)="$event.preventDefault(); salvarCliente()">
+      <div class="campo"><label for="cl-nome">Novo cliente</label><input id="cl-nome" placeholder="Nome do cliente" maxlength="120" [value]="novoCliente().nome"
+             (input)="novoCliente.set({ nome: $any($event.target).value, documento: novoCliente().documento })" /></div>
+      <div class="campo"><label for="cl-doc">CNPJ/CPF <i>(opcional)</i></label><input id="cl-doc" maxlength="20" [value]="novoCliente().documento"
+             (input)="novoCliente.set({ nome: novoCliente().nome, documento: $any($event.target).value })" /></div>
+      <button class="botao" type="submit" [disabled]="ocupado() || novoCliente().nome.trim().length < 2">Adicionar</button>
+    </form>
+
+    @for (c of clientes(); track c.id) {
+      <section class="card cliente" [class.inativo]="!c.ativo">
+        <header>
+          <h3>{{ c.nome }}</h3>
+          @if (c.documento) { <small>{{ c.documento }}</small> }
+          <span class="espaco"></span>
+          <button class="botao secundario pequeno" type="button" (click)="alternarCliente(c)">{{ c.ativo ? 'Desativar' : 'Reativar' }}</button>
+          @if (c.ativo) { <button class="botao pequeno" type="button" (click)="novoProjeto(c.id)"><fj-icone nome="mais" [tamanho]="14" /> Projeto</button> }
+        </header>
+        <ul class="projetos">
+          @for (p of projetosDo(c.id); track p.id) {
+            <li [class.inativo]="!p.ativo">
+              <span>{{ p.codigo ? p.codigo + ' · ' : '' }}<b>{{ p.nome }}</b></span>
+              @if (!p.faturavel) { <span class="chip">não faturável</span> }
+              @if (!p.ativo) { <span class="chip off">inativo</span> }
+              <span class="espaco"></span>
+              <button class="botao-icone" type="button" (click)="editarProjeto(p)" aria-label="Editar projeto"><fj-icone nome="lapis" [tamanho]="14" /></button>
+            </li>
+          } @empty { <li class="vazio-lista">Nenhum projeto ainda.</li> }
+        </ul>
+        @if (edicaoProjeto(); as e) {
+          @if (e.clienteId === c.id) {
+            <form class="edicao" (submit)="$event.preventDefault(); salvarProjeto()">
+              <input placeholder="Nome do projeto" maxlength="120" [value]="e.nome" (input)="alterarProjeto('nome', $any($event.target).value)" aria-label="Nome do projeto" />
+              <input class="codigo" placeholder="Código (opcional)" maxlength="30" [value]="e.codigo" (input)="alterarProjeto('codigo', $any($event.target).value)" aria-label="Código" />
+              <label class="check"><input type="checkbox" [checked]="e.faturavel" (change)="alterarProjeto('faturavel', $any($event.target).checked)" /> Faturável</label>
+              @if (e.id) { <label class="check"><input type="checkbox" [checked]="e.ativo" (change)="alterarProjeto('ativo', $any($event.target).checked)" /> Ativo</label> }
+              <button class="botao secundario pequeno" type="button" (click)="edicaoProjeto.set(null)">Cancelar</button>
+              <button class="botao pequeno" type="submit" [disabled]="ocupado() || e.nome.trim().length < 2">Salvar</button>
+            </form>
+          }
+        }
+      </section>
+    } @empty { <div class="lista"><div class="vazio-lista">Cadastre o primeiro cliente (pode ser a própria empresa, para projetos internos).</div></div> }
+  }
+}

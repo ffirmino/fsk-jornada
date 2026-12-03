@@ -2301,6 +2301,225 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                     b.ToTable("verificacao_cadeia", "ponto");
                 });
 
+            modelBuilder.Entity("FskJornada.Domain.Timesheet.Cliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<string>("Documento")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("documento");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cliente");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_cliente_tenant_id");
+
+                    b.HasIndex("TenantId", "Nome")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cliente_tenant_id_nome");
+
+                    b.ToTable("cliente", "timesheet");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Timesheet.LancamentoHoras", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AlteradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alterado_em");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid>("ColaboradorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("colaborador_id");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<bool>("Faturavel")
+                        .HasColumnType("boolean")
+                        .HasColumnName("faturavel");
+
+                    b.Property<DateTimeOffset>("LancadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lancado_em");
+
+                    b.Property<Guid>("LancadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lancado_por");
+
+                    b.Property<int>("Minutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutos");
+
+                    b.Property<string>("Narrativa")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("narrativa");
+
+                    b.Property<Guid>("ProjetoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("projeto_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lancamento_horas");
+
+                    b.HasIndex("ProjetoId")
+                        .HasDatabaseName("ix_lancamento_horas_projeto_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_lancamento_horas_tenant_id");
+
+                    b.HasIndex("ColaboradorId", "Data")
+                        .HasDatabaseName("ix_lancamento_horas_colaborador_id_data");
+
+                    b.HasIndex("TenantId", "ProjetoId", "Data")
+                        .HasDatabaseName("ix_lancamento_horas_tenant_id_projeto_id_data");
+
+                    b.ToTable("lancamento_horas", "timesheet", t =>
+                        {
+                            t.HasCheckConstraint("ck_lancamento_minutos", "minutos BETWEEN 1 AND 1440");
+                        });
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Timesheet.Projeto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<bool>("Faturavel")
+                        .HasColumnType("boolean")
+                        .HasColumnName("faturavel");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_projeto");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_projeto_tenant_id");
+
+                    b.HasIndex("ClienteId", "Nome")
+                        .IsUnique()
+                        .HasDatabaseName("ix_projeto_cliente_id_nome");
+
+                    b.ToTable("projeto", "timesheet");
+                });
+
             modelBuilder.Entity("FskJornada.Domain.Calculo.Simulacao", b =>
                 {
                     b.HasOne("FskJornada.Domain.Core.Tenant", null)
@@ -2717,6 +2936,57 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_verificacao_cadeia_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Timesheet.Cliente", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cliente_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Timesheet.LancamentoHoras", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Core.Colaborador", null)
+                        .WithMany()
+                        .HasForeignKey("ColaboradorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lancamento_horas_colaborador_colaborador_id");
+
+                    b.HasOne("FskJornada.Domain.Timesheet.Projeto", null)
+                        .WithMany()
+                        .HasForeignKey("ProjetoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lancamento_horas_projetos_projeto_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lancamento_horas_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Timesheet.Projeto", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Timesheet.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_projeto_cliente_cliente_id");
+
+                    b.HasOne("FskJornada.Domain.Core.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_projeto_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Ponto.Ajuste", b =>

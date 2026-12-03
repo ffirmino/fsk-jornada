@@ -246,6 +246,21 @@ internal static class SqlSeguranca
         DROP POLICY IF EXISTS isolamento_tenant ON ponto.acesso_selfie;
         """;
 
+    public static string TimesheetUp => $$"""
+        GRANT USAGE ON SCHEMA timesheet TO fsk_app;
+        GRANT SELECT, INSERT, UPDATE ON timesheet.cliente, timesheet.projeto TO fsk_app;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON timesheet.lancamento_horas TO fsk_app;
+        {{PoliticaTenant("timesheet.cliente")}}
+        {{PoliticaTenant("timesheet.projeto")}}
+        {{PoliticaTenant("timesheet.lancamento_horas")}}
+        """;
+
+    public static string TimesheetDown => """
+        DROP POLICY IF EXISTS isolamento_tenant ON timesheet.cliente;
+        DROP POLICY IF EXISTS isolamento_tenant ON timesheet.projeto;
+        DROP POLICY IF EXISTS isolamento_tenant ON timesheet.lancamento_horas;
+        """;
+
     private static string PoliticaTenant(string tabela) => $"""
         ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;
         ALTER TABLE {tabela} FORCE ROW LEVEL SECURITY;

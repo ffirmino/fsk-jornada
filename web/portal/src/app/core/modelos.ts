@@ -103,6 +103,8 @@ export const Permissao = {
   UsuariosGerenciar: 'usuarios.gerenciar',
   EmpresaConfigurar: 'empresa.configurar',
   Calculadoras: 'calculadoras',
+  TimesheetLancar: 'timesheet.lancar',
+  ProjetosGerenciar: 'projetos.gerenciar',
   SistemaAdministrar: 'sistema.administrar',
 } as const;
 

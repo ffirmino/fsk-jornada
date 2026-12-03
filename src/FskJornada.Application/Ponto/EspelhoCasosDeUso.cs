@@ -269,7 +269,7 @@ public sealed class EspelhoCasosDeUso(IJornadaDbContext db, IContextoExecucao co
 
     // ---------- Fotos do fechamento ----------
 
-    private async Task<EspelhoDto?> FotoAsync(PeriodoApuracao p, Guid colaboradorId, CancellationToken ct)
+    internal async Task<EspelhoDto?> FotoAsync(PeriodoApuracao p, Guid colaboradorId, CancellationToken ct)
     {
         var dados = await db.EspelhosFechados.AsNoTracking()
             .Where(e => e.PeriodoId == p.Id && e.NumeroFechamento == p.NumeroFechamento && e.ColaboradorId == colaboradorId)

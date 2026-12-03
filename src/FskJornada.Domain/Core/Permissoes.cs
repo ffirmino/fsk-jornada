@@ -18,6 +18,10 @@ public static class Permissoes
     public const string EmpresaConfigurar = "empresa.configurar";
     public const string AuditoriaLer = "auditoria.ler";
     public const string Calculadoras = "calculadoras";
+    /// <summary>Lançar as próprias horas por projeto (timesheet).</summary>
+    public const string TimesheetLancar = "timesheet.lancar";
+    /// <summary>Cadastrar clientes e projetos e ver o relatório de horas por projeto da empresa.</summary>
+    public const string ProjetosGerenciar = "projetos.gerenciar";
     /// <summary>Administrador do sistema (FSK): tabelas legais e rotinas. Não vem de perfil, vem do usuário.</summary>
     public const string SistemaAdministrar = "sistema.administrar";
 
@@ -25,17 +29,18 @@ public static class Permissoes
     [
         PontoRegistrar, EspelhoProprio, EspelhoEquipe, EspelhoTodos, AjusteSolicitar, AjusteAprovar,
         AjusteHomologar, PeriodoFechar, CadastrosLer, CadastrosGerenciar, UsuariosGerenciar,
-        EmpresaConfigurar, AuditoriaLer, Calculadoras, SistemaAdministrar,
+        EmpresaConfigurar, AuditoriaLer, Calculadoras, TimesheetLancar, ProjetosGerenciar, SistemaAdministrar,
     ];
 
     private static readonly Dictionary<Perfil, string[]> PorPerfil = new()
     {
-        [Perfil.Operador] = [PontoRegistrar, EspelhoProprio, AjusteSolicitar, Calculadoras],
-        [Perfil.Coordenador] = [PontoRegistrar, EspelhoProprio, EspelhoEquipe, AjusteSolicitar, AjusteAprovar, CadastrosLer, Calculadoras],
+        [Perfil.Operador] = [PontoRegistrar, EspelhoProprio, AjusteSolicitar, Calculadoras, TimesheetLancar],
+        [Perfil.Coordenador] = [PontoRegistrar, EspelhoProprio, EspelhoEquipe, AjusteSolicitar, AjusteAprovar, CadastrosLer, Calculadoras, TimesheetLancar],
         [Perfil.RH] = [PontoRegistrar, EspelhoProprio, EspelhoEquipe, EspelhoTodos, AjusteSolicitar, AjusteAprovar,
-                       AjusteHomologar, PeriodoFechar, CadastrosLer, CadastrosGerenciar, AuditoriaLer, Calculadoras],
+                       AjusteHomologar, PeriodoFechar, CadastrosLer, CadastrosGerenciar, AuditoriaLer, Calculadoras,
+                       TimesheetLancar, ProjetosGerenciar],
         [Perfil.Admin] = [PontoRegistrar, EspelhoProprio, CadastrosLer, CadastrosGerenciar, UsuariosGerenciar,
-                          EmpresaConfigurar, AuditoriaLer, Calculadoras],
+                          EmpresaConfigurar, AuditoriaLer, Calculadoras, TimesheetLancar, ProjetosGerenciar],
     };
 
     public static IReadOnlySet<string> De(IEnumerable<Perfil> perfis) =>

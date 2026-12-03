@@ -50,7 +50,8 @@
               } @else {
                 <td colspan="7" class="sem-jornada">Sem jornada definida: não há como apurar.</td>
               }
-              <td class="abrir"><a class="botao secundario pequeno" [routerLink]="['/espelho', c.colaboradorId]" [queryParams]="{ competencia: competencia() }">Abrir <fj-icone nome="seta" [tamanho]="14" /></a></td>
+              <td class="abrir"><a class="botao secundario pequeno" routerLink="/timesheet" [queryParams]="{ competencia: competencia(), colaboradorId: c.colaboradorId }" title="Horas por projeto">Timesheet</a>
+                <a class="botao secundario pequeno" [routerLink]="['/espelho', c.colaboradorId]" [queryParams]="{ competencia: competencia() }">Abrir <fj-icone nome="seta" [tamanho]="14" /></a></td>
             </tr>
           }
         </tbody>

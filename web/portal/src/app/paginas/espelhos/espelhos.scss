@@ -15,6 +15,6 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
     &:hover b { color: var(--fj-destaque-forte); } }
   .pend { display: flex; flex-wrap: wrap; gap: 4px; .chip { font-size: 10px; } }
   .sem-jornada { color: var(--fj-texto-suave); font-style: italic; }
-  .abrir { text-align: right; white-space: nowrap; }
+  .abrir { text-align: right; white-space: nowrap; a + a { margin-left: 6px; } }
   tfoot td { font-weight: 800; border-bottom: 0; border-top: 1.5px solid var(--fj-borda); padding: 14px; }
 }

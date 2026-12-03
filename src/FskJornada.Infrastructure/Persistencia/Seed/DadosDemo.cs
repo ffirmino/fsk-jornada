@@ -23,6 +23,7 @@ public static class DadosDemo
         await ComplementarJornadasAsync(connDono, ct);
         await ComplementarMarcacoesAsync(connDono, ct);
         await ComplementarAjustesAsync(connDono, ct);
+        await ComplementarTimesheetAsync(connDono, ct);
         await AbrirAsync(connDono, null, async db =>
         {
             // Bloco 7: a Ana Admin também administra o sistema (tabelas legais e rotinas) na demo.
@@ -162,6 +163,59 @@ public static class DadosDemo
                 }
             }
             return total;
+        });
+    }
+
+    /// <summary>Bloco 12: dois clientes, três projetos e o mês passado do Otávio lançado (6h no Portal B2B e o resto em
+    /// sustentação/reuniões), deixando alguns dias com sobra para a conciliação mostrar "falta lançar". Uma vez só.</summary>
+    private static async Task ComplementarTimesheetAsync(string connDono, CancellationToken ct)
+    {
+        var tenantId = await AbrirAsync(connDono, null, async db =>
+            await db.Tenants.Where(t => t.Cnpj == CnpjDemo).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct));
+        if (tenantId is not { } id) return;
+
+        await AbrirAsync(connDono, id, async db =>
+        {
+            if (await db.Clientes.AnyAsync(ct)) return 0;
+            var acme = new Domain.Timesheet.Cliente("Acme Varejo", "45997418000153");
+            var interno = new Domain.Timesheet.Cliente("FSK Demo (interno)", null);
+            db.Clientes.AddRange(acme, interno);
+            await db.SaveChangesAsync(ct);
+            var portal = new Domain.Timesheet.Projeto(acme.Id, "Portal B2B", "OS-2041", true);
+            var sustentacao = new Domain.Timesheet.Projeto(acme.Id, "Sustentação", "CT-118", true);
+            var gestao = new Domain.Timesheet.Projeto(interno.Id, "Reuniões e gestão", null, false);
+            db.Projetos.AddRange(portal, sustentacao, gestao);
+            await db.SaveChangesAsync(ct);
+
+            var otavio = await db.Colaboradores.FirstOrDefaultAsync(c => c.Cpf == CpfOperador, ct);
+            var usuario = otavio is null ? null : await db.UsuariosTenants.Where(v => v.ColaboradorId == otavio.Id).Select(v => (Guid?)v.UsuarioId).FirstOrDefaultAsync(ct);
+            if (otavio is null || usuario is not { } uid) return 0;
+
+            var tenant = await db.Tenants.FirstAsync(t => t.Id == id, ct);
+            var fuso = TimeZoneInfo.FindSystemTimeZoneById(tenant.FusoHorario);
+            var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, fuso));
+            var de = new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-1);
+            var feriados = FeriadosNacionais.Do(de.Year).Select(f => f.Data).ToHashSet();
+            string[] tarefas =
+            [
+                "Tela de pedidos: filtros por status e exportação para Excel",
+                "Integração do catálogo com o ERP (sincronização de estoque)",
+                "Correção do cálculo de frete no carrinho e testes automatizados",
+                "Checkout: pagamento por Pix e e-mail de confirmação",
+            ];
+            var agora = DateTimeOffset.UtcNow;
+            var n = 0;
+            for (var d = de; d < de.AddMonths(1) && d < hoje; d = d.AddDays(1))
+            {
+                if (d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || feriados.Contains(d)) continue;
+                n++;
+                if (n % 7 == 0) continue; // alguns dias sem lançamento: a conciliação aponta
+                db.LancamentosHoras.Add(new Domain.Timesheet.LancamentoHoras(otavio.Id, portal.Id, d, 360, tarefas[n % tarefas.Length], true, uid, agora, hoje));
+                db.LancamentosHoras.Add(n % 3 == 0
+                    ? new Domain.Timesheet.LancamentoHoras(otavio.Id, sustentacao.Id, d, 168, "Chamados de sustentação: erro no relatório de vendas", true, uid, agora, hoje)
+                    : new Domain.Timesheet.LancamentoHoras(otavio.Id, gestao.Id, d, 150, "Daily, refinamento do backlog e alinhamento com o cliente", false, uid, agora, hoje));
+            }
+            return await db.SaveChangesAsync(ct);
         });
     }
 

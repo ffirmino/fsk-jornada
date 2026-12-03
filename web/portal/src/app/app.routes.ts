@@ -41,6 +41,10 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/atestados/atestados').then(m => m.Atestados),
       },
       {
+        path: 'timesheet', title: 'Timesheet · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.TimesheetLancar },
+        loadComponent: () => import('./paginas/timesheet/timesheet').then(m => m.TimesheetPagina),
+      },
+      {
         path: 'fechamento', title: 'Fechamento · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.PeriodoFechar },
         loadComponent: () => import('./paginas/fechamento/fechamento').then(m => m.Fechamento),
       },
