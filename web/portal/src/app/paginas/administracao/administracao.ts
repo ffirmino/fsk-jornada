@@ -8,7 +8,16 @@ import { Icone } from '../../layout/icone';
 const NOMES: Record<TipoTabelaLegal, string> = {
   Inss: 'INSS e salário mínimo', Irrf: 'IRRF mensal', SimplesAnexoIII: 'Simples — Anexo III', SimplesAnexoV: 'Simples — Anexo V', ParametrosPj: 'Parâmetros PJ', ParametrosTrabalho: 'Encargos do trabalho (CLT e cooperado)',
 };
-const AGENDA: Record<string, string> = { '0 3 * * *': 'todo dia às 3h', '0 6 * * *': 'todo dia às 6h', '0 8 * * 1-5': 'dias úteis às 8h' };
+const DIAS: Record<string, string> = { '*': 'todo dia', '1-5': 'dias úteis', '1-6': 'seg. a sáb.' };
+
+/** "30 6 * * 1-5" → "dias úteis às 6h30". Fora desses formatos mostra a expressão como está. */
+function descreverCron(cron: string): string {
+  if (cron === 'externo') return 'agendador externo';
+  const m = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|1-6)$/.exec(cron);
+  if (!m) return cron;
+  const min = Number(m[1]);
+  return `${DIAS[m[3]]} às ${Number(m[2])}h${min ? String(min).padStart(2, '0') : ''}`;
+}
 
 interface Edicao { tipo: TipoTabelaLegal; vigenciaInicio: string; fonte: string; dados: string; }
 
@@ -136,7 +145,7 @@ export class Administracao {
     finally { this.ocupado.set(false); }
   }
 
-  protected agenda(cron: string): string { return AGENDA[cron] ?? cron; }
+  protected agenda(cron: string): string { return descreverCron(cron); }
   protected data(iso: string): string { return new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('pt-BR'); }
   protected quando(iso: string | null): string { return iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'; }
   protected json(v: unknown): string { return JSON.stringify(v, null, 2); }

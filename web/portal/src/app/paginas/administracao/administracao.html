@@ -23,7 +23,10 @@
           }
         </tbody>
       </table>
-    } @else { <p class="dica">As rotinas estão desligadas nesta instalação (Rotinas:Habilitadas = false).</p> }
+      @if (rotinas()[0].cron === 'externo') {
+        <p class="dica">Sem agendador interno nesta instalação: as rotinas rodam quando o agendador externo chama o gatilho (veja o DEPLOY.md) ou quando você clica em "Executar agora". O histórico zera quando a API reinicia.</p>
+      }
+    } @else { <p class="dica">As rotinas estão desligadas nesta instalação.</p> }
   </section>
 
   <section class="card bloco">

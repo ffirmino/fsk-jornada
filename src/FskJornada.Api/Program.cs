@@ -49,7 +49,8 @@ if (rotinas)
 }
 else
 {
-    builder.Services.AddSingleton<IPainelRotinas, SemRotinas>();
+    builder.Services.AddSingleton<RotinasPorGatilho>();
+    builder.Services.AddSingleton<IPainelRotinas>(sp => sp.GetRequiredService<RotinasPorGatilho>());
     builder.Services.AddSingleton<IFilaAvaliacaoAtestado, FilaAvaliacaoImediata>();
     builder.Services.AddSingleton<FskJornada.Application.Contabilidade.IFilaContabilidade, FilaContabilidadeImediata>();
 }
@@ -62,6 +63,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
 });
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(365));
 
 builder.Services.AddHealthChecks().AddDbContextCheck<JornadaDbContext>("postgres", tags: ["pronto"]);
@@ -80,6 +82,12 @@ if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsNaInicializacao"))
 }
 
 if (app.Configuration.GetValue<bool>("Proxy:Encaminhado")) app.UseForwardedHeaders();
+
+// Portal servido pela própria API (Portal:Pasta): hospedagem de um serviço só, como o Render gratuito.
+// No servidor próprio quem serve o portal é o Caddy (deploy/caddy/Caddyfile) e esta opção fica vazia.
+var portal = app.Configuration["Portal:Pasta"] is { Length: > 0 } pastaPortal && Directory.Exists(pastaPortal)
+    ? new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(pastaPortal))
+    : null;
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.Use(async (http, next) =>
 {
@@ -89,8 +97,34 @@ app.Use(async (http, next) =>
     h["Referrer-Policy"] = "no-referrer";
     h["Cross-Origin-Opener-Policy"] = "same-origin";
     if (http.Request.Path.StartsWithSegments("/api")) h.CacheControl = "no-store";
+    else if (portal is not null)
+    {
+        // Os mesmos cabeçalhos que o Caddy põe no servidor próprio.
+        h["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=(), payment=(), usb=()";
+        h.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+            "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; " +
+            "base-uri 'self'; form-action 'self'; object-src 'none'";
+    }
     await next();
 });
+
+if (portal is not null)
+{
+    // Compressão só nos arquivos do portal: respostas da API com tokens ficam de fora (BREACH).
+    app.UseWhen(http => !http.Request.Path.StartsWithSegments("/api"), b => b.UseResponseCompression());
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = portal });
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = portal,
+        OnPrepareResponse = c =>
+        {
+            // Arquivos com hash no nome (main-ABCD1234.js) nunca mudam; o index.html sempre é revalidado.
+            c.Context.Response.Headers.CacheControl = ArquivoComHash().IsMatch(c.File.Name)
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
+        },
+    });
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -111,7 +145,7 @@ app.MapHealthChecks("/health/pronto", new HealthCheckOptions { Predicate = c => 
 
 if (rotinas)
 {
-    RotinasJornada.Agendar(app.Services.GetRequiredService<Hangfire.IRecurringJobManager>());
+    RotinasJornada.Agendar(app.Services.GetRequiredService<Hangfire.IRecurringJobManager>(), app.Configuration);
     if (app.Environment.IsDevelopment()) app.UseHangfireDashboard("/hangfire"); // só acesso local
 }
 
@@ -133,6 +167,36 @@ api.MapPlataforma();
 api.MapAdministracao();
 api.MapEstabelecimentos();
 
+if (!rotinas && app.Configuration["Rotinas:ChaveGatilho"] is { Length: > 0 } chaveGatilho)
+{
+    if (chaveGatilho.Length < 32) throw new InvalidOperationException("Rotinas:ChaveGatilho precisa de pelo menos 32 caracteres (openssl rand -base64 32).");
+    api.MapGatilhoRotinas(chaveGatilho);
+}
+
+if (portal is not null)
+{
+    // Rotas do Angular (ex.: /espelhos) devolvem o index.html; /api e /health desconhecidos continuam 404.
+    var indice = portal.GetFileInfo("index.html");
+    app.MapFallback(async http =>
+    {
+        var caminho = http.Request.Path;
+        if (!(HttpMethods.IsGet(http.Request.Method) || HttpMethods.IsHead(http.Request.Method))
+            || caminho.StartsWithSegments("/api") || caminho.StartsWithSegments("/health")
+            || Path.HasExtension(caminho.Value) || !indice.Exists)
+        {
+            http.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        http.Response.ContentType = "text/html; charset=utf-8";
+        http.Response.Headers.CacheControl = "no-cache";
+        await http.Response.SendFileAsync(indice);
+    }).AllowAnonymous();
+}
+
 app.Run();
 
-public partial class Program;
+public partial class Program
+{
+    [System.Text.RegularExpressions.GeneratedRegex(@"-[0-9A-Za-z_-]{8}\.(js|css)$")]
+    private static partial System.Text.RegularExpressions.Regex ArquivoComHash();
+}

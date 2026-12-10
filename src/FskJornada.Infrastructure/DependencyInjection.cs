@@ -22,7 +22,11 @@ public static class DependencyInjection
         services.AddSingleton(email);
         if (string.IsNullOrWhiteSpace(email.Host)) services.AddSingleton<IEnviadorEmail, Email.EnviadorSoLog>();
         else services.AddSingleton<IEnviadorEmail, Email.EnviadorSmtp>();
-        services.AddSingleton<IConfiguracaoPortal>(new Email.ConfiguracaoPortal(config["Portal:Url"] ?? "http://localhost:4200"));
+        services.AddSingleton<IConfiguracaoPortal>(new Email.ConfiguracaoPortal(
+            config["Portal:Url"] is { Length: > 0 } url ? url
+            // O Render informa o endereço público do serviço; com o portal servido pela própria API, é o mesmo.
+            : Environment.GetEnvironmentVariable("RENDER_EXTERNAL_URL") is { Length: > 0 } render ? render
+            : "http://localhost:4200"));
         services.AddScoped<ContextoSessaoInterceptor>();
         services.AddScoped<AuditoriaInterceptor>();
         services.AddDbContext<JornadaDbContext>((sp, o) =>
@@ -33,9 +37,18 @@ public static class DependencyInjection
         services.AddScoped<IJornadaDbContext>(sp => sp.GetRequiredService<JornadaDbContext>());
         services.AddScoped<IRegistradorMarcacao, Ponto.RegistradorMarcacao>();
         services.AddScoped<ICadeiaAfd, Ponto.CadeiaAfd>();
-        var pasta = config["Armazenamento:Pasta"] is { Length: > 0 } p ? p
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FskJornada", "anexos");
-        services.AddSingleton<IArmazenamentoArquivos>(new Arquivos.ArmazenamentoLocal(pasta));
+        // Armazenamento:Tipo = Local (pasta do servidor, padrão) ou S3 (bucket S3-compatível, ex.: Cloudflare R2).
+        if (string.Equals(config["Armazenamento:Tipo"], "S3", StringComparison.OrdinalIgnoreCase))
+        {
+            var s3 = config.GetSection("Armazenamento:S3").Get<Arquivos.OpcoesArmazenamentoS3>() ?? new Arquivos.OpcoesArmazenamentoS3();
+            services.AddSingleton<IArmazenamentoArquivos>(new Arquivos.ArmazenamentoS3(s3));
+        }
+        else
+        {
+            var pasta = config["Armazenamento:Pasta"] is { Length: > 0 } p ? p
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FskJornada", "anexos");
+            services.AddSingleton<IArmazenamentoArquivos>(new Arquivos.ArmazenamentoLocal(pasta));
+        }
         var fonteUrl = config["TabelasLegais:FonteUrl"];
         services.AddHttpClient("fonte-tabelas", c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddSingleton<IFonteTabelasLegais>(sp =>

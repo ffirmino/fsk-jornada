@@ -15,7 +15,10 @@ public sealed class ProtetorAesGcm : IProtetorArquivos
     public ProtetorAesGcm(string? chaveBase64)
     {
         if (string.IsNullOrWhiteSpace(chaveBase64)) return;
-        var chave = Convert.FromBase64String(chaveBase64.Trim());
+        // Aceita Base64 comum e a variante de URL (- e _, sem "="), que alguns painéis geram.
+        var b64 = chaveBase64.Trim().Replace('-', '+').Replace('_', '/');
+        b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
+        var chave = Convert.FromBase64String(b64);
         if (chave.Length != 32) throw new InvalidOperationException("Selfie:Chave precisa ter 32 bytes em Base64 (openssl rand -base64 32).");
         _chave = chave;
     }

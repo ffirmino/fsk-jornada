@@ -24,6 +24,7 @@ public sealed class BancoFixture : IAsyncLifetime
 
     public string ConnDono { get; private set; } = string.Empty;
     public string ConnApp { get; private set; } = string.Empty;
+    public const string ChaveGatilho = "chave-do-gatilho-de-teste-0123456789abcdef";
     public const string Senha = "Teste@123";
     public Guid EmpresaA { get; private set; }
     public Guid EmpresaB { get; private set; }
@@ -74,6 +75,7 @@ public sealed class BancoFixture : IAsyncLifetime
             b.UseSetting("Portal:Url", "http://portal.teste");
             b.UseSetting("Ponto:IntervaloMinimoSegundos", "1");
             b.UseSetting("Rotinas:Habilitadas", "false");
+            b.UseSetting("Rotinas:ChaveGatilho", ChaveGatilho);
             b.UseSetting("Selfie:Chave", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
             b.UseSetting("Armazenamento:Pasta", Path.Combine(Path.GetTempPath(), "fsk-anexos-testes"));
             b.ConfigureTestServices(s =>

@@ -1,0 +1,73 @@
+# Publicação gratuita no Render (Blueprint): um serviço web com a API + o portal.
+# Banco no Neon e anexos no Cloudflare R2. Passo a passo: DEPLOY.md, seção "Publicação gratuita".
+# No Render: New > Blueprint > escolha este repositório. Os valores com "sync: false" são pedidos na tela.
+services:
+  - type: web
+    name: fsk-jornada
+    runtime: docker
+    plan: free
+    # O Render não tem região no Brasil. Virgínia é a mais perto, e o Neon deve ficar na mesma
+    # (aws-us-east-1): API e banco conversam muitas vezes por requisição.
+    region: virginia
+    branch: main
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Neon: endereço SEM "-pooler" (a API guarda o tenant na sessão da conexão).
+      # Host=ep-xxxx.us-east-1.aws.neon.tech;Database=fsk_jornada;Username=fsk_app;Password=...;SSL Mode=Require;Timeout=30;Connection Idle Lifetime=60
+      - key: ConnectionStrings__Default
+        sync: false
+      # Mesmo endereço com o usuário fsk_owner (só usado na partida, para as migrations).
+      - key: ConnectionStrings__Migrations
+        sync: false
+
+      # Segredos gerados pelo Render (veja/copie em Environment). Não troque depois:
+      # Jwt derruba as sessões; Selfie impede abrir as selfies já gravadas.
+      - key: Jwt__Chave
+        generateValue: true
+      - key: Selfie__Chave
+        generateValue: true
+      # Chave que o cron-job.org manda no cabeçalho X-Chave-Rotina.
+      - key: Rotinas__ChaveGatilho
+        generateValue: true
+
+      # Cloudflare R2 (anexos: atestados, selfies, pacotes da contabilidade).
+      - key: Armazenamento__S3__Endpoint
+        sync: false
+      - key: Armazenamento__S3__Bucket
+        value: fsk-jornada-anexos
+      - key: Armazenamento__S3__ChaveAcesso
+        sync: false
+      - key: Armazenamento__S3__ChaveSecreta
+        sync: false
+
+      # E-mail (convites, aprovações, lembretes). Vazio = só no log.
+      - key: Email__Host
+        sync: false
+      - key: Email__Porta
+        value: "587"
+      - key: Email__Usuario
+        sync: false
+      - key: Email__Senha
+        sync: false
+      - key: Email__Remetente
+        sync: false
+      - key: Email__NomeRemetente
+        value: FSK Jornada
+
+      # Primeira subida (banco vazio): empresa e administrador do sistema. Apague depois do primeiro login.
+      - key: PrimeiroAcesso__Empresa
+        sync: false
+      - key: PrimeiroAcesso__Cnpj
+        sync: false
+      - key: PrimeiroAcesso__AdminNome
+        sync: false
+      - key: PrimeiroAcesso__AdminEmail
+        sync: false
+      - key: PrimeiroAcesso__AdminSenha
+        sync: false
+
+      - key: TabelasLegais__FonteUrl
+        value: https://raw.githubusercontent.com/ffirmino/fsk-jornada-tabelas/main/tabelas-legais.json

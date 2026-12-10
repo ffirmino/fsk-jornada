@@ -178,6 +178,93 @@ Na tela de opções da extensão, preencha **Endereço da API** e **Endereço do
 - [ ] Backup do dia na pasta e cópia externa funcionando; uma restauração de teste feita.
 - [ ] Calculadora PJ conferida com a contabilidade para pelo menos um caso real.
 
+## 13. Publicação gratuita (Neon + Render + Cloudflare R2)
+
+Para **testes, demonstração e um piloto pequeno**, sem pagar nada. Para cliente pagante use o servidor próprio (seções 1 a 12).
+
+```
+celular / extensão / navegador ──HTTPS──▶ Render (API + portal, Docker) ──▶ Neon (PostgreSQL)
+                                                     └──────────────────────▶ Cloudflare R2 (anexos)
+cron-job.org ──▶ /health (mantém acordada) e /api/v1/rotinas/{id}/gatilho (rotinas do dia)
+```
+
+| Peça | Plano gratuito | Cuidado |
+|---|---|---|
+| Neon | 1 GB de banco e 100 CU-horas/mês por projeto; desliga após 5 min sem uso | Passou de 1 GB, as gravações falham. |
+| Render | Serviço web com 512 MB; dorme após 15 min sem tráfego e leva ~1 min para acordar | Disco apagado a cada deploy ou reinício: por isso os anexos vão para o R2. |
+| Cloudflare R2 | 10 GB de armazenamento, sem custo de saída | Pode pedir um cartão para ativar, mas não cobra dentro do limite. |
+| cron-job.org | Gratuito | — |
+
+**Região:** o Render não tem servidor no Brasil. Use **Virgínia** no Render e **AWS US East 1 (N. Virginia)** no Neon: API e banco conversam várias vezes a cada requisição e precisam ficar juntos. O Neon tem São Paulo, mas com a API nos EUA cada consulta atravessaria o continente. Os dados ficarão fora do Brasil: avise isso no piloto (LGPD) e leve o cliente pagante para o servidor próprio.
+
+### 13.1 Neon (banco)
+
+1. Crie a conta em neon.com e um projeto **fsk-jornada**, Postgres 17, região **AWS US East 1 (N. Virginia)**.
+2. Abra o **SQL Editor** (banco `neondb`). Cole `deploy/neon/01-papeis.sql`, troque as duas senhas e rode. A consulta do fim deve mostrar `false` nas duas colunas.
+   - Crie `fsk_app` **pelo SQL**, nunca pela tela *Roles*: os usuários criados pela tela entram no grupo `neon_superuser`, que ignora o RLS.
+   - Se aparecer *CREATE DATABASE cannot run inside a transaction block*, crie o banco pela tela (*Databases › New database*, nome `fsk_jornada`, dono `fsk_owner`) e rode só o `GRANT CONNECT` e a conferência.
+3. Em *Connect*, desligue **Connection pooling** e copie o host (`ep-xxxx.us-east-1.aws.neon.tech`, **sem** `-pooler`: a API guarda a empresa na sessão da conexão, o que o pooler não preserva). Monte:
+   ```
+   Host=ep-xxxx.us-east-1.aws.neon.tech;Database=fsk_jornada;Username=fsk_app;Password=SENHA_APP;SSL Mode=Require;Timeout=30;Connection Idle Lifetime=60
+   Host=ep-xxxx.us-east-1.aws.neon.tech;Database=fsk_jornada;Username=fsk_owner;Password=SENHA_DONO;SSL Mode=Require;Timeout=30
+   ```
+   `Timeout=30` cobre o banco acordando; `Connection Idle Lifetime=60` fecha as conexões paradas para o Neon poder desligar.
+
+### 13.2 Cloudflare R2 (anexos)
+
+1. Em dash.cloudflare.com › **R2**, crie o bucket `fsk-jornada-anexos` (localização: *Eastern North America*). Ele é privado; não ligue acesso público.
+2. **R2 › Manage API tokens › Create API token**: permissão *Object Read & Write*, só nesse bucket. Guarde o **Access Key ID**, o **Secret Access Key** e o endpoint `https://<id-da-conta>.r2.cloudflarestorage.com`.
+
+Selfies já vão cifradas (`Selfie__Chave`); atestados e pacotes ficam só no bucket privado.
+
+### 13.3 Render (API + portal)
+
+1. Crie a conta em render.com com o GitHub e dê acesso ao repositório.
+2. **New › Blueprint** › escolha `fsk-jornada`. O Render lê o `render.yaml` e pede os valores marcados com `sync: false`:
+   - `ConnectionStrings__Default` e `ConnectionStrings__Migrations`: as duas do Neon.
+   - `Armazenamento__S3__Endpoint`, `__ChaveAcesso`, `__ChaveSecreta`: do R2.
+   - `Email__*`: SMTP (Gmail com senha de app, Brevo, etc.). Vazio = e-mails só no log.
+   - `PrimeiroAcesso__*`: empresa e administrador do sistema (senha com letras e números, 8+).
+3. **Apply**. O primeiro build leva uns 10 minutos (portal + API). No log aparecem as migrations e o primeiro acesso.
+4. Abra `https://fsk-jornada.onrender.com` (o nome exato aparece no painel), entre com o administrador e **apague as variáveis `PrimeiroAcesso__*`** em *Environment*.
+
+`Jwt__Chave`, `Selfie__Chave` e `Rotinas__ChaveGatilho` são gerados pelo Render. Não troque depois: a do JWT derruba as sessões e a da selfie impede abrir as selfies já gravadas.
+
+O `render.yaml` usa `deploy/render/Dockerfile`, que junta portal e API num contêiner só (a API serve o portal pela variável `Portal__Pasta`). Assim navegador, API e cookie de sessão ficam no mesmo endereço, como no servidor próprio. O endereço de e-mail dos convites vem sozinho (`RENDER_EXTERNAL_URL`); para um domínio seu, defina `Portal__Url`.
+
+### 13.4 cron-job.org (acordar e rodar as rotinas)
+
+Aqui não há Hangfire (`Rotinas__Habilitadas=false`): ele consultaria o banco a cada poucos segundos e o Neon nunca desligaria. Quem marca a hora é o cron-job.org. Crie a conta e, em cada job, use o fuso **America/Sao_Paulo**.
+
+**Acordar a API.** URL `https://fsk-jornada.onrender.com/health`, método GET, *Custom*: a cada **10 minutos**, das **6h às 20h**, de **segunda a sábado** (ajuste à jornada das empresas do piloto). O `/health` não consulta o banco, então o Neon continua desligando quando ninguém bate ponto.
+
+**Rotinas.** Um job para cada linha, método **POST**, URL `https://fsk-jornada.onrender.com/api/v1/rotinas/<rotina>/gatilho` e, em *Advanced › Headers*, `X-Chave-Rotina` com o valor de `Rotinas__ChaveGatilho` (Render › *Environment*):
+
+| `<rotina>` | Quando | O que faz |
+|---|---|---|
+| `tabelas-legais` | todo dia 06:05 | Busca tabelas legais novas na fonte da FSK |
+| `verificar-cadeia` | todo dia 06:10 | Confere a cadeia de hash das marcações |
+| `expurgo-selfies` | todo dia 06:15 | Apaga selfies vencidas (LGPD) |
+| `banco-horas` | todo dia 06:20 | Vencimentos do banco de horas |
+| `lembretes` | seg. a sex. 08:00 | Lembretes de ajustes e fechamento |
+| `assinaturas` | todo dia 09:00 | Avisos do período de teste |
+
+Os horários ficam dentro da janela em que a API está acordada. O gatilho responde na hora (`202`) e a rotina roda em segundo plano. Em *Administração › Rotinas* aparece a última execução (fica só na memória e zera quando a API reinicia) e o botão **Executar agora** continua funcionando.
+
+Gasto de horas: acordada das 6h às 20h, de segunda a sábado, a API usa ~380 das 750 horas gratuitas do Render no mês.
+
+### 13.5 App Android e extensão
+
+- **App:** na tela de login toque em **Servidor** e informe `https://fsk-jornada.onrender.com`. Para não digitar em cada celular, troque `EnderecoPadrao` (Release) em `Configuracao.cs` e gere o APK (MOBILE.md, seção 5). Se a API estiver acordando, a marcação fica guardada no celular e sobe sozinha depois.
+- **Extensão:** em *Opções*, preencha **Endereço da API** e **Endereço do portal** com o mesmo `https://fsk-jornada.onrender.com`.
+
+### 13.6 Limites desta publicação
+
+- A primeira requisição fora da janela do cron-job.org espera ~1 minuto.
+- Sem certificado A1 (`Assinatura__Pfx`), AFD/AEJ e comprovantes saem com um certificado de **teste** que muda a cada reinício: serve para demonstrar, não para fiscalização.
+- Backup: o Neon gratuito guarda um histórico curto para restauração. Para cópia própria, rode de vez em quando `pg_dump "<connection string do fsk_owner>" -Fc -f fsk.dump`.
+- Horários das rotinas no servidor próprio (Hangfire) também podem ser trocados por variável: `Rotinas__Agenda__verificar-cadeia="0 2 * * *"`.
+
 ## Problemas comuns
 
 | Sintoma | Causa provável |
@@ -187,3 +274,7 @@ Na tela de opções da extensão, preencha **Endereço da API** e **Endereço do
 | `password authentication failed for user "fsk_app"` | `PG_APP_SENHA` mudou depois da primeira subida. Ajuste com `ALTER ROLE fsk_app PASSWORD '...'`. |
 | IP de todos os usuários aparece igual | `Proxy__Encaminhado` desligado; ele precisa ficar `true` atrás do Caddy. |
 | Rotinas não aparecem na Administração | `Rotinas__Habilitadas=false` ou API ainda subindo. |
+| Render: `password authentication failed` ou `SSL` na partida | Connection string do Neon sem `SSL Mode=Require` ou com o host `-pooler`. |
+| Render: login funciona e logo depois "empresa não encontrada" ou dados vazios | Host do Neon com `-pooler`; use o endereço direto (13.1). |
+| Render: atestado enviado some depois de um tempo | `Armazenamento__*` do R2 não configurado: o arquivo foi para o disco efêmero. |
+| cron-job.org: gatilho devolve 401 | Cabeçalho `X-Chave-Rotina` diferente de `Rotinas__ChaveGatilho`. 404 = nome da rotina errado ou chave não configurada. |
