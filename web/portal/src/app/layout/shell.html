@@ -38,6 +38,20 @@
         <fj-icone nome="sair" [tamanho]="16" /> Sair
       </button>
     </header>
+    @if (assinatura(); as a) {
+      @if (a.bloqueada) {
+        <div class="faixa-assinatura bloqueada" role="alert">
+          <fj-icone nome="cadeado" [tamanho]="16" />
+          <span>{{ a.situacao === 'Teste' ? 'O período de teste terminou.' : a.situacao === 'Suspensa' ? 'Assinatura suspensa.' : 'Assinatura cancelada.' }}
+            O sistema está só com leitura; o ponto continua funcionando. Fale com a FSK para ativar o plano.</span>
+        </div>
+      } @else if (a.situacao === 'Teste' && ehGestor()) {
+        <div class="faixa-assinatura" [class.perto]="a.diasRestantes <= 7" role="status">
+          <fj-icone nome="relogio" [tamanho]="16" />
+          <span>Período de teste ({{ a.nomePlano }}): {{ a.diasRestantes === 1 ? 'último dia' : 'faltam ' + a.diasRestantes + ' dias' }}, até {{ dataBr(a.testeFim) }}.</span>
+        </div>
+      }
+    }
     <router-outlet />
   </main>
 </div>

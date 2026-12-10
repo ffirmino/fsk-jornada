@@ -15,6 +15,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ContextoExecucaoHttp>();
 builder.Services.AddScoped<IContextoSessao>(sp => sp.GetRequiredService<ContextoExecucaoHttp>());
 builder.Services.AddScoped<IContextoExecucao>(sp => sp.GetRequiredService<ContextoExecucaoHttp>());
@@ -96,6 +97,7 @@ app.UseStatusCodePages();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<BloqueioAssinatura>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -127,6 +129,7 @@ api.MapTimesheet();
 api.MapRelatoriosEBanco();
 api.MapFiscal();
 api.MapContabilidade();
+api.MapPlataforma();
 api.MapAdministracao();
 api.MapEstabelecimentos();
 

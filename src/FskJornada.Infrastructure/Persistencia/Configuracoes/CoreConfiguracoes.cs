@@ -130,3 +130,33 @@ internal sealed class RefreshTokenConfig : IEntityTypeConfiguration<RefreshToken
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+/// <summary>Assinatura da empresa na plataforma: dado da FSK, sem RLS (o painel vê todas; a empresa só a própria, pelo código).</summary>
+internal sealed class AssinaturaConfig : IEntityTypeConfiguration<Assinatura>
+{
+    public void Configure(EntityTypeBuilder<Assinatura> b)
+    {
+        b.ToTable("assinatura", Schemas.Core);
+        ConfiguracaoBase.Entidade(b);
+        b.HasIndex(x => x.TenantId).IsUnique();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.Plano).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Situacao).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Motivo).HasMaxLength(300);
+        b.Property(x => x.PrecoColaborador).HasPrecision(14, 2);
+        b.Property(x => x.ValorMinimo).HasPrecision(14, 2);
+    }
+}
+
+internal sealed class EventoAssinaturaConfig : IEntityTypeConfiguration<EventoAssinatura>
+{
+    public void Configure(EntityTypeBuilder<EventoAssinatura> b)
+    {
+        b.ToTable("assinatura_evento", Schemas.Core);
+        ConfiguracaoBase.Entidade(b);
+        b.HasIndex(x => new { x.TenantId, x.Em });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.Property(x => x.Tipo).HasMaxLength(40).IsRequired();
+        b.Property(x => x.Descricao).HasMaxLength(500).IsRequired();
+    }
+}

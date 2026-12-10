@@ -1,0 +1,39 @@
+.aviso { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; margin-bottom: 14px; border-radius: var(--raio-p);
+  background: color-mix(in srgb, var(--fj-sucesso) 14%, transparent); color: var(--fj-sucesso); font-weight: 600; font-size: 13px;
+  button { background: none; border: 0; color: inherit; font-size: 16px; cursor: pointer; } }
+.convite { position: relative; padding: 14px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+  .link { display: flex; gap: 8px; align-items: center; code { font-size: 11px; word-break: break-all; flex: 1; } }
+  .fechar { position: absolute; right: 10px; top: 8px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--fj-texto-suave); } }
+.totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.total { background: var(--fj-superficie); border: 0; border-radius: var(--raio); padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column;
+  gap: 2px; text-align: left; font: inherit; color: inherit;
+  small { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--fj-texto-suave); }
+  b { font-size: 24px; line-height: 1.15; }
+  &:is(button) { cursor: pointer; } &.sel { box-shadow: inset 0 0 0 2px var(--fj-primaria), var(--sombra); }
+  &.atencao b { color: #9a6a00; }
+  &.escuro { background: var(--fj-primaria); color: var(--fj-sobre-primaria); small { color: inherit; opacity: .8; } } }
+.barra { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; input[type=search] { flex: 1; min-width: 220px; } }
+h3 { margin: 0 0 12px; font-size: 15px; }
+.nova { padding: 18px 20px; margin-bottom: 16px;
+  .grade-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 14px; input, select { width: 100%; box-sizing: border-box; } }
+  .nota { font-size: 12px; color: var(--fj-texto-suave); margin: 6px 0 12px; } .acoes { display: flex; gap: 8px; } }
+.lista { display: flex; flex-direction: column; gap: 10px; .vazio { color: var(--fj-texto-suave); text-align: center; padding: 20px; } }
+.empresa { padding: 12px 16px;
+  .linha { display: grid; grid-template-columns: minmax(200px, 2fr) auto repeat(3, minmax(80px, .7fr)) minmax(120px, 1fr) auto; gap: 14px; align-items: center; }
+  .quem { display: flex; flex-direction: column; min-width: 0; small { color: var(--fj-texto-suave); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+  .num { display: flex; flex-direction: column; font-size: 13px; small { color: var(--fj-texto-suave); font-size: 11px; } } }
+.chip { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: var(--fj-fundo);
+  &.teste { background: color-mix(in srgb, var(--fj-destaque) 22%, transparent); }
+  &.perto { background: color-mix(in srgb, var(--fj-destaque) 45%, transparent); }
+  &.vencido, &.suspensa { background: color-mix(in srgb, var(--fj-perigo) 14%, transparent); color: var(--fj-perigo); }
+  &.ativa { background: color-mix(in srgb, var(--fj-sucesso) 16%, transparent); color: var(--fj-sucesso); }
+  &.cancelada { color: var(--fj-texto-suave); } }
+.detalhe { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--fj-borda); display: flex; flex-direction: column; gap: 12px;
+  .info { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--fj-texto-suave); }
+  .botoes { display: flex; flex-wrap: wrap; gap: 8px; .sel { box-shadow: inset 0 0 0 2px var(--fj-primaria); } .perigo { color: var(--fj-perigo); } }
+  .acao { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; background: var(--fj-fundo); border-radius: var(--raio-p);
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; input, select { min-width: 120px; } &.largo { flex: 1; input { width: 100%; box-sizing: border-box; } } }
+    .dica { font-size: 12px; color: var(--fj-texto-suave); flex-basis: 100%; } .perigo { background: var(--fj-perigo); color: #fff; } }
+  .historico { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px;
+    li { border-left: 3px solid var(--fj-borda); padding-left: 10px; span { display: block; color: var(--fj-texto-suave); } } } }
+@media (max-width: 1100px) { .empresa .linha { grid-template-columns: 1fr auto; .num { display: none; } } }

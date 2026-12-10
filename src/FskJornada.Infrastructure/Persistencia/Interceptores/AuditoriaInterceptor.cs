@@ -56,6 +56,9 @@ public sealed class AuditoriaInterceptor(IContextoExecucao contexto, IRelogio re
             // O histórico do ajuste e a foto do espelho já são registros próprios e imutáveis: recebem
             // empresa e datas, mas não são copiados para a auditoria.
             if (entry.Entity is Domain.Ponto.AjusteEvento or Domain.Ponto.EspelhoFechado or Domain.Ponto.VerificacaoCadeia) continue;
+            // Assinatura é dado da plataforma, alterado pela FSK de fora da empresa: o histórico próprio
+            // (EventoAssinatura) é a trilha; a auditoria da empresa (RLS) não aceitaria a linha.
+            if (entry.Entity is Domain.Core.Assinatura or Domain.Core.EventoAssinatura) continue;
 
             var acao = entry.State switch
             {

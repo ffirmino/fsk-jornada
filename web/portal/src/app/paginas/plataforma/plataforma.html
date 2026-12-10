@@ -1,0 +1,142 @@
+@if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }} <button type="button" (click)="aviso.set(null)" aria-label="Fechar aviso">×</button></div> }
+@if (convite(); as cv) {
+  <div class="card convite">
+    <b>{{ cv.empresa }} criada em teste.</b>
+    <span>{{ cv.email ? 'O convite foi enviado por e-mail ao administrador.' : 'O e-mail não saiu: mande o link abaixo ao administrador.' }}</span>
+    @if (cv.link) { <div class="link"><code>{{ cv.link }}</code><button type="button" class="botao secundario pequeno" (click)="copiar(cv.link)">Copiar</button></div> }
+    <button type="button" class="fechar" (click)="convite.set(null)" aria-label="Fechar">×</button>
+  </div>
+}
+
+@if (painel(); as p) {
+  <div class="totais">
+    <button type="button" class="total" [class.sel]="filtro() === 'teste'" (click)="filtro.set(filtro() === 'teste' ? 'todas' : 'teste')"><small>Em teste</small><b>{{ p.emTeste }}</b></button>
+    <button type="button" class="total atencao" [class.sel]="filtro() === 'vencendo'" (click)="filtro.set(filtro() === 'vencendo' ? 'todas' : 'vencendo')"><small>Teste acabando ou vencido</small><b>{{ p.testeVencendo }}</b></button>
+    <button type="button" class="total" [class.sel]="filtro() === 'ativas'" (click)="filtro.set(filtro() === 'ativas' ? 'todas' : 'ativas')"><small>Ativas</small><b>{{ p.ativas }}</b></button>
+    <button type="button" class="total" [class.sel]="filtro() === 'suspensas'" (click)="filtro.set(filtro() === 'suspensas' ? 'todas' : 'suspensas')"><small>Suspensas</small><b>{{ p.suspensas }}</b></button>
+    <div class="total"><small>Colaboradores ativos</small><b>{{ p.colaboradoresAtivos }}</b></div>
+    <div class="total escuro"><small>Receita mensal (ativas)</small><b>{{ real(p.receitaMensal) }}</b></div>
+  </div>
+
+  <div class="barra">
+    <input type="search" placeholder="Buscar por nome ou CNPJ" [value]="busca()" (input)="busca.set($any($event.target).value)" aria-label="Buscar empresa" />
+    <select [value]="filtro()" (change)="filtro.set($any($event.target).value)" aria-label="Filtrar">
+      <option value="todas">Todas</option><option value="teste">Em teste</option><option value="vencendo">Teste acabando ou vencido</option>
+      <option value="ativas">Ativas</option><option value="suspensas">Suspensas</option><option value="canceladas">Canceladas</option>
+    </select>
+    <button type="button" class="botao" (click)="novaAberta.set(!novaAberta())"><fj-icone nome="mais" [tamanho]="15" /> Nova empresa</button>
+  </div>
+
+  @if (novaAberta()) {
+    <form class="card nova" (submit)="$event.preventDefault(); criar()">
+      <h3>Nova empresa em teste</h3>
+      <div class="grade-form">
+        <div class="campo"><label for="ne-rs">Razão social</label><input id="ne-rs" [value]="nova().razaoSocial" (input)="campo('razaoSocial', $any($event.target).value)" /></div>
+        <div class="campo"><label for="ne-cnpj">CNPJ</label><input id="ne-cnpj" inputmode="numeric" [value]="nova().cnpj" (input)="campo('cnpj', $any($event.target).value)" /></div>
+        <div class="campo"><label for="ne-nf">Nome fantasia</label><input id="ne-nf" [value]="nova().nomeFantasia ?? ''" (input)="campo('nomeFantasia', $any($event.target).value)" /></div>
+        <div class="campo"><label for="ne-adm">Nome do administrador</label><input id="ne-adm" [value]="nova().nomeAdmin" (input)="campo('nomeAdmin', $any($event.target).value)" /></div>
+        <div class="campo"><label for="ne-em">E-mail do administrador</label><input id="ne-em" type="email" [value]="nova().emailAdmin" (input)="campo('emailAdmin', $any($event.target).value)" /></div>
+        <div class="campo"><label for="ne-pl">Plano do teste</label>
+          <select id="ne-pl" [value]="nova().plano" (change)="campo('plano', $any($event.target).value)">
+            @for (t of p.tabela; track t.plano) { <option [value]="t.plano">{{ t.nome }}</option> }
+          </select></div>
+        <div class="campo"><label for="ne-dias">Dias de teste</label><input id="ne-dias" type="number" min="1" max="180" [value]="nova().diasTeste" (input)="campo('diasTeste', +$any($event.target).value)" /></div>
+      </div>
+      <p class="nota">O administrador recebe um convite por e-mail e entra como Admin e RH. A empresa começa em teste e, no fim, fica só com leitura até o plano ser ativado (o ponto continua funcionando).</p>
+      <div class="acoes"><button class="botao" type="submit" [disabled]="ocupado() === 'nova'">{{ ocupado() === 'nova' ? 'Criando…' : 'Criar e convidar' }}</button>
+        <button class="botao secundario" type="button" (click)="novaAberta.set(false)">Cancelar</button></div>
+    </form>
+  }
+
+  <section class="lista">
+    @for (e of lista(); track e.id) {
+      <article class="card empresa" [class.aberta]="aberta() === e.id">
+        <div class="linha">
+          <div class="quem">
+            <b>{{ e.nomeFantasia ?? e.razaoSocial }}</b>
+            <small>{{ e.razaoSocial }} · {{ cnpj(e.cnpj) }}</small>
+          </div>
+          <span class="chip" [class]="'chip ' + classe(e)">{{ situacao(e) }}</span>
+          <div class="num"><b>{{ e.colaboradoresAtivos }}</b><small>colaboradores</small></div>
+          <div class="num"><b>{{ e.usuarios }}</b><small>usuários</small></div>
+          <div class="num"><b>{{ e.situacao === 'Ativa' ? real(e.valorMensal) : '—' }}</b><small>por mês</small></div>
+          <div class="num larga"><b>{{ data(e.ultimoAcesso) }}</b><small>último acesso</small></div>
+          <button type="button" class="botao secundario pequeno" (click)="gerenciar(e)">{{ aberta() === e.id ? 'Fechar' : 'Gerenciar' }}</button>
+        </div>
+
+        @if (aberta() === e.id) {
+          <div class="detalhe">
+            <div class="info">
+              @if (e.situacao === 'Teste') { <span>Teste de {{ data(e.testeInicio) }} a {{ data(e.testeFim) }}</span> }
+              @if (e.motivo) { <span>Motivo: {{ e.motivo }}</span> }
+              @if (e.precoColaborador !== null || e.valorMinimo !== null) {
+                <span>Preço combinado: {{ e.precoColaborador !== null ? real(e.precoColaborador) + ' por colaborador' : 'tabela' }}{{ e.valorMinimo !== null ? ', mínimo ' + real(e.valorMinimo) : '' }}</span>
+              }
+              <span>Cliente desde {{ data(e.criadaEm) }}</span>
+            </div>
+
+            <div class="botoes">
+              @if (e.situacao === null || e.situacao === 'Cancelada') { <button type="button" class="botao secundario pequeno" [class.sel]="acao() === 'teste'" (click)="escolher('teste')">Iniciar teste</button> }
+              @if (e.situacao === 'Teste') { <button type="button" class="botao secundario pequeno" [class.sel]="acao() === 'estender'" (click)="escolher('estender')">Estender teste</button> }
+              @if (e.situacao !== 'Cancelada') { <button type="button" class="botao secundario pequeno" [class.sel]="acao() === 'ativar'" (click)="escolher('ativar')">{{ e.situacao === 'Ativa' ? 'Trocar plano' : 'Ativar plano' }}</button> }
+              @if (e.situacao === 'Suspensa' || e.situacao === 'Cancelada') {
+                <button type="button" class="botao pequeno" (click)="aplicar(e, 'reativar')" [disabled]="ocupado() === e.id">Reativar</button>
+              } @else {
+                <button type="button" class="botao secundario pequeno" [class.sel]="acao() === 'suspender'" (click)="escolher('suspender')">Suspender</button>
+              }
+              @if (e.situacao !== 'Cancelada') { <button type="button" class="botao secundario pequeno perigo" [class.sel]="acao() === 'cancelar'" (click)="escolher('cancelar')">Cancelar</button> }
+            </div>
+
+            @switch (acao()) {
+              @case ('teste') {
+                <form class="acao" (submit)="$event.preventDefault(); aplicar(e, 'teste')">
+                  <label>Dias de teste <input type="number" min="1" max="180" [value]="dias()" (input)="dias.set(+$any($event.target).value)" /></label>
+                  <button class="botao pequeno" type="submit" [disabled]="ocupado() === e.id">Iniciar teste</button>
+                </form>
+              }
+              @case ('estender') {
+                <form class="acao" (submit)="$event.preventDefault(); aplicar(e, 'estender')">
+                  <label>Mais dias <input type="number" min="1" max="180" [value]="dias()" (input)="dias.set(+$any($event.target).value)" /></label>
+                  <span class="dica">{{ e.testeVencido ? 'Conta a partir de hoje.' : 'Soma ao fim atual (' + data(e.testeFim) + ').' }} Máximo de 180 dias no total.</span>
+                  <button class="botao pequeno" type="submit" [disabled]="ocupado() === e.id">Estender</button>
+                </form>
+              }
+              @case ('ativar') {
+                <form class="acao" (submit)="$event.preventDefault(); aplicar(e, 'ativar')">
+                  <label>Plano
+                    <select [value]="plano()" (change)="plano.set($any($event.target).value)">
+                      @for (t of p.tabela; track t.plano) { <option [value]="t.plano">{{ t.nome }} · {{ real(t.precoColaborador) }}/colab. · mín. {{ real(t.valorMinimo) }}</option> }
+                    </select></label>
+                  <label>Preço por colaborador (opcional) <input inputmode="decimal" placeholder="tabela" [value]="preco()" (input)="preco.set($any($event.target).value)" /></label>
+                  <label>Mínimo mensal (opcional) <input inputmode="decimal" placeholder="tabela" [value]="minimo()" (input)="minimo.set($any($event.target).value)" /></label>
+                  <button class="botao pequeno" type="submit" [disabled]="ocupado() === e.id">Ativar</button>
+                </form>
+              }
+              @case ('suspender') {
+                <form class="acao" (submit)="$event.preventDefault(); aplicar(e, 'suspender')">
+                  <label class="largo">Motivo <input maxlength="300" placeholder="Ex.: fatura de novembro em aberto" [value]="motivo()" (input)="motivo.set($any($event.target).value)" /></label>
+                  <span class="dica">Fica só com leitura; o ponto continua funcionando.</span>
+                  <button class="botao pequeno" type="submit" [disabled]="ocupado() === e.id || motivo().trim().length < 3">Suspender</button>
+                </form>
+              }
+              @case ('cancelar') {
+                <form class="acao" (submit)="$event.preventDefault(); aplicar(e, 'cancelar')">
+                  <label class="largo">Motivo <input maxlength="300" [value]="motivo()" (input)="motivo.set($any($event.target).value)" /></label>
+                  <span class="dica">Ninguém da empresa entra mais; os dados ficam guardados e dá para reativar.</span>
+                  <button class="botao pequeno perigo" type="submit" [disabled]="ocupado() === e.id || motivo().trim().length < 3">Cancelar empresa</button>
+                </form>
+              }
+            }
+
+            @if (historico().length) {
+              <ul class="historico">
+                @for (h of historico(); track h.em) { <li><b>{{ h.tipo }}</b> · {{ data(h.em) }} · {{ h.por }}<span>{{ h.descricao }}</span></li> }
+              </ul>
+            }
+          </div>
+        }
+      </article>
+    } @empty { <p class="vazio">Nenhuma empresa neste filtro.</p> }
+  </section>
+} @else if (!erro()) { <div class="carregando">Carregando…</div> }

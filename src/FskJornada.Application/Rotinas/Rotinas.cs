@@ -251,3 +251,36 @@ public sealed class RotinaBancoHoras(IServiceScopeFactory escopos, ILogger<Rotin
         if (n > 0) log.LogInformation("{Qtd} crédito(s) do banco de horas vencido(s) na empresa {Empresa}", n, empresa.Id);
     }, ct);
 }
+
+/// <summary>Todo dia: avisa Admin e RH das empresas em teste a 7 dias e a 1 dia do fim, e no dia seguinte ao fim
+/// (quando o sistema passa a só leitura).</summary>
+public sealed class RotinaAssinaturas(IServiceScopeFactory escopos, ILogger<RotinaAssinaturas> log) : RotinaPorEmpresa(escopos, log)
+{
+    public Task ExecutarAsync(CancellationToken ct) => ParaCadaEmpresaAsync(async (sp, empresa) =>
+    {
+        var db = sp.GetRequiredService<IJornadaDbContext>();
+        var relogio = sp.GetRequiredService<IRelogio>();
+        var a = await db.Assinaturas.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == empresa.Id, ct);
+        if (a is not { Situacao: SituacaoAssinatura.Teste }) return;
+        var hoje = HojeEm(empresa, relogio);
+        var restantes = a.DiasRestantesTeste(hoje);
+        string? assunto = restantes switch
+        {
+            7 => "Faltam 7 dias para o fim do teste do FSK Jornada",
+            1 => "O teste do FSK Jornada termina hoje",
+            _ when a.TesteFim == hoje.AddDays(-1) => "O teste do FSK Jornada terminou",
+            _ => null,
+        };
+        if (assunto is null) return;
+        var portal = sp.GetRequiredService<IConfiguracaoPortal>();
+        var email = sp.GetRequiredService<IEnviadorEmail>();
+        var texto = restantes > 0
+            ? $"O período de teste de {empresa.NomeExibicao} vai até {a.TesteFim:dd/MM/yyyy}. Para continuar usando sem interrupção, fale com a FSK e ative o plano."
+            : $"O período de teste de {empresa.NomeExibicao} terminou em {a.TesteFim:dd/MM/yyyy}. O ponto continua funcionando, mas o RH fica só com leitura até o plano ser ativado. Fale com a FSK para ativar.";
+        foreach (var u in await UsuariosComPerfilAsync(db, empresa.Id, [Perfil.Admin, Perfil.RH], ct))
+        {
+            var corpo = $"<p>Olá, {ModeloEmail.H(u.Nome)}!</p><p>{ModeloEmail.H(texto)}</p>{ModeloEmail.Botao(empresa, portal.UrlBase, "Abrir o FSK Jornada")}";
+            await EnviarAsync(email, new MensagemEmail(u.Email, u.Nome, assunto, ModeloEmail.Moldura(empresa, corpo), texto), ct);
+        }
+    }, ct);
+}

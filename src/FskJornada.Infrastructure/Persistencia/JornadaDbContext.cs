@@ -32,6 +32,8 @@ public class JornadaDbContext(DbContextOptions<JornadaDbContext> options, IConte
     public DbSet<SelfieMarcacao> Selfies => Set<SelfieMarcacao>();
     public DbSet<AcessoSelfie> AcessosSelfie => Set<AcessoSelfie>();
     public DbSet<MarcacaoAfd> MarcacoesAfd => Set<MarcacaoAfd>();
+    public DbSet<Assinatura> Assinaturas => Set<Assinatura>();
+    public DbSet<EventoAssinatura> EventosAssinatura => Set<EventoAssinatura>();
     public DbSet<Domain.Contabilidade.ConfiguracaoContabilidade> ConfiguracoesContabilidade => Set<Domain.Contabilidade.ConfiguracaoContabilidade>();
     public DbSet<Domain.Contabilidade.EnvioContabilidade> EnviosContabilidade => Set<Domain.Contabilidade.EnvioContabilidade>();
     public DbSet<Domain.Contabilidade.DownloadPacote> DownloadsPacote => Set<Domain.Contabilidade.DownloadPacote>();

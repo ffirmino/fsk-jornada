@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { MinhaAssinatura, PlataformaService } from '../core/plataforma.service';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -20,6 +21,7 @@ const MENU: ItemMenu[] = [
   { rota: '/contabilidade', rotulo: 'Contabilidade', icone: 'envio', permissao: Permissao.PeriodoFechar },
   { rota: '/fechamento', rotulo: 'Fechamento', icone: 'cadeado', permissao: Permissao.PeriodoFechar },
   { rota: '/calculadora', rotulo: 'Calculadoras', icone: 'calculadora', permissao: Permissao.Calculadoras },
+  { rota: '/plataforma', rotulo: 'Empresas', icone: 'predio', permissao: Permissao.SistemaAdministrar },
   { rota: '/administracao', rotulo: 'Administração', icone: 'engrenagem', permissao: Permissao.SistemaAdministrar },
   { rota: '/colaboradores', rotulo: 'Colaboradores', icone: 'pessoas', permissao: Permissao.CadastrosLer },
   { rota: '/equipes', rotulo: 'Equipes', icone: 'equipes', permissao: Permissao.CadastrosLer },
@@ -44,6 +46,14 @@ export class Shell {
   private readonly rota = inject(ActivatedRoute);
 
   protected readonly eu = this.sessao.eu;
+  private readonly plataforma = inject(PlataformaService);
+  /** Aviso do teste e do bloqueio da empresa ativa (recarrega ao trocar de empresa). */
+  protected readonly assinatura = signal<MinhaAssinatura | null>(null);
+  protected readonly ehGestor = computed(() => this.sessao.permissoes().has(Permissao.PeriodoFechar) || this.sessao.permissoes().has(Permissao.UsuariosGerenciar));
+  private readonly carregarAssinatura = effect(() => {
+    if (!this.eu()) return;
+    this.plataforma.minha().then(a => this.assinatura.set(a.controlada ? a : null)).catch(() => this.assinatura.set(null));
+  });
   protected readonly menu = computed(() => MENU.filter(i => !i.permissao || this.sessao.permissoes().has(i.permissao)));
   protected readonly iniciais = computed(() =>
     (this.eu()?.nome ?? '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase());
@@ -57,6 +67,8 @@ export class Shell {
         return (r.snapshot.title as string | undefined)?.replace(' · FSK Jornada', '') ?? '';
       })),
     { initialValue: '' });
+
+  protected dataBr(iso: string | null): string { if (!iso) return ''; const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}`; }
 
   protected trocar(evento: Event): void {
     void this.sessao.trocarEmpresa((evento.target as HTMLSelectElement).value);

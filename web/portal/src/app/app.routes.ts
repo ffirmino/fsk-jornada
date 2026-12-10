@@ -75,6 +75,10 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'plataforma', title: 'Empresas · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.SistemaAdministrar },
+        loadComponent: () => import('./paginas/plataforma/plataforma').then(m => m.Plataforma),
+      },
+      {
         path: 'administracao', title: 'Administração · FSK Jornada', canActivate: [exigePermissao], data: { permissao: Permissao.SistemaAdministrar },
         loadComponent: () => import('./paginas/administracao/administracao').then(m => m.Administracao),
       },

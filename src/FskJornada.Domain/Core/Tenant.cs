@@ -78,6 +78,8 @@ public class Tenant : Entidade
 
     public void Desativar() => Ativo = false;
 
+    public void Reativar() => Ativo = true;
+
     public void AtualizarDados(string? nomeFantasia, string fusoHorario, RegimeTributario regime, bool exigeHomologacaoIndividual)
     {
         NomeFantasia = string.IsNullOrWhiteSpace(nomeFantasia) ? null : Garantir.Texto(nomeFantasia, "Nome fantasia");

@@ -62,3 +62,8 @@
   .lateral { position: static; height: auto; }
   .menu { flex-direction: row; overflow-x: auto; padding: 8px; a { border-radius: 999px; white-space: nowrap; } }
 }
+
+.faixa-assinatura { display: flex; gap: 10px; align-items: center; padding: 10px 14px; margin-bottom: 16px; border-radius: var(--raio-p); font-size: 13px; font-weight: 600;
+  background: color-mix(in srgb, var(--fj-destaque) 18%, transparent);
+  &.perto { background: color-mix(in srgb, var(--fj-destaque) 34%, transparent); }
+  &.bloqueada { background: color-mix(in srgb, var(--fj-perigo) 14%, transparent); color: var(--fj-perigo); } }

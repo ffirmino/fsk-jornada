@@ -18,6 +18,7 @@ public static class RotinasJornada
         ("lembretes", "Lembretes de ajustes e fechamento", "0 8 * * 1-5"),
         ("expurgo-selfies", "Expurgo das selfies (retenção LGPD)", "30 3 * * *"),
         ("banco-horas", "Vencimentos do banco de horas", "0 4 * * *"),
+        ("assinaturas", "Avisos do período de teste", "0 9 * * *"),
     ];
 
     public static string NomeDe(string id) => Agenda.FirstOrDefault(a => a.Id == id).Nome ?? id;
@@ -67,6 +68,7 @@ public static class RotinasJornada
         jobs.AddOrUpdate<RotinaLembretes>("lembretes", r => r.ExecutarAsync(CancellationToken.None), Agenda[2].Cron, opcoes);
         jobs.AddOrUpdate<RotinaExpurgoSelfies>("expurgo-selfies", r => r.ExecutarAsync(CancellationToken.None), Agenda[3].Cron, opcoes);
         jobs.AddOrUpdate<RotinaBancoHoras>("banco-horas", r => r.ExecutarAsync(CancellationToken.None), Agenda[4].Cron, opcoes);
+        jobs.AddOrUpdate<RotinaAssinaturas>("assinaturas", r => r.ExecutarAsync(CancellationToken.None), Agenda[5].Cron, opcoes);
     }
 
     private sealed class PainelHangfire(JobStorage storage, IRecurringJobManager jobs) : IPainelRotinas
