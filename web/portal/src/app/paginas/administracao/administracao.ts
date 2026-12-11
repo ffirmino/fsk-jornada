@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -24,7 +25,7 @@ interface Edicao { tipo: TipoTabelaLegal; vigenciaInicio: string; fonte: string;
 /** Administrador do sistema (FSK): rotinas agendadas e tabelas legais com propostas conferidas. */
 @Component({
   selector: 'fj-administracao',
-  imports: [Icone],
+  imports: [Icone, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './administracao.html',
   styleUrl: './administracao.scss',

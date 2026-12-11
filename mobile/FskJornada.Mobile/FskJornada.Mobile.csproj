@@ -13,8 +13,8 @@
 
     <ApplicationTitle>FSK Jornada</ApplicationTitle>
     <ApplicationId>br.com.fskit.jornada</ApplicationId>
-    <ApplicationDisplayVersion>0.11.0</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>0.12.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
 
     <!-- Android 8.0 (API 26) ou mais novo. -->
     <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>

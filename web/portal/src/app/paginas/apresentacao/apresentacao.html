@@ -1,0 +1,154 @@
+<div class="pagina">
+  <header class="barra">
+    <span class="marca"><span class="selo" aria-hidden="true"></span>FSK Jornada</span>
+    <nav aria-label="Seções">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#planos">Planos</a>
+      <a href="#contato">Contato</a>
+      <a class="voltar" routerLink="/administracao">Voltar ao sistema</a>
+    </nav>
+  </header>
+
+  <section class="topo">
+    <div class="topo-texto">
+      <h1>O ponto da sua empresa, do celular do funcionário até o contador.</h1>
+      <p class="chamada">
+        Seus funcionários batem o ponto pelo celular, pelo navegador ou pela extensão do Chrome. O gestor aprova as correções,
+        o RH fecha o mês com um clique e a contabilidade recebe tudo pronto. Dentro da Portaria 671.
+      </p>
+      <div class="acoes">
+        <a class="botao" [href]="mailto">Testar 60 dias grátis</a>
+        <a class="botao fantasma" href="#planos">Ver planos e preços</a>
+      </div>
+      <p class="letra-miuda">Sem cartão de crédito. Sem instalar servidor. Seus dados ficam separados dos de qualquer outra empresa.</p>
+    </div>
+
+    <figure class="cartao" aria-label="Cartão de ponto de exemplo com as quatro marcações de um dia">
+      <div class="cartao-cabeca">
+        <span>Cartão de ponto</span>
+        <span>Bruno Alves, dezembro</span>
+      </div>
+      <ol class="cartao-linhas">
+        @for (m of cartao; track m.rotulo; let i = $index) {
+          <li [style.--ordem]="i">
+            <span class="furo" aria-hidden="true"></span>
+            <span class="rotulo-linha">{{ m.rotulo }}</span>
+            <time class="carimbo">{{ m.hora }}</time>
+          </li>
+        }
+      </ol>
+      <figcaption class="cartao-pe">
+        <span>Trabalhado <b>8h05</b></span>
+        <span>Dentro da cerca do escritório</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="faixa-formas" aria-label="Formas de marcar o ponto">
+    <div>
+      <h3>App Android</h3>
+      <p>Digital ou rosto para entrar, localização na hora da marcação e funciona sem internet: a batida sobe quando o sinal volta.</p>
+    </div>
+    <div>
+      <h3>Navegador</h3>
+      <p>Para quem fica no computador. Abre, clica em registrar ponto, pronto. O espelho do mês está na mesma tela.</p>
+    </div>
+    <div>
+      <h3>Extensão do Chrome</h3>
+      <p>Um clique no ícone ao lado da barra de endereço. Para o time que vive no navegador e esquece de bater o ponto.</p>
+    </div>
+  </section>
+
+  <section class="mes" id="como-funciona">
+    <h2>Um mês inteiro, sem planilha</h2>
+    <p class="secao-intro">Cada etapa fica registrada com quem fez e quando. Se o fiscal pedir, está tudo lá.</p>
+    <ol class="linha-do-tempo">
+      <li><b>Marca</b><span>O funcionário bate o ponto onde estiver. Fora da cerca do escritório, o gestor é avisado.</span></li>
+      <li><b>Corrige</b><span>Esqueceu uma batida? Pede o ajuste no próprio espelho, com o motivo, e anexa o atestado se for o caso.</span></li>
+      <li><b>Aprova</b><span>O gestor da equipe aprova ou recusa. Ninguém aprova o próprio pedido.</span></li>
+      <li><b>Fecha</b><span>O RH vê as pendências do mês, resolve e fecha. Cada funcionário dá o aceite no espelho.</span></li>
+      <li><b>Envia</b><span>Folha, espelhos assinados, AFD, AEJ e atestados vão para o contador por um link seguro, com aviso de recebimento.</span></li>
+    </ol>
+  </section>
+
+  <section class="nicho">
+    <div class="nicho-texto">
+      <h2>Feito para empresas com CLT e PJ no mesmo time</h2>
+      <p>
+        Consultorias e software houses têm gente contratada de jeitos diferentes, trabalhando para clientes diferentes.
+        O FSK Jornada junta as duas pontas: o ponto de quem é CLT e as horas por projeto de todo mundo.
+      </p>
+      <ul class="lista-traco">
+        <li><b>Timesheet conciliado com o ponto.</b> Cada dia mostra se as horas lançadas nos projetos batem com as horas trabalhadas.</li>
+        <li><b>Relatório por cliente.</b> Quanto cada projeto consumiu no mês, pronto para faturar.</li>
+        <li><b>Calculadoras CLT, PJ e cooperado.</b> Compara o custo para a empresa e o líquido para a pessoa, com a memória de cálculo e as tabelas de INSS, IRRF e Simples atualizadas.</li>
+      </ul>
+    </div>
+    <div class="nicho-quadro" aria-hidden="true">
+      <div class="dia">
+        <span class="dia-nome">Terça, 9</span>
+        <div class="barra-dia"><i class="ponto" style="width: 100%"></i></div>
+        <div class="barra-dia"><i class="proj a" style="width: 62%"></i><i class="proj b" style="width: 38%"></i></div>
+        <span class="dia-legenda">Ponto 8h, projetos 8h</span>
+      </div>
+      <div class="dia alerta">
+        <span class="dia-nome">Quarta, 10</span>
+        <div class="barra-dia"><i class="ponto" style="width: 100%"></i></div>
+        <div class="barra-dia"><i class="proj a" style="width: 50%"></i></div>
+        <span class="dia-legenda">Ponto 8h, projetos 4h: faltam 4h</span>
+      </div>
+      <div class="legenda-cores"><span><i class="ponto"></i>Ponto</span><span><i class="proj a"></i>Portal do cliente</span><span><i class="proj b"></i>App interno</span></div>
+    </div>
+  </section>
+
+  <section class="lei">
+    <h2>A parte chata da lei, resolvida</h2>
+    <dl>
+      <div><dt>Portaria 671</dt><dd>Arquivos AFD e AEJ no formato do Ministério do Trabalho e comprovante de cada marcação em PDF assinado digitalmente.</dd></div>
+      <div><dt>Marcações à prova de edição</dt><dd>Cada batida é encadeada à anterior. Uma verificação diária confirma que nada foi alterado depois.</dd></div>
+      <div><dt>LGPD</dt><dd>Selfies cifradas e apagadas no prazo definido pela empresa. Cada empresa só enxerga os próprios dados.</dd></div>
+      <div><dt>Tabelas legais</dt><dd>INSS, IRRF, Simples e salário mínimo atualizados pela FSK, com a lei de cada valor.</dd></div>
+    </dl>
+  </section>
+
+  <section class="planos" id="planos">
+    <h2>Planos</h2>
+    <p class="secao-intro">Preço por colaborador ativo no mês. Os primeiros 60 dias são grátis, em qualquer plano.</p>
+
+    <div class="simulador">
+      <label for="qtd">Quantos colaboradores sua empresa tem?</label>
+      <div class="simulador-controle">
+        <input id="qtd" type="range" min="1" max="200" [value]="colaboradores()" (input)="alterar($any($event.target).value)" />
+        <input class="qtd-numero" type="number" min="1" max="500" [value]="colaboradores()" (change)="alterar($any($event.target).value)" aria-label="Número de colaboradores" />
+      </div>
+    </div>
+
+    <div class="grade-planos">
+      @for (p of planos; track p.nome; let i = $index) {
+        @let v = valores()[i];
+        <article class="plano" [class.destaque]="i === 1">
+          <h3>{{ p.nome }}</h3>
+          <p class="plano-resumo">{{ p.resumo }}</p>
+          <p class="preco">
+            @if (v.aPartirDe) { <small>a partir de</small> }
+            <b>{{ moeda(v.total) }}</b><small>/mês</small>
+          </p>
+          <p class="preco-regra">
+            {{ moeda(p.porColaborador) }} por colaborador, mínimo de {{ moeda(p.minimo) }}
+            @if (v.noMinimo) { <br /><em>com {{ colaboradores() }} colaboradores, vale o mínimo</em> }
+          </p>
+          <ul>@for (item of p.itens; track item) { <li>{{ item }}</li> }</ul>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="contato" id="contato">
+    <h2>Teste com a sua equipe por 60 dias</h2>
+    <p>A gente cadastra a sua empresa, você convida as pessoas e começa a bater o ponto no mesmo dia. Se não servir, é só não continuar.</p>
+    <a class="botao" [href]="mailto">Pedir meu teste</a>
+    <p class="contato-email">ou escreva para <a [href]="mailto">{{ contato.email }}</a></p>
+  </section>
+
+  <footer class="rodape">FSK Jornada é um produto da FSK CODE LTDA, criado pela FSK IT.</footer>
+</div>

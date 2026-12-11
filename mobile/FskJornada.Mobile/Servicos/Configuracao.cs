@@ -11,7 +11,7 @@ public sealed class Configuracao
 #if DEBUG
     public const string EnderecoPadrao = "http://10.0.2.2:5180";
 #else
-    public const string EnderecoPadrao = "https://ponto.suaempresa.com.br";
+    public const string EnderecoPadrao = "https://fsk-jornada-qrq4.onrender.com";
 #endif
 
     public string EnderecoApi

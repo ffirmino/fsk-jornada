@@ -19,6 +19,16 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/convite/convite').then(m => m.Convite),
   },
   {
+    // Apresentação comercial em tela cheia (fora do menu lateral), só para o administrador da plataforma.
+    // A permissão fica no filho: o pai restaura a sessão antes (guardas do mesmo nível rodam juntas).
+    path: 'administracao/apresentacao', canActivate: [exigeLogin],
+    children: [{
+      path: '', title: 'FSK Jornada · Ponto e jornada para a sua empresa',
+      canActivate: [exigePermissao], data: { permissao: Permissao.SistemaAdministrar },
+      loadComponent: () => import('./paginas/apresentacao/apresentacao').then(m => m.Apresentacao),
+    }],
+  },
+  {
     path: '',
     canActivate: [exigeLogin],
     loadComponent: () => import('./layout/shell').then(m => m.Shell),
