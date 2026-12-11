@@ -19,6 +19,11 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/convite/convite').then(m => m.Convite),
   },
   {
+    // Mesma apresentação, aberta ao público: o link que vai para os clientes.
+    path: 'apresentacao', title: 'FSK Jornada · Ponto e jornada para a sua empresa', data: { publica: true },
+    loadComponent: () => import('./paginas/apresentacao/apresentacao').then(m => m.Apresentacao),
+  },
+  {
     // Apresentação comercial em tela cheia (fora do menu lateral), só para o administrador da plataforma.
     // A permissão fica no filho: o pai restaura a sessão antes (guardas do mesmo nível rodam juntas).
     path: 'administracao/apresentacao', canActivate: [exigeLogin],

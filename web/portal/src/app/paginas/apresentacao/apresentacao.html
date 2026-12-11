@@ -5,7 +5,11 @@
       <a href="#como-funciona" (click)="ir($event, 'como-funciona')">Como funciona</a>
       <a href="#planos" (click)="ir($event, 'planos')">Planos</a>
       <a href="#contato" (click)="ir($event, 'contato')">Contato</a>
-      <a class="voltar" routerLink="/administracao">Voltar ao sistema</a>
+      @if (publica) {
+        <a class="voltar" routerLink="/login">Entrar</a>
+      } @else {
+        <a class="voltar" routerLink="/administracao">Voltar ao sistema</a>
+      }
     </nav>
   </header>
 

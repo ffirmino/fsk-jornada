@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 interface Plano { nome: string; resumo: string; itens: string[]; porColaborador: number; minimo: number; aPartirDe?: boolean; }
 
@@ -30,6 +30,8 @@ const CONTATO = { email: 'ffirmino@live.com', assunto: 'Quero testar o FSK Jorna
   styleUrl: './apresentacao.scss',
 })
 export class Apresentacao {
+  /** /apresentacao (pública) mostra "Entrar"; /administracao/apresentacao mostra "Voltar ao sistema". */
+  protected readonly publica = !!inject(ActivatedRoute).snapshot.data['publica'];
   protected readonly planos = PLANOS;
   protected readonly contato = CONTATO;
   protected readonly mailto = `mailto:${CONTATO.email}?subject=${encodeURIComponent(CONTATO.assunto)}`;
