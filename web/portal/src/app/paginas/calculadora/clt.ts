@@ -16,9 +16,9 @@ export const ENTRADA_CLT: EntradaClt = {
 };
 
 export const REGIMES: { valor: RegimeEmpregador; rotulo: string }[] = [
-  { valor: 'Simples', rotulo: 'Simples Nacional (anexos I, II, III, V)' },
-  { valor: 'SimplesAnexoIV', rotulo: 'Simples Nacional, anexo IV' },
-  { valor: 'LucroPresumidoOuReal', rotulo: 'Lucro Presumido ou Real' },
+  { valor: 'Simples', rotulo: 'Empresa no Simples (anexos I, II, III ou V)' },
+  { valor: 'SimplesAnexoIV', rotulo: 'Empresa no Simples, anexo IV' },
+  { valor: 'LucroPresumidoOuReal', rotulo: 'Empresa no Lucro Presumido ou Real' },
 ];
 
 /** Agrupa a memória de cálculo por etapa. */

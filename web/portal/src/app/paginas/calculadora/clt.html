@@ -6,11 +6,11 @@
     <div class="campo"><label for="sal">Salário mensal (R$)</label>
       <input id="sal" type="number" min="0" step="100" [value]="entrada().salario" (input)="alterar('salario', numero($any($event.target).value))" />
     </div>
-    <div class="campo"><label for="reg">Regime da empresa</label>
+    <div class="campo"><label for="reg">Regime tributário de quem contrata</label>
       <select id="reg" [value]="entrada().regime" (change)="alterar('regime', $any($event.target).value)">
         @for (x of regimes; track x.valor) { <option [value]="x.valor">{{ x.rotulo }}</option> }
       </select>
-      <span class="dica">Define o INSS patronal: no Simples (exceto anexo IV) ele já está no DAS.</span>
+      <span class="dica">É o regime da empresa empregadora, não do funcionário (o funcionário é CLT). Muda só o INSS patronal: no Simples, exceto o anexo IV, ele já vem dentro do DAS.</span>
     </div>
     <div class="campo"><label for="dep">Dependentes (IR)</label>
       <input id="dep" type="number" min="0" max="20" step="1" [value]="entrada().dependentes" (input)="alterar('dependentes', numero($any($event.target).value))" />
