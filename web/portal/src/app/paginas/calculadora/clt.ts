@@ -60,7 +60,7 @@ export class CalculadoraCltPagina {
       { chave: 'bruto', cor: 'bolso', rotulo: 'Salário bruto', valor: m.bruto },
       { chave: 'fgts', cor: 'irrf', rotulo: 'FGTS', valor: m.fgts },
       { chave: 'patronal', cor: 'das', rotulo: 'INSS patronal, RAT e terceiros', valor: m.encargosPatronais },
-      { chave: 'prov', cor: 'div', rotulo: 'Provisões de 13º e férias, com encargos', valor: m.provisao13 + m.provisaoFerias + m.encargosProvisoes },
+      { chave: 'prov', cor: 'div', rotulo: 'Provisões de 13º e 1/3 de férias, com encargos', valor: m.provisao13 + m.provisaoFerias + m.encargosProvisoes },
       { chave: 'ben', cor: 'desp', rotulo: 'Vale-transporte e benefícios', valor: m.valeTransporteEmpresa + m.beneficios },
     ].map(f => ({ ...f, pct: (f.valor / m.custoEmpresa) * 100 }));
   });

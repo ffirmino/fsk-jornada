@@ -32,7 +32,7 @@ public class CalculadoraCltTests
         Assert.Equal(4498.49m, r.Mensal.Liquido);
         Assert.Equal(400, r.Mensal.Fgts);
         Assert.Equal(0, r.Mensal.EncargosPatronais);    // patronal no DAS
-        Assert.Equal(6450.01m, r.Mensal.CustoEmpresa);  // 5.000 + 400 + 416,67 + 555,56 + 8% × 972,23
+        Assert.Equal(6000.00m, r.Mensal.CustoEmpresa);  // 5.000 + 400 + 416,67 (13º) + 138,89 (1/3 de férias) + 8% × 555,56
 
         // Férias: 6.666,67 − INSS 734,85 − IRRF (722,52 − redutor 90,99) = 5.300,29
         Assert.Equal(6666.67m, r.Anual.FeriasBruto);
@@ -52,6 +52,8 @@ public class CalculadoraCltTests
         Assert.Equal(0.278m, r.Mensal.AliquotaPatronal);   // 20% + 2% × 1,0 + 5,8%
         Assert.Equal(1390, r.Mensal.EncargosPatronais);
         Assert.Equal(72000 + 18533.33m, r.Anual.CustoEmpresa); // + 27,8% × 66.666,67
+        // O custo do mês, × 12, fecha com o custo do ano (o mês de férias não é contado duas vezes).
+        Assert.InRange(r.Mensal.CustoEmpresa * 12 - r.Anual.CustoEmpresa, -1m, 1m);
 
         var anexoIV = CalculadoraClt.Calcular(new EntradaClt(5000, Regime: RegimeEmpregador.SimplesAnexoIV, Rat: 0.03m, Fap: 1.5m), T);
         Assert.Equal(0.245m, anexoIV.Mensal.AliquotaPatronal); // 20% + 3% × 1,5, sem terceiros

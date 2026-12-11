@@ -106,7 +106,9 @@ public static class CalculadoraClt
         var fgts = Arredondar(bruto * p.Fgts);
         var patronal = Arredondar(bruto * aliquotaPatronal);
         var prov13 = Arredondar(bruto / 12);
-        var provFerias = Arredondar(bruto * 4 / 3 / 12);
+        // Só o 1/3 constitucional: o salário do mês de férias já está nos 12 salários mensais.
+        // Provisionar férias + 1/3 inteiras contaria esse mês duas vezes (custo mensal × 12 ≠ custo anual).
+        var provFerias = Arredondar(bruto / 3 / 12);
         var encProv = Arredondar((prov13 + provFerias) * encargo);
         var vtEmpresa = Math.Max(0, e.ValeTransporteCusto - descontoVt);
         var custo = bruto + fgts + patronal + prov13 + provFerias + encProv + vtEmpresa + e.BeneficiosEmpresa;
@@ -115,7 +117,7 @@ public static class CalculadoraClt
             ? "Simples Nacional: já incluído no DAS"
             : $"{Pct(aliquotaPatronal, 3)} × {Moeda(bruto)}", patronal));
         mem.Add(new("Empresa", "Provisão de 13º", "bruto ÷ 12", prov13));
-        mem.Add(new("Empresa", "Provisão de férias + 1/3", "bruto × 4/3 ÷ 12", provFerias));
+        mem.Add(new("Empresa", "Provisão de 1/3 de férias", "bruto ÷ 3 ÷ 12 (o salário das férias já está no mês)", provFerias));
         mem.Add(new("Empresa", "Encargos sobre as provisões", $"{Pct(encargo, 3)} × {Moeda(prov13 + provFerias)}", encProv));
         if (vtEmpresa > 0) mem.Add(new("Empresa", "Vale-transporte pago pela empresa", $"custo {Moeda(e.ValeTransporteCusto)} − desconto", vtEmpresa));
         if (e.BeneficiosEmpresa > 0) mem.Add(new("Empresa", "Benefícios (VR, VA, saúde…)", "informado, sem encargos", e.BeneficiosEmpresa));
