@@ -2,9 +2,9 @@
   <header class="barra">
     <span class="marca"><span class="selo" aria-hidden="true"></span>FSK Jornada</span>
     <nav aria-label="Seções">
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#planos">Planos</a>
-      <a href="#contato">Contato</a>
+      <a href="#como-funciona" (click)="ir($event, 'como-funciona')">Como funciona</a>
+      <a href="#planos" (click)="ir($event, 'planos')">Planos</a>
+      <a href="#contato" (click)="ir($event, 'contato')">Contato</a>
       <a class="voltar" routerLink="/administracao">Voltar ao sistema</a>
     </nav>
   </header>
@@ -18,7 +18,7 @@
       </p>
       <div class="acoes">
         <a class="botao" [href]="mailto">Testar 60 dias grátis</a>
-        <a class="botao fantasma" href="#planos">Ver planos e preços</a>
+        <a class="botao fantasma" href="#planos" (click)="ir($event, 'planos')">Ver planos e preços</a>
       </div>
       <p class="letra-miuda">Sem cartão de crédito. Sem instalar servidor. Seus dados ficam separados dos de qualquer outra empresa.</p>
     </div>

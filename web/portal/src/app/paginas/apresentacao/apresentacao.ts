@@ -55,6 +55,13 @@ export class Apresentacao {
     return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   }
 
+  /** Rolagem dentro da página. Um href="#planos" sozinho faria o Angular navegar para a raiz do portal. */
+  protected ir(evento: Event, id: string): void {
+    evento.preventDefault();
+    const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
+  }
+
   protected alterar(valor: string): void {
     const n = Math.round(Number(valor));
     this.colaboradores.set(Number.isFinite(n) ? Math.min(500, Math.max(1, n)) : 1);
