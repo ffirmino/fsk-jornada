@@ -200,7 +200,8 @@ cron-job.org ──▶ /health (mantém acordada) e /api/v1/rotinas/{id}/gatilho
 ### 13.1 Neon (banco)
 
 1. Crie a conta em neon.com e um projeto **fsk-jornada**, Postgres 17, região **AWS US East 1 (N. Virginia)**.
-2. Abra o **SQL Editor** (banco `neondb`). Cole `deploy/neon/01-papeis.sql`, troque as duas senhas e rode. A consulta do fim deve mostrar `false` nas duas colunas.
+   Se o Neon oferecer configurar o projeto "com um agente de IA" (`npm i -g neon`, `neon init`...), ignore: é para apps Node e só criaria arquivos que não usamos.
+2. Abra o **SQL Editor** (banco `neondb`). Cole `deploy/neon/01-papeis.sql`, troque as duas senhas e rode. Senha com 40 caracteres e especiais (o Neon recusa senha fraca); o comentário do script tem o comando que gera. A consulta do fim deve mostrar `false` nas duas colunas.
    - Crie `fsk_app` **pelo SQL**, nunca pela tela *Roles*: os usuários criados pela tela entram no grupo `neon_superuser`, que ignora o RLS.
    - Se aparecer *CREATE DATABASE cannot run inside a transaction block*, crie o banco pela tela (*Databases › New database*, nome `fsk_jornada`, dono `fsk_owner`) e rode só o `GRANT CONNECT` e a conferência.
 3. Em *Connect*, desligue **Connection pooling** e copie o host (`ep-xxxx.us-east-1.aws.neon.tech`, **sem** `-pooler`: a API guarda a empresa na sessão da conexão, o que o pooler não preserva). Monte:
@@ -219,7 +220,7 @@ Selfies já vão cifradas (`Selfie__Chave`); atestados e pacotes ficam só no bu
 
 ### 13.3 Render (API + portal)
 
-1. Crie a conta em render.com com o GitHub e dê acesso ao repositório.
+1. Crie a conta em render.com com o GitHub e dê acesso ao repositório. Crie um **workspace próprio** (ex.: "FSK Jornada", plano Hobby) e deixe-o selecionado no topo antes do Blueprint: as 750 horas gratuitas são do workspace, divididas entre os serviços dele.
 2. **New › Blueprint** › escolha `fsk-jornada`. O Render lê o `render.yaml` e pede os valores marcados com `sync: false`:
    - `ConnectionStrings__Default` e `ConnectionStrings__Migrations`: as duas do Neon.
    - `Armazenamento__S3__Endpoint`, `__ChaveAcesso`, `__ChaveSecreta`: do R2.
@@ -236,18 +237,18 @@ O `render.yaml` usa `deploy/render/Dockerfile`, que junta portal e API num cont�
 
 Aqui não há Hangfire (`Rotinas__Habilitadas=false`): ele consultaria o banco a cada poucos segundos e o Neon nunca desligaria. Quem marca a hora é o cron-job.org. Crie a conta e, em cada job, use o fuso **America/Sao_Paulo**.
 
-**Acordar a API.** URL `https://fsk-jornada.onrender.com/health`, método GET, *Custom*: a cada **10 minutos**, das **6h às 20h**, de **segunda a sábado** (ajuste à jornada das empresas do piloto). O `/health` não consulta o banco, então o Neon continua desligando quando ninguém bate ponto.
+**Acordar a API.** URL `https://fsk-jornada.onrender.com/health`, método GET, *Custom* com a expressão `0,10,20,30,40,50 6-20 * * 1-6` (a cada 10 minutos, das 6h às 20h, de segunda a sábado; desligue *Schedule expires*) (ajuste à jornada das empresas do piloto). O `/health` não consulta o banco, então o Neon continua desligando quando ninguém bate ponto.
 
-**Rotinas.** Um job para cada linha, método **POST**, URL `https://fsk-jornada.onrender.com/api/v1/rotinas/<rotina>/gatilho` e, em *Advanced › Headers*, `X-Chave-Rotina` com o valor de `Rotinas__ChaveGatilho` (Render › *Environment*):
+**Rotinas.** Um job para cada linha (em *Custom*, cole a expressão no campo *Crontab expression*), método **POST** (aba *Advanced*; com GET o gatilho responde 404), URL `https://fsk-jornada.onrender.com/api/v1/rotinas/<rotina>/gatilho` e, em *Advanced › Headers*, `X-Chave-Rotina` com o valor de `Rotinas__ChaveGatilho` (Render › *Environment*):
 
 | `<rotina>` | Quando | O que faz |
 |---|---|---|
-| `tabelas-legais` | todo dia 06:05 | Busca tabelas legais novas na fonte da FSK |
-| `verificar-cadeia` | todo dia 06:10 | Confere a cadeia de hash das marcações |
-| `expurgo-selfies` | todo dia 06:15 | Apaga selfies vencidas (LGPD) |
-| `banco-horas` | todo dia 06:20 | Vencimentos do banco de horas |
-| `lembretes` | seg. a sex. 08:00 | Lembretes de ajustes e fechamento |
-| `assinaturas` | todo dia 09:00 | Avisos do período de teste |
+| `tabelas-legais` | `5 6 * * *` (06:05) | Busca tabelas legais novas na fonte da FSK |
+| `verificar-cadeia` | `10 6 * * *` (06:10) | Confere a cadeia de hash das marcações |
+| `expurgo-selfies` | `15 6 * * *` (06:15) | Apaga selfies vencidas (LGPD) |
+| `banco-horas` | `20 6 * * *` (06:20) | Vencimentos do banco de horas |
+| `lembretes` | `0 8 * * 1-5` (seg. a sex. 08:00) | Lembretes de ajustes e fechamento |
+| `assinaturas` | `0 9 * * *` (09:00) | Avisos do período de teste |
 
 Os horários ficam dentro da janela em que a API está acordada. O gatilho responde na hora (`202`) e a rotina roda em segundo plano. Em *Administração › Rotinas* aparece a última execução (fica só na memória e zera quando a API reinicia) e o botão **Executar agora** continua funcionando.
 
@@ -275,6 +276,10 @@ Gasto de horas: acordada das 6h às 20h, de segunda a sábado, a API usa ~380 da
 | IP de todos os usuários aparece igual | `Proxy__Encaminhado` desligado; ele precisa ficar `true` atrás do Caddy. |
 | Rotinas não aparecem na Administração | `Rotinas__Habilitadas=false` ou API ainda subindo. |
 | Render: `password authentication failed` ou `SSL` na partida | Connection string do Neon sem `SSL Mode=Require` ou com o host `-pooler`. |
+| Render: API no ar, mas `/health/pronto` = Unhealthy e login com erro 500 | `ConnectionStrings__Default` cortada ou com a senha errada do `fsk_app` (as migrations usam a outra string e passam). A string precisa terminar em `SSL Mode=Require;Timeout=30;Connection Idle Lifetime=60`. |
+| Render: deploy falha com `password authentication failed for user 'fsk_owner'` | Senha do dono trocada no Neon e não em `ConnectionStrings__Migrations`. |
+| Neon: `insecure password` ao criar o usuário | Senha fraca para o Neon; gere com o comando do script (40 caracteres com especiais). |
 | Render: login funciona e logo depois "empresa não encontrada" ou dados vazios | Host do Neon com `-pooler`; use o endereço direto (13.1). |
 | Render: atestado enviado some depois de um tempo | `Armazenamento__*` do R2 não configurado: o arquivo foi para o disco efêmero. |
+| cron-job.org: gatilho devolve 404 | Método GET; troque para POST em *Advanced*. |
 | cron-job.org: gatilho devolve 401 | Cabeçalho `X-Chave-Rotina` diferente de `Rotinas__ChaveGatilho`. 404 = nome da rotina errado ou chave não configurada. |

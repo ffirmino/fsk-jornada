@@ -1,9 +1,14 @@
 -- FSK Jornada no Neon: usuários e banco. Rode UMA vez no SQL Editor do Neon, conectado ao banco "neondb"
 -- com o usuário dono do projeto (neondb_owner). Veja DEPLOY.md, seção "Publicação gratuita".
 --
--- Antes de rodar, troque as duas senhas. Gere cada uma com:
---   openssl rand -base64 32 | tr -d '/+='          (Git Bash/Linux)
---   [Convert]::ToBase64String((1..24 | % { Get-Random -Max 256 }))  (PowerShell; tire / + = se aparecerem)
+-- Antes de rodar, troque as duas senhas. O Neon recusa senha "fraca" (erro "insecure password"):
+-- use 40 caracteres com especiais. Gere cada uma no PowerShell:
+--   $c = [char[]]'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789-_.!@#%*'
+--   -join (1..40 | % { $c[(Get-Random -Max $c.Length)] })
+-- Sem ; = aspas ou espaço, que quebrariam a connection string. Aqui no SQL a senha vai entre aspas simples;
+-- na connection string do Render vai sem aspas.
+-- Se der erro no meio, os usuários podem já existir: troque a senha com ALTER ROLE fsk_owner PASSWORD '...'
+-- (idem fsk_app) e rode o resto. Trocou a senha aqui? Troque também no Render, nas duas connection strings.
 --
 -- IMPORTANTE: crie fsk_app por SQL, como abaixo, e não pela tela "Roles" do Neon. Os usuários criados pela
 -- tela entram no grupo neon_superuser, que ignora o RLS — e o RLS é o que separa uma empresa da outra.
