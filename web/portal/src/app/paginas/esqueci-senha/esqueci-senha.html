@@ -1,0 +1,28 @@
+<div class="tela">
+  <section class="marca">
+    <div class="logo"><fj-icone nome="cadeado" [tamanho]="28" /></div>
+    <h1>Esqueceu a senha?</h1>
+    <p>A gente manda um link para o seu e-mail. Com ele você cria uma senha nova em poucos segundos.</p>
+  </section>
+
+  <div class="card cartao">
+    @if (enviado()) {
+      <h2>Confira seu e-mail</h2>
+      <p class="sub">Se <b>{{ email().trim() }}</b> estiver cadastrado, enviamos um link para criar uma senha nova. Ele vale por 1 hora e funciona uma vez só.</p>
+      <p class="sub">Não chegou em alguns minutos? Olhe a caixa de spam ou peça ao administrador da sua empresa um link de senha nova.</p>
+      <a class="botao largo" routerLink="/login">Voltar para o login</a>
+    } @else {
+      <form (submit)="$event.preventDefault(); enviar()">
+        <h2>Criar senha nova</h2>
+        <p class="sub">Informe o e-mail que você usa para entrar no FSK Jornada.</p>
+        @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+        <div class="campo">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" autocomplete="username" placeholder="voce@empresa.com.br" [value]="email()" (input)="email.set($any($event.target).value)" />
+        </div>
+        <button class="botao largo" type="submit" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Enviar link' }}</button>
+        <a class="link-secundario" routerLink="/login">Voltar para o login</a>
+      </form>
+    }
+  </div>
+</div>

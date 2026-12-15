@@ -20,3 +20,12 @@
 }
 
 @media (max-width: 860px) { .tela { grid-template-columns: 1fr; } .marca { display: none; } .cartao { margin: 0 auto; } }
+
+.aviso-ok { background: color-mix(in srgb, var(--fj-sucesso, #1f7a4d) 14%, transparent); color: var(--fj-sucesso, #1f7a4d);
+  border-radius: var(--raio-p); padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+// "Esqueci minha senha" fica logo abaixo do campo de senha, à direita, onde as pessoas procuram.
+.link-esqueci { display: block; width: fit-content; margin: -6px 0 16px auto; font-size: 13px; font-weight: 600;
+  color: var(--fj-primaria); text-decoration: none; &:hover { text-decoration: underline; } }
+.link-secundario { display: block; text-align: center; margin-top: 14px; font-size: 13px; color: var(--fj-texto-suave); text-decoration: none;
+  &:hover { color: var(--fj-texto); text-decoration: underline; } }
+a.botao { text-decoration: none; }

@@ -28,6 +28,9 @@ public static class CadastrosEndpoints
                 var u = await uc.CriarAsync(cmd, ct);
                 return TypedResults.Created($"/api/v1/usuarios/{u.Id}", u);
             });
+        usu.MapPost("/{id:guid}/redefinir-senha", async (Guid id, Application.Autenticacao.RedefinicaoSenhaCasosDeUso uc, CancellationToken ct) =>
+                TypedResults.Ok(await uc.GerarPeloAdministradorAsync(id, ct)))
+           .WithSummary("Gera o link de senha nova (24 horas) para repassar à pessoa; também tenta enviar por e-mail");
         usu.MapPut("/{id:guid}/acesso", async (Guid id, AlterarAcesso cmd, UsuarioCasosDeUso uc, CancellationToken ct) =>
             TypedResults.Ok(await uc.AlterarAcessoAsync(id, cmd, ct)));
         usu.MapPut("/{id:guid}/ativo", async (Guid id, AtivoRequest req, UsuarioCasosDeUso uc, CancellationToken ct) =>

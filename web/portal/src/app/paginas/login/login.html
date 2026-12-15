@@ -14,6 +14,7 @@
     <h2>Entrar</h2>
     <p class="sub">Use o e-mail cadastrado pela sua empresa.</p>
 
+    @if (senhaTrocada()) { <div class="aviso-ok" role="status">Senha trocada. Entre com a senha nova.</div> }
     @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
 
     <div class="campo">
@@ -22,8 +23,13 @@
     </div>
     <div class="campo">
       <label for="senha">Senha</label>
-      <input id="senha" type="password" formControlName="senha" autocomplete="current-password" />
+      <div class="campo-senha">
+        <input id="senha" [type]="verSenha() ? 'text' : 'password'" formControlName="senha" autocomplete="current-password" />
+        <button type="button" class="ver-senha" (click)="verSenha.set(!verSenha())" [attr.aria-label]="verSenha() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="verSenha()"><fj-icone [nome]="verSenha() ? 'olho-fechado' : 'olho'" [tamanho]="20" /></button>
+      </div>
     </div>
+
+    <a class="link-esqueci" routerLink="/esqueci-senha" [queryParams]="{ email: form.value.email || null }">Esqueci minha senha</a>
 
     <button class="botao largo" type="submit" [disabled]="enviando()">
       {{ enviando() ? 'Entrando…' : 'Entrar' }}

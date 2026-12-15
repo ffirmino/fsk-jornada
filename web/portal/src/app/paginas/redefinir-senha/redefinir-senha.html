@@ -1,0 +1,40 @@
+<div class="tela">
+  <section class="marca">
+    <div class="logo"><fj-icone nome="cadeado" [tamanho]="28" /></div>
+    <h1>Senha nova</h1>
+    <p>Depois de salvar, você sai do portal, do app e da extensão em todos os aparelhos. Entre de novo com a senha nova.</p>
+  </section>
+
+  <div class="card cartao">
+    @if (invalido(); as msg) {
+      <h2>Link indisponível</h2>
+      <p class="sub">{{ msg }}</p>
+      <a class="botao largo" routerLink="/esqueci-senha">Pedir um link novo</a>
+      <a class="link-secundario" routerLink="/login">Voltar para o login</a>
+    } @else if (dados(); as d) {
+      <form (submit)="$event.preventDefault(); salvar()">
+        <h2>Olá, {{ d.nome.split(' ')[0] }}</h2>
+        <p class="sub">Crie a senha nova do acesso <b>{{ d.emailMascarado }}</b>.</p>
+        @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
+        <div class="campo">
+          <label for="senha">Senha nova</label>
+          <div class="campo-senha">
+            <input id="senha" [type]="verSenha() ? 'text' : 'password'" autocomplete="new-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
+            <button type="button" class="ver-senha" (click)="verSenha.set(!verSenha())" [attr.aria-label]="verSenha() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="verSenha()"><fj-icone [nome]="verSenha() ? 'olho-fechado' : 'olho'" [tamanho]="20" /></button>
+          </div>
+          <span class="dica">Mínimo de 8 caracteres, com letras e números.</span>
+        </div>
+        <div class="campo">
+          <label for="confirmacao">Repita a senha nova</label>
+          <div class="campo-senha">
+            <input id="confirmacao" [type]="verSenha() ? 'text' : 'password'" autocomplete="new-password" [value]="confirmacao()" (input)="confirmacao.set($any($event.target).value)" />
+            <button type="button" class="ver-senha" (click)="verSenha.set(!verSenha())" [attr.aria-label]="verSenha() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="verSenha()"><fj-icone [nome]="verSenha() ? 'olho-fechado' : 'olho'" [tamanho]="20" /></button>
+          </div>
+        </div>
+        <button class="botao largo" type="submit" [disabled]="enviando() || !senha()">{{ enviando() ? 'Salvando…' : 'Salvar senha nova' }}</button>
+      </form>
+    } @else {
+      <div class="carregando">Abrindo o link…</div>
+    }
+  </div>
+</div>

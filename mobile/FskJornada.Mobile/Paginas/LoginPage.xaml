@@ -20,10 +20,21 @@
           <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="voce@empresa.com.br" ReturnType="Next"
                  IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" AutomationId="email" />
           <Label Text="Senha" Style="{StaticResource Rotulo}" />
-          <Entry Text="{Binding Senha}" IsPassword="True" Placeholder="Sua senha" ReturnType="Go"
-                 ReturnCommand="{Binding EntrarCommand}" AutomationId="senha" />
+          <Grid ColumnDefinitions="*,Auto">
+            <Entry Text="{Binding Senha}" IsPassword="{Binding OcultarSenha}" Placeholder="Sua senha" ReturnType="Go"
+                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                   ReturnCommand="{Binding EntrarCommand}" AutomationId="senha" />
+            <ImageButton Grid.Column="1" Source="{Binding IconeSenha}" Command="{Binding AlternarSenhaCommand}"
+                         WidthRequest="44" HeightRequest="44" Padding="10" BackgroundColor="Transparent"
+                         SemanticProperties.Description="{Binding DescricaoIconeSenha}" AutomationId="ver-senha" />
+          </Grid>
+
+          <Button Text="Esqueci minha senha" Command="{Binding EsqueciSenhaCommand}" IsEnabled="{Binding Livre}"
+                  BackgroundColor="Transparent" TextColor="{StaticResource Primaria}" FontSize="13" Padding="0"
+                  HorizontalOptions="End" MinimumHeightRequest="32" AutomationId="esqueci-senha" />
 
           <Label Text="{Binding Erro}" TextColor="{StaticResource Perigo}" IsVisible="{Binding Erro, Converter={StaticResource TemTexto}}" />
+          <Label Text="{Binding Aviso}" TextColor="{StaticResource Sucesso}" IsVisible="{Binding Aviso, Converter={StaticResource TemTexto}}" />
 
           <Grid>
             <Button Text="Entrar" Command="{Binding EntrarCommand}" IsVisible="{Binding Livre}" AutomationId="entrar" />

@@ -30,6 +30,8 @@ export class Usuarios {
   protected readonly convites = signal<ConvitePendente[]>([]);
   protected readonly resultado = signal<(ResultadoConvite & { email: string }) | null>(null);
   protected readonly copiado = signal(false);
+  /** Link de senha nova gerado para a pessoa aberta na gaveta (volta uma vez só, como o do convite). */
+  protected readonly linkSenha = signal<{ link: string; expiraEm: string; emailEnviado: boolean } | null>(null);
   protected readonly colaboradores = signal<Colaborador[]>([]);
   protected readonly editando = signal<UsuarioEmpresa | 'novo' | null>(null);
   protected readonly salvando = signal(false);
@@ -62,6 +64,7 @@ export class Usuarios {
   protected abrir(u: UsuarioEmpresa | 'novo'): void {
     this.erro.set(null);
     this.resultado.set(null);
+    this.linkSenha.set(null);
     this.editando.set(u);
     if (u === 'novo') {
       this.form.reset();
@@ -107,6 +110,26 @@ export class Usuarios {
     const atual = this.editando();
     if (!atual || atual === 'novo') return;
     await this.executar(() => this.http.put(`${API}/${atual.id}/ativo`, { ativo: !atual.ativo }));
+  }
+
+  /** Para quem esqueceu a senha e o e-mail não chega: gera o link e mostra para copiar. */
+  protected async gerarLinkSenha(): Promise<void> {
+    const atual = this.editando();
+    if (!atual || atual === 'novo') return;
+    this.salvando.set(true);
+    this.erro.set(null);
+    try {
+      this.linkSenha.set(await firstValueFrom(this.http.post<{ link: string; expiraEm: string; emailEnviado: boolean }>(
+        `${API}/${atual.id}/redefinir-senha`, {})));
+    } catch (e) {
+      this.erro.set(mensagemDeErro(e));
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  protected validade(iso: string): string {
+    return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   }
 
   protected async reenviar(c: ConvitePendente): Promise<void> {

@@ -61,6 +61,7 @@ public sealed record Problema(string? Title, string? Codigo, int? Status);
 // ---------- Corpos de requisição ----------
 
 public sealed record LoginBody(string Email, string Senha);
+public sealed record EsqueciSenhaBody(string Email);
 public sealed record RefreshBody(string RefreshToken);
 public sealed record DispositivoBody(string Nome, string Tipo);
 
@@ -79,6 +80,7 @@ public sealed record DispositivoBody(string Nome, string Tipo);
 [System.Text.Json.Serialization.JsonSerializable(typeof(Espelho))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(Problema))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(LoginBody))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(EsqueciSenhaBody))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(RefreshBody))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(DispositivoBody))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(Aceite))]

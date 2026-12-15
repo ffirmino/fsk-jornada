@@ -113,6 +113,20 @@ internal sealed class ConviteConfig : IEntityTypeConfiguration<Convite>
     }
 }
 
+internal sealed class RedefinicaoSenhaConfig : IEntityTypeConfiguration<RedefinicaoSenha>
+{
+    public void Configure(EntityTypeBuilder<RedefinicaoSenha> b)
+    {
+        b.ToTable("redefinicao_senha", Schemas.Core);
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => new { x.UsuarioId, x.CriadoEm });
+        b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class RefreshTokenConfig : IEntityTypeConfiguration<RefreshToken>
 {
     public void Configure(EntityTypeBuilder<RefreshToken> b)

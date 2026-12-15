@@ -21,12 +21,18 @@
         @if (erro()) { <div class="erro" role="alert">{{ erro() }}</div> }
         <div class="campo">
           <label for="senha">Crie uma senha</label>
-          <input id="senha" type="password" autocomplete="new-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
+          <div class="campo-senha">
+            <input id="senha" [type]="verSenha() ? 'text' : 'password'" autocomplete="new-password" [value]="senha()" (input)="senha.set($any($event.target).value)" />
+            <button type="button" class="ver-senha" (click)="verSenha.set(!verSenha())" [attr.aria-label]="verSenha() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="verSenha()"><fj-icone [nome]="verSenha() ? 'olho-fechado' : 'olho'" [tamanho]="20" /></button>
+          </div>
           <span class="dica">Mínimo de 8 caracteres, com letras e números.</span>
         </div>
         <div class="campo">
           <label for="confirmacao">Repita a senha</label>
-          <input id="confirmacao" type="password" autocomplete="new-password" [value]="confirmacao()" (input)="confirmacao.set($any($event.target).value)" />
+          <div class="campo-senha">
+            <input id="confirmacao" [type]="verSenha() ? 'text' : 'password'" autocomplete="new-password" [value]="confirmacao()" (input)="confirmacao.set($any($event.target).value)" />
+            <button type="button" class="ver-senha" (click)="verSenha.set(!verSenha())" [attr.aria-label]="verSenha() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="verSenha()"><fj-icone [nome]="verSenha() ? 'olho-fechado' : 'olho'" [tamanho]="20" /></button>
+          </div>
         </div>
         <button class="botao largo" type="submit" [disabled]="enviando() || !senha()">{{ enviando() ? 'Criando conta…' : 'Criar conta e entrar' }}</button>
       </form>

@@ -48,6 +48,16 @@
     </header>
     <div class="corpo">
       @if (erro()) { <div class="erro">{{ erro() }}</div> }
+      @if (linkSenha(); as l) {
+        <div class="resultado-convite">
+          <b>{{ l.emailEnviado ? 'Link de senha nova enviado por e-mail' : 'Link de senha nova criado, mas o e-mail não saiu' }}</b>
+          <p>Envie o link para a pessoa (WhatsApp, Teams). Ele vale até {{ validade(l.expiraEm) }}, funciona uma vez só e substitui links anteriores. Ao trocar a senha, ela sai de todos os aparelhos.</p>
+          <div class="link">
+            <code>{{ l.link }}</code>
+            <button class="botao secundario pequeno" type="button" (click)="copiar(l.link)"><fj-icone nome="copiar" [tamanho]="14" /> {{ copiado() ? 'Copiado' : 'Copiar' }}</button>
+          </div>
+        </div>
+      }
       @if (resultado(); as r) {
         <div class="resultado-convite">
           @if (r.tipo === 'AcessoLiberado') {
@@ -83,8 +93,15 @@
       }
     </div>
     <footer>
-      @if (atual !== 'novo' && atual.id !== euId) {
-        <button class="botao perigo" type="button" style="margin-right:auto" [disabled]="salvando()" (click)="alternarAtivo()">{{ atual.ativo ? 'Bloquear' : 'Liberar' }}</button>
+      @if (atual !== 'novo') {
+        <div style="margin-right:auto; display:flex; gap:8px; flex-wrap:wrap">
+          @if (atual.id !== euId) {
+            <button class="botao perigo" type="button" [disabled]="salvando()" (click)="alternarAtivo()">{{ atual.ativo ? 'Bloquear' : 'Liberar' }}</button>
+          }
+          @if (atual.ativo) {
+            <button class="botao secundario" type="button" [disabled]="salvando()" (click)="gerarLinkSenha()"><fj-icone nome="cadeado" [tamanho]="14" /> Link de senha nova</button>
+          }
+        </div>
       }
       @if (resultado()) {
         <button class="botao" type="button" (click)="editando.set(null)">Concluir</button>

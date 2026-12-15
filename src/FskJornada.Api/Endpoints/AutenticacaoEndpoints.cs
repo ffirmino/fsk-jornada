@@ -7,6 +7,8 @@ public sealed record LoginRequest(string Email, string Senha, Guid? TenantId = n
 public sealed record RefreshRequest(string? RefreshToken = null);
 public sealed record TrocarEmpresaRequest(Guid TenantId, string? RefreshToken = null);
 public sealed record TemaPreferidoRequest(string? Tema);
+public sealed record EsqueciSenhaRequest(string? Email);
+public sealed record RedefinirSenhaRequest(string? Senha);
 
 /// <summary>Refresh vem no corpo (extensão/app) ou em cookie HttpOnly (portal, com UsarCookie=true).</summary>
 public sealed record SessaoResponse(
@@ -26,6 +28,28 @@ public static class AutenticacaoEndpoints
                 Responder(http, await uc.LoginAsync(new Login(req.Email, req.Senha, req.TenantId), ct), req.UsarCookie))
          .AllowAnonymous().RequireRateLimiting("login")
          .WithSummary("Entra com e-mail e senha; escolhe a empresa (ou a primeira disponível)");
+
+        // Esqueci minha senha: resposta igual para qualquer e-mail (não revela quem tem conta).
+        g.MapPost("/esqueci-senha", async (EsqueciSenhaRequest req, RedefinicaoSenhaCasosDeUso uc, CancellationToken ct) =>
+            {
+                await uc.SolicitarAsync(req.Email, ct);
+                return TypedResults.Accepted((string?)null, new { mensagem = "Se o e-mail estiver cadastrado, enviamos um link para criar uma senha nova." });
+            })
+         .AllowAnonymous().RequireRateLimiting("login")
+         .WithSummary("Envia por e-mail o link de senha nova (1 hora, uso único)");
+
+        g.MapGet("/redefinir-senha/{token}", async (string token, RedefinicaoSenhaCasosDeUso uc, CancellationToken ct) =>
+                TypedResults.Ok(await uc.ObterAsync(token, ct)))
+         .AllowAnonymous().RequireRateLimiting("login")
+         .WithSummary("Dados do link de senha nova para a página pública");
+
+        g.MapPost("/redefinir-senha/{token}", async (string token, RedefinirSenhaRequest req, RedefinicaoSenhaCasosDeUso uc, CancellationToken ct) =>
+            {
+                await uc.RedefinirAsync(token, req.Senha, ct);
+                return TypedResults.NoContent();
+            })
+         .AllowAnonymous().RequireRateLimiting("login")
+         .WithSummary("Grava a senha nova e encerra as sessões abertas da pessoa");
 
         g.MapPost("/refresh", async ([FromBody] RefreshRequest? req, AutenticacaoCasosDeUso uc, HttpContext http, CancellationToken ct) =>
             {

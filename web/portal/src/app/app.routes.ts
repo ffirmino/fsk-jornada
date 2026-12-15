@@ -14,6 +14,14 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/pacote/pacote').then(m => m.Pacote),
   },
   {
+    path: 'esqueci-senha', title: 'Esqueci minha senha · FSK Jornada',
+    loadComponent: () => import('./paginas/esqueci-senha/esqueci-senha').then(m => m.EsqueciSenha),
+  },
+  {
+    path: 'redefinir-senha', title: 'Senha nova · FSK Jornada',
+    loadComponent: () => import('./paginas/redefinir-senha/redefinir-senha').then(m => m.RedefinirSenha),
+  },
+  {
     path: 'convite',
     title: 'Convite · FSK Jornada',
     loadComponent: () => import('./paginas/convite/convite').then(m => m.Convite),

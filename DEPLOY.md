@@ -266,6 +266,26 @@ Gasto de horas: acordada das 6h às 20h, de segunda a sábado, a API usa ~380 da
 - Backup: o Neon gratuito guarda um histórico curto para restauração. Para cópia própria, rode de vez em quando `pg_dump "<connection string do fsk_owner>" -Fc -f fsk.dump`.
 - Horários das rotinas no servidor próprio (Hangfire) também podem ser trocados por variável: `Rotinas__Agenda__verificar-cadeia="0 2 * * *"`.
 
+### 13.7 Consultar usuários (suporte)
+
+`deploy/sql/suporte-usuarios.sql` cria a função `suporte.usuarios()`. Rode o arquivo uma vez no HeidiSQL, conectado ao `fsk_jornada` como `fsk_owner`; depois, `SELECT * FROM suporte.usuarios();` lista empresa, perfis, colaborador, situação, bloqueio, último acesso e convites pendentes de todas as empresas. A senha não aparece (o banco só guarda o hash); a coluna `senha` avisa quando o valor gravado não é um hash válido. Para trocar uma senha: `_to_delete/senha/gerar-hash.cs` monta o `UPDATE`.
+
+### 13.8 E-mail (convites e "Esqueci minha senha")
+
+Sem `Email__Host`, os e-mails só aparecem no log do Render e o "Esqueci minha senha" não chega a ninguém (a tela responde normalmente, para não revelar quem tem conta). Enquanto o e-mail não estiver configurado, o administrador usa **Usuários › (pessoa) › Link de senha nova** e manda o link por WhatsApp ou Teams (vale 24 horas).
+
+Para ligar o envio, preencha em Render › *Environment*:
+
+| Variável | Gmail (conta própria) | Brevo (gratuito, 300 e-mails/dia) |
+|---|---|---|
+| `Email__Host` | `smtp.gmail.com` | `smtp-relay.brevo.com` |
+| `Email__Porta` | `587` | `587` |
+| `Email__Usuario` | o endereço do Gmail | o login SMTP mostrado no Brevo |
+| `Email__Senha` | uma **senha de app** (Conta Google › Segurança › Verificação em duas etapas › Senhas de app) | a chave SMTP do Brevo |
+| `Email__Remetente` | o mesmo endereço do Gmail | um remetente verificado no Brevo |
+
+Com domínio próprio (ex.: `nao-responda@fskcode.com.br`), configure SPF e DKIM no provedor para os e-mails não caírem no spam.
+
 ## Problemas comuns
 
 | Sintoma | Causa provável |

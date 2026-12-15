@@ -26,6 +26,12 @@ public sealed class ApiCliente(HttpClient http, Configuracao config, Cofre cofre
         return await LerAsync(r, JsonApi.Default.SessaoEmitida, ct);
     }
 
+    /// <summary>Pede o link de senha nova por e-mail. A API responde igual para qualquer e-mail.</summary>
+    public async Task EsqueciSenhaAsync(string email, CancellationToken ct = default)
+    {
+        using var r = await EnviarAsync(() => Requisicao(HttpMethod.Post, "auth/esqueci-senha", new EsqueciSenhaBody(email), JsonApi.Default.EsqueciSenhaBody), autenticar: false, ct);
+    }
+
     public async Task SairAsync(CancellationToken ct = default)
     {
         var refresh = await cofre.RefreshAsync();

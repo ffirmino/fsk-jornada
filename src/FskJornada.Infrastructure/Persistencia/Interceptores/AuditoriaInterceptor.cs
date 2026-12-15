@@ -48,7 +48,7 @@ public sealed class AuditoriaInterceptor(IContextoExecucao contexto, IRelogio re
         {
             // Refresh token é rastro técnico de sessão (sem dado de negócio): não polui a auditoria.
             // Marcação já é um registro imutável e encadeado: copiá-la na auditoria só duplicaria dados.
-            if (entry.Entity is AuditLog or Domain.Core.RefreshToken or Domain.Ponto.Marcacao || entry.State is EntityState.Detached or EntityState.Unchanged) continue;
+            if (entry.Entity is AuditLog or Domain.Core.RefreshToken or Domain.Core.RedefinicaoSenha or Domain.Ponto.Marcacao || entry.State is EntityState.Detached or EntityState.Unchanged) continue;
 
             if (entry.Entity is EntidadeDoTenant) GarantirTenant(entry);
             if (entry.Entity is Entidade) CarimbarDatas(entry, agora);

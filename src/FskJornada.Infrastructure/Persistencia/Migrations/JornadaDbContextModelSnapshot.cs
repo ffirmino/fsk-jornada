@@ -17,7 +17,7 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1190,6 +1190,55 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .HasDatabaseName("ix_assinatura_evento_tenant_id_em");
 
                     b.ToTable("assinatura_evento", "core");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Core.RedefinicaoSenha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CanceladoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelado_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<Guid?>("GeradoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gerado_por");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usado_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_redefinicao_senha");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_redefinicao_senha_token_hash");
+
+                    b.HasIndex("UsuarioId", "CriadoEm")
+                        .HasDatabaseName("ix_redefinicao_senha_usuario_id_criado_em");
+
+                    b.ToTable("redefinicao_senha", "core");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Core.RefreshToken", b =>
@@ -3276,6 +3325,16 @@ namespace FskJornada.Infrastructure.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_assinatura_evento_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("FskJornada.Domain.Core.RedefinicaoSenha", b =>
+                {
+                    b.HasOne("FskJornada.Domain.Core.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_redefinicao_senha_usuarios_usuario_id");
                 });
 
             modelBuilder.Entity("FskJornada.Domain.Core.RefreshToken", b =>

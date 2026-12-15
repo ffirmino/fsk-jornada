@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/erro';
 import { SessaoService } from '../../core/sessao.service';
 import { Icone } from '../../layout/icone';
 
 @Component({
   selector: 'fj-login',
-  imports: [ReactiveFormsModule, Icone],
+  imports: [ReactiveFormsModule, Icone, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
   styleUrl: './login.scss',
@@ -22,7 +22,10 @@ export class Login {
     senha: ['', Validators.required],
   });
   protected readonly enviando = signal(false);
+  protected readonly verSenha = signal(false);
   protected readonly erro = signal<string | null>(null);
+  /** Volta da página de senha nova com ?senha=trocada. */
+  protected readonly senhaTrocada = signal(this.rota.snapshot.queryParamMap.get('senha') === 'trocada');
 
   protected async entrar(): Promise<void> {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }

@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<JornadaCasosDeUso>();
         services.AddScoped<FeriadoCasosDeUso>();
         services.AddScoped<ConviteCasosDeUso>();
+        services.AddScoped<Autenticacao.RedefinicaoSenhaCasosDeUso>();
         services.AddScoped<MarcacaoCasosDeUso>();
         services.AddScoped<EscopoColaboradores>();
         services.AddScoped<EspelhoCasosDeUso>();

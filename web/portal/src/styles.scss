@@ -110,3 +110,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .moldura { display: block !important; padding: 0 !important; max-width: none !important; }
   .card, .card-escuro { box-shadow: none !important; }
 }
+
+// Campo de senha com o botão de mostrar/ocultar (login e aceite de convite).
+.campo-senha {
+  position: relative; display: flex;
+  input { flex: 1; padding-right: 46px; }
+  .ver-senha {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px;
+    background: transparent; color: var(--fj-texto-suave); cursor: pointer;
+    &:hover { color: var(--fj-texto); background: color-mix(in srgb, var(--fj-texto) 6%, transparent); }
+    &:focus-visible { outline: 2px solid var(--fj-destaque); outline-offset: 1px; }
+  }
+}

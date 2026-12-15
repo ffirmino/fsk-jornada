@@ -24,6 +24,7 @@ export class Convite {
   protected readonly convite = signal<ConvitePublico | null>(null);
   protected readonly invalido = signal<string | null>(null);
   protected readonly senha = signal('');
+  protected readonly verSenha = signal(false);
   protected readonly confirmacao = signal('');
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);

@@ -33,6 +33,14 @@ public class Usuario : Entidade
 
     public void DefinirSenhaHash(string hash) => SenhaHash = Garantir.Texto(hash, "Hash de senha", 500);
 
+    /// <summary>Senha nova pelo link de redefinição: também libera um bloqueio por tentativas.</summary>
+    public void RedefinirSenha(string hash)
+    {
+        DefinirSenhaHash(hash);
+        TentativasFalhas = 0;
+        BloqueadoAte = null;
+    }
+
     public bool EstaBloqueado(DateTimeOffset agora) => BloqueadoAte is { } ate && ate > agora;
 
     /// <summary>Conta a falha; na 5ª seguida bloqueia por 15 minutos.</summary>

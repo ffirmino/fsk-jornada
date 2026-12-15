@@ -33,6 +33,7 @@ public interface IJornadaDbContext
     DbSet<MarcacaoAfd> MarcacoesAfd { get; }
     DbSet<Assinatura> Assinaturas { get; }
     DbSet<EventoAssinatura> EventosAssinatura { get; }
+    DbSet<RedefinicaoSenha> RedefinicoesSenha { get; }
     DbSet<Domain.Contabilidade.ConfiguracaoContabilidade> ConfiguracoesContabilidade { get; }
     DbSet<Domain.Contabilidade.EnvioContabilidade> EnviosContabilidade { get; }
     DbSet<Domain.Contabilidade.DownloadPacote> DownloadsPacote { get; }
